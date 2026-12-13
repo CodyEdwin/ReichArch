@@ -2,6 +2,13 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.27
+
+- Synced the reichdesk 0.5.0 session script: `REICHDESK_COMPOSITOR=reich-comp`
+  starts our wlroots compositor (panel, background, terminal, wayvnc) as an
+  opt-in preview; sway remains the default.
+- Debug-only build (bootstrap asset change; app code unchanged).
+
 ## 0.0.26
 
 - **Our own launcher**: `reich-launch` (GTK4 layer-shell) scans `.desktop`

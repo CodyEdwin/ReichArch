@@ -156,3 +156,5 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 10:37** — Build: debug 0.0.25 54d969433261
 - **2026-12-13 10:40** — Build: debug 0.0.26 11cd00d51249
 - **2026-12-13 10:42** — 0.0.26: our own launcher reich-launch (GTK4 layer-shell, .desktop scan, Super+D/Apps, replaces fuzzel); fixed blank native viewer by using a plain hardware-accelerated View (SurfaceView/TextureView were blank); debug-only 11cd00d51249.
+- **2026-12-13 11:30** — Build: debug 0.0.27 a1fd741d1930
+- **2026-12-13 11:31** — reich-comp milestone: wlroots scene compositor now takes wayvnc virtual pointer/keyboard input (absolute warp, hit-tested focus, key/modifier forwarding, clean detach per viewer connection), damage-driven frames, output/listener lifetimes, and an opt-in session (`REICHDESK_COMPOSITOR=reich-comp reichdesk restart`). Added `input-test` + `comp-harness.sh` (port 5901); verified panel/background/window rendering and pointer+key routing over RFB. Compositor no longer spawns clients. reichdesk 0.5.0 pushed/tagged (deb0efe + tag v0.5.0). App 0.0.27 debug a1fd741d1930 built (bootstrap asset sync; not installed).

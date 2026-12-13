@@ -32,7 +32,10 @@ small, self-contained "Termux for a full OS", with opencode built in.
   snapshots + daily auto snapshot; weekly AUR DB refresh
 - Standard userland: `ip`/`ss`, `ping`, `dig`, `curl`, `en_US.UTF-8` locale
 - Native Wayland desktop (headless sway + wayvnc, Java viewer, 🖥 button,
-  mouse/keyboard + soft keyboard, swaybar clock/battery panel)
+  mouse/keyboard + soft keyboard, our own panel/background/launcher)
+- Our own compositor `reich-comp` (wlroots scene graph; layer-shell, xdg-shell,
+  screencopy, wayvnc virtual input) — opt-in preview via
+  `REICHDESK_COMPOSITOR=reich-comp`
 - Full terminal theming: 260 palettes (base16 included), editor, import/export
 - `reichsh` + `rsh`: our shell and structured language (rc files, aliases,
   prompt engine,

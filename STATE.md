@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-13 (0.0.21 — desktop shell: bindings/launcher/panel).
+Last updated: 2026-12-13 (compositor preview: reich-comp input + session opt-in).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -67,6 +67,12 @@ clean rootfs was verified.
   application launcher (`.desktop` scan, search, Enter/Esc) on Super+D/Apps.
   Sway is configured with Super+Return/D/Q/F and workspaces 1–5. `WLR_SCENE_DISABLE_DIRECT_SCANOUT=1`
   is required for wayvnc captures (otherwise grey). No native Android surface yet.
+  **Our compositor (preview)**: `reich-comp` (wlroots 0.20 scene graph) renders
+  our panel/background/windows and accepts wayvnc virtual pointer/keyboard
+  input (focus routing, absolute cursor, clean detach). Select it with
+  `REICHDESK_COMPOSITOR=reich-comp reichdesk restart`; sway stays the default
+  until window management/popups/text-input land. No popups, server-side
+  decorations, multi-output or IME in `reich-comp` yet.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -131,9 +137,10 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 226, versionName 0.0.26.
+- versionCode 227, versionName 0.0.27.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 76d119293342).
+  (sha256 a1fd741d1930). Installed debug remains 0.0.26
+  (11cd00d51249); 0.0.27 changes only the bootstrap `reichdesk` asset.
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
   (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
@@ -178,6 +185,9 @@ clean rootfs was verified.
 | Native desktop | verified — sway+wayvnc RFB frame shows our panel + foot + cursor; `DesktopActivity` launches from 🖥 |
 | Own shell | verified — `reich-shell` renders workspaces/clock/battery/Apps; `reich-bg` gradient; grim + RFB agree |
 | Own launcher | verified — `reich-launch` lists Foot/htop/Neovim/Vim, search + selection over RFB |
+| Own compositor (render) | verified — `reich-comp` draws layer-shell panel/background + xdg windows over RFB; damage-driven frames |
+| Own compositor (input) | verified — wayvnc virtual pointer/keyboard reach `input-test` (pointer enter/buttons, keycodes) and detach cleanly on disconnect |
+| Compositor harness | verified — `comp-harness.sh` + wayvnc `127.0.0.1:5901` isolates reich-comp from the shipped session |
 | Native viewer presentation | fixed — plain hardware-accelerated View (TextureView/SurfaceView layers were blank); panel+foot visible |
 | Desktop input | verified — Activity top-resumed; queued RFB input; Android pointer visible (TYPE_NULL removed); wayvnc -r remote cursor |
 | Desktop limits | `screencap` is broken on this ROM (missing libjpeg-alpha); no native Android surface yet |
@@ -215,13 +225,14 @@ clean rootfs was verified.
 
 ## Next steps (planned)
 
-1. Desktop: `reich-comp`, our own wlroots compositor (replacing sway), and
-   `reich-comp` (our wlroots compositor), then a native Android surface.
+1. Desktop: finish `reich-comp` window management (raise/focus stacking, move,
+   close), xdg-popups, text-input/IME; then flip the session default from sway
+   and add a native Android surface.
 2. Sync the modular `rsh` and `reich-aur` packages into ReichArch (install
    `lib/<pkg>` + launcher) instead of the vendored single files.
-2. rsh v1: own parser/executor (drop the bash delegation), job control, ble.sh
+3. rsh v1: own parser/executor (drop the bash delegation), job control, ble.sh
    parity (region ops, menus).
-2. Fresh-device end-to-end test of Bootstrap (tarball → firstboot → opencode).
+4. Fresh-device end-to-end test of Bootstrap (tarball → firstboot → opencode).
 3. GUI (Xvfb/VNC/X11) — explicitly deferred until the CLI OS is stable.
 4. Package selection: decide the curated default set for releases.
 5. AUR: an ARM-compatibility index (which PKGBUILDs build on aarch64) and

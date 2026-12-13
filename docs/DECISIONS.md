@@ -233,3 +233,26 @@ hardware-accelerated `View`; SurfaceView (separate surface) and TextureView
 (final onDraw) both produced a blank screen despite correct RFB pixels, while
 the same content rendered into a bitmap snapshot correctly. A normal View is the
 reliable path until we replace RFB with our own frame protocol.
+
+## ADR-030 — Our compositor: reich-comp, scene graph + wayvnc virtual input
+Sway was the bootstrap compositor; `reich-comp` is the replacement. It is a
+wlroots 0.20 scene-graph compositor written from scratch (tinywl 0.20 cannot
+build because `wlr_matrix.h` was removed, so its output code is not reused).
+Milestone 1 covers xdg-shell toplevels, wlr-layer-shell, screencopy (wayvnc)
+and xdg-output on one fixed 1280x800 headless output. Rendering is
+damage-driven: the scene commits from the output frame handler, and the first
+frame is scheduled explicitly; there is no 60 Hz timer.
+
+Input arrives through `wlr_virtual_keyboard_v1`/`wlr_virtual_pointer_v1` from
+wayvnc: absolute pointer coordinates are warped through `wlr_cursor`, focus is
+hit-tested with `wlr_scene_node_at`, and key/modifier events are forwarded to
+the focused surface. Keyboard listeners are removed on the device destroy
+signal; removing them later trips `wlr_keyboard_finish`'s assertion when a
+viewer disconnects. The compositor does not spawn clients: the session script
+owns the panel, background and terminal (one process per concern).
+
+It is opt-in (`REICHDESK_COMPOSITOR=reich-comp`) until window management
+(raise/focus stacking, move, close), xdg-popups, server-side decorations and
+text-input/IME exist; sway remains the default so the shipped desktop does not
+regress. `comp-harness.sh` runs it on port 5901 with `input-test` to verify
+input without touching the live session.

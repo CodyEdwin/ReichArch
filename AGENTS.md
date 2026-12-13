@@ -18,6 +18,20 @@ agent). **Follow it before touching anything.**
 - Shell glue is POSIX sh or bash; tooling is Python 3 stdlib where practical.
 - C/JNI only where the platform requires it (PTY, native viewer if needed).
 
+## Quality bar
+
+- **Correctness beats speed.** No dangling listeners/pointers, no unchecked
+  allocations or file/socket operations, no unbounded loops, no reliance on
+  undefined ordering.
+- **Build clean.** Compile with warnings (`-Wall -Wextra` for C); fix warnings
+  rather than silencing them. Run tests before claiming success.
+- **No debug hacks in shipped paths.** Temporary diagnostics must be labelled
+  and removed or gated; never leave snapshot/telemetry code in production
+  behaviour without a reason.
+- **State limitations explicitly.** If a milestone skips inputs, popups,
+  multi-output, etc., write it in the code comment, README and STATE.
+- **Small, reviewable changes.** Prefer a clean design over a clever one.
+
 ## Build policy
 
 - **Debug builds only** while the user is actively developing. Do not run

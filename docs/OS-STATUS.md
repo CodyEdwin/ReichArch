@@ -61,7 +61,7 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
 
 | Component | Status | Notes |
 | --- | --- | --- |
-| GPU / display | partial | Headless Wayland (sway + wayvnc, pixman) rendered by a native Java viewer in the app; no DRM/Android-surface/GPU path yet. |
+| GPU / display | partial | Headless Wayland (sway default, our `reich-comp` preview, wayvnc, pixman) rendered by a native Java viewer; no DRM/Android-surface/GPU path yet. |
 | Audio | missing | No ALSA/PulseAudio wiring. |
 | Battery / thermal | n/a | Android manages the device. |
 | USB / hotplug | n/a | No udev; only pre-existing device nodes are visible. |
