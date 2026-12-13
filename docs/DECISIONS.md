@@ -90,3 +90,11 @@ no init/systemd to provide atomic updates and full rootfs images are too large
 for `/data`, the rollback unit is `/etc` + package lists: `reich snapshot`
 writes `etc.tar.gz` and `pacman -Qqe` to `/var/backups/reich` (kept: 5).
 `reich restore` is deliberately manual and confirmation-gated.
+
+## ADR-016 — Inherit Android environment at session start
+Android owns DNS and the timezone, and a chroot does not see either by default.
+`session.sh` therefore writes `/etc/resolv.conf` (1.1.1.1/8.8.8.8) and links
+`/etc/localtime` to `/usr/share/zoneinfo/<getprop persist.sys.timezone>` on every
+session start (falling back to UTC if the property or zone is missing). This
+keeps timestamps and TLS/DNS behaviour consistent with the phone without
+requiring systemd-timesyncd or a DHCP client in the chroot.

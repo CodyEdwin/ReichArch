@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-13 (0.0.5 — services, doctor, upgrade/snapshot layer).
+Last updated: 2026-12-13 (0.0.6 — Android environment sync: timezone).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -78,11 +78,11 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 205, versionName 0.0.5.
+- versionCode 206, versionName 0.0.6.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 `baaba8989e4e…`).
+  (sha256 `322c98949d04…`).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
-  (sha256 `cdd6d527f3ad…`, signed CN=ReichArch, verify=0).
+  (sha256 `f6a0566b39ee…`, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
   unhealthy ("Transport endpoint is not connected"); APKs live in the build
   tree and are installed via `pm install`.
@@ -102,7 +102,8 @@ clean rootfs was verified.
 | OS branding + base packages | verified — `/etc/os-release` = ReichArch, git/vim/htop/tmux/python/openssh installed |
 | Clean rootfs build | verified — built with `pacman -r` (base + packages), user `reich` (uid 1000), opencode port 49376 |
 | Service layer | verified — sshd on 127.0.0.1:2222; SSH key login tested; `reich services status` unprivileged |
-| `reich doctor` | verified — all checks ok (incl. `.pacnew` scan) on device |
+| `reich doctor` | verified — all checks ok (incl. `.pacnew`, timezone) on device |
+| Timezone / DNS sync | verified — `date` shows `America/New_York` (EST), resolv.conf written per session |
 | Snapshot / restore | verified — 3.2 MB `/etc` snapshot, restore kept sudo/branding functional |
 | `reich upgrade` | verified — snapshot → `pacman -Syu` → branding → service restart |
 | First-boot provisioning | implemented; run on this device; wired into Bootstrap for fresh installs |
@@ -138,6 +139,7 @@ clean rootfs was verified.
    size-based reich logs.
 2. Update strategy polish: surface pending update count in the app UI.
 3. Fresh-device end-to-end test of Bootstrap (tarball → firstboot → opencode).
+   Locale is still `C.UTF-8`; consider generating a locale if needed.
 4. GUI (Xvfb/VNC/X11) — explicitly deferred until the CLI OS is stable.
 5. Package selection: decide the curated default set for releases.
 

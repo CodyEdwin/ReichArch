@@ -29,6 +29,13 @@ fi
 rm -f "$R/etc/resolv.conf" 2>/dev/null
 printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' > "$R/etc/resolv.conf" 2>/dev/null
 
+# Follow the phone's timezone (Android keeps it in a property).
+TZ_NAME=$(/system/bin/getprop persist.sys.timezone 2>/dev/null)
+if [ -n "$TZ_NAME" ] && [ -f "$R/usr/share/zoneinfo/$TZ_NAME" ]; then
+    ln -sf "/usr/share/zoneinfo/$TZ_NAME" "$R/etc/localtime" 2>/dev/null
+    printf '%s\n' "$TZ_NAME" > "$R/etc/timezone" 2>/dev/null
+fi
+
 if [ "$MODE" = "mounts" ]; then
     exit 0
 fi

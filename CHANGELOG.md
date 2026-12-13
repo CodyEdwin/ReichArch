@@ -2,6 +2,12 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.6
+
+- Session bootstrap now follows the phone's timezone (`persist.sys.timezone` →
+  `/etc/localtime`, `/etc/timezone`) instead of running in UTC.
+- `reich doctor` reports the active timezone.
+
 ## 0.0.5
 
 - `reich doctor`: health checks for branding, user, `/dev` and `/dev/pts`, DNS,

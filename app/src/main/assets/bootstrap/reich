@@ -134,6 +134,12 @@ doctor() {
         ok "config: no .pacnew files"
     fi
 
+    if [ -e /etc/localtime ]; then
+        ok "timezone: $(date +%Z)"
+    else
+        warn "timezone: /etc/localtime missing (defaults to UTC)"
+    fi
+
     echo
     if [ "$fail" -eq 0 ]; then
         echo "doctor: no problems found"
