@@ -87,13 +87,13 @@ clean rootfs was verified.
   `~/.config/reichdesk/ui.conf` (font, panel colors, wallpaper); panel/
   background/titlebars reload live. `reichdesk` starts a private session bus;
   `reich-shell` hosts `org.freedesktop.Notifications` with layer-shell cards,
-  a **StatusNotifier (SNI) system tray** (icons, Activate/ContextMenu), and
-  show-desktop/session-menu actions. Bootstrap installs the
+  a **StatusNotifier (SNI) system tray** (icons, Activate/ContextMenu),
+  show-desktop/session-menu actions, and a **compositor-rendered Alt+Tab
+  switcher** (MRU list with target highlight). Bootstrap installs the
   JetBrains Mono TTFs + `fc-cache`. Select with
   `REICHDESK_COMPOSITOR=reich-comp reichdesk restart`; sway stays the default
   Remaining gaps: lock screen, IME composition, audio/volume, popup grabs,
-  multi-output, Alt+Tab switcher overlay, SNI dbusmenu popups, fixed 30 px
-  panel height.
+  multi-output, SNI dbusmenu popups, desktop icons, fixed 30 px panel height.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -231,6 +231,7 @@ clean rootfs was verified.
 | Session bus/notifications | verified — private dbus-daemon, org.freedesktop.Notifications host renders/ closes cards over D-Bus (GetCapabilities/Notify/CloseNotification) |
 | Show desktop/session menu | verified — panel toggle minimizes/restores all windows via IPC; session menu exposes Settings/Restart/Close |
 | System tray (SNI) | verified — watcher owns org.kde.StatusNotifierWatcher; a test SNI item rendered its IconPixmap and received Activate + ContextMenu; items are removed on bus-name vanish |
+| Alt+Tab switcher | verified — compositor cairo card lists MRU windows, highlights the target, hides on Alt release/click; works above windows/fullscreen |
 | Lifecycle regressions | fixed — unmap-before-destroy view removed on destroy (registered flag); xdg toplevel listeners removed on toplevel destroy (no wlroots assertion) |
 | Desktop limits | `screencap` is broken on this ROM (missing libjpeg-alpha); no native Android surface yet |
 | pacman colors / ILoveCandy | verified — `pacman-conf` reports both; search/info colored on a TTY |
