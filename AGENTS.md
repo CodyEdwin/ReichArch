@@ -31,6 +31,12 @@ agent). **Follow it before touching anything.**
 
 ## Hard safety constraints (learned the hard way)
 
+- **Never `rm -rf` a directory that may contain mount points.** GNU rm descends
+  into bind mounts. On 2026-12-13 deleting `rootfs-old` followed the
+  `home/reich/host-projects` bind and wiped `/root/Projects` (mobilefps-*,
+  copper-atlas, runelite-mobile). Unmount every child first, or use
+  `rm -rf --one-file-system`. Prefer never binding host source trees into
+  disposable roots.
 - **Do not run `nsenter`, `mount`, `umount`, or `setns` against global
   `/dev`, `/dev/pts`, or `/dev/binderfs`.** Stacked binderfs mounts previously
   killed Android's binder, requiring device reboots.

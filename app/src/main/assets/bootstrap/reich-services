@@ -1,0 +1,82 @@
+#!/bin/bash
+# ReichArch service supervisor (no systemd in a chroot).
+#   reich-services start|stop|status
+set -u
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+LOG=/var/log/reich-services.log
+CONF=/etc/ssh/sshd_config.reich
+PID=/run/sshd.pid
+
+mkdir -p /run /var/log /etc/ssh /var/empty
+
+write_conf() {
+    cat > "$CONF" <<EOF
+Port 2222
+ListenAddress 127.0.0.1
+HostKey /etc/ssh/ssh_host_ed25519_key
+HostKey /etc/ssh/ssh_host_rsa_key
+PidFile $PID
+PermitRootLogin no
+PasswordAuthentication yes
+PubkeyAuthentication yes
+UsePAM yes
+Subsystem sftp /usr/lib/ssh/sftp-server
+EOF
+}
+
+sshd_running() {
+    [ -f "$PID" ] && kill -0 "$(cat "$PID" 2>/dev/null)" 2>/dev/null
+}
+
+start_sshd() {
+    if [ ! -x /usr/bin/sshd ]; then
+        echo "sshd: openssh not installed"
+        return 1
+    fi
+    if sshd_running; then
+        echo "sshd: already running on 127.0.0.1:2222"
+        return 0
+    fi
+    # OpenSSH needs the privilege-separation user; the package's sysusers
+    # step is skipped without systemd.
+    if ! id sshd >/dev/null 2>&1; then
+        useradd -r -d /var/empty -s /usr/bin/nologin sshd 2>/dev/null || true
+    fi
+    write_conf
+    ssh-keygen -A >/dev/null 2>&1 || true
+    /usr/bin/sshd -f "$CONF" -E "$LOG" && echo "sshd: started on 127.0.0.1:2222" \
+        || { echo "sshd: failed (see $LOG)"; return 1; }
+}
+
+stop_sshd() {
+    if sshd_running; then
+        kill "$(cat "$PID")" 2>/dev/null || true
+    fi
+    rm -f "$PID"
+    echo "sshd: stopped"
+}
+
+case "${1:-status}" in
+    start)
+        start_sshd
+        ;;
+    stop)
+        stop_sshd
+        ;;
+    restart)
+        stop_sshd
+        start_sshd
+        ;;
+    status)
+        if sshd_running; then
+            echo "sshd: running on 127.0.0.1:2222 (pid $(cat "$PID"))"
+        else
+            echo "sshd: stopped"
+        fi
+        ;;
+    *)
+        echo "usage: reich-services start|stop|restart|status" >&2
+        exit 1
+        ;;
+esac

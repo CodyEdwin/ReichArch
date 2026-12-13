@@ -81,3 +81,10 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 05:46** — Clean ReichArch rootfs built from packages (pacman -r), branded, user+opencode migrated, service port 49376; swapped in; old ALARM rootfs kept as rootfs-old. 0.0.3.
 - **2026-12-13 05:47** — Build: debug 0.0.3 177ac20af2c4
 - **2026-12-13 05:48** — Build: release 0.0.3 fdfaa1fa7e68
+
+- **2026-12-13 05:55** — INCIDENT: `rm -rf rootfs-old` descended into the
+  `home/reich/host-projects` bind mount and deleted `/root/Projects`:
+  `mobilefps-{app,engine,game,tools}`, `copper-atlas`, `runelite-mobile`.
+  Restored from GitHub: ReichArch (`575176d`) and runelite-mobile. The
+  mobilefps/copper projects had no remote and are unrecoverable. New rule:
+  unmount binds before deleting; use `rm -rf --one-file-system`.

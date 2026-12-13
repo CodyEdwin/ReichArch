@@ -75,6 +75,13 @@ tab for coding inside the OS.
 | Fresh-install opencode provisioning | not tested |
 | Release build | pending |
 
+## Incidents
+
+- 2026-12-13: deleting `rootfs-old` traversed a bind of `/root/Projects` and
+  removed the local projects (mobilefps-*, copper-atlas, runelite-mobile).
+  ReichArch and runelite-mobile were restored from GitHub; the others were
+  local-only. See `AGENTS.md` for the rule.
+
 ## Known issues / cautions
 
 - `opencode session list` can return `[]` while `session_v2` in
