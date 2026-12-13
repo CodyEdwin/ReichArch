@@ -39,7 +39,7 @@ ReichArch helper
   reich install PKG...    install one or more packages
   reich search TERM       search the repositories
   reich clean             clean the package cache
-  reich snapshot [LABEL]  save /etc + package lists (rollback point)
+  reich snapshot [LABEL]  save /etc + package lists (rollback point; "auto" = daily check)
   reich snapshots         list saved snapshots
   reich restore NAME      restore /etc from a snapshot
   reich setup             run first-boot branding + package provisioning
@@ -127,6 +127,21 @@ doctor() {
         warn "services: sshd not running (reich services start)"
     fi
 
+    if /usr/local/bin/reich-services status 2>/dev/null | grep -q '^crond: running'; then
+        ok "services: crond running (daily snapshots)"
+    elif [ -x /usr/bin/crond ]; then
+        warn "services: crond stopped (reich services start)"
+    else
+        warn "services: cronie not installed"
+    fi
+
+    last_auto=$(find /var/backups/reich -maxdepth 1 -type d -name '*-auto' 2>/dev/null | sort | tail -1)
+    if [ -n "$last_auto" ]; then
+        ok "snapshots: last auto $(date -d "@$(stat -c %Y "$last_auto")" '+%Y-%m-%d %H:%M' 2>/dev/null || echo "$last_auto")"
+    else
+        warn "snapshots: no automatic snapshot yet"
+    fi
+
     pacnew=$(find /etc -name '*.pacnew' 2>/dev/null | wc -l)
     if [ "$pacnew" -gt 0 ]; then
         warn "config: $pacnew .pacnew file(s) need review (find /etc -name '*.pacnew')"
@@ -203,7 +218,13 @@ case "${1:-help}" in
         cmd=$1
         shift || true
         case "$cmd" in
-            snapshot) as_root /usr/local/bin/reich-snapshot create "$@" ;;
+            snapshot)
+                if [ "${1:-}" = "auto" ]; then
+                    as_root /usr/local/bin/reich-snapshot auto
+                else
+                    as_root /usr/local/bin/reich-snapshot create "$@"
+                fi
+                ;;
             snapshots) /usr/local/bin/reich-snapshot list ;;
             restore) as_root /usr/local/bin/reich-snapshot restore "$@" ;;
         esac

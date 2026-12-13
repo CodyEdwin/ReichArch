@@ -2,6 +2,18 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.7
+
+- cronie is now part of the default package set and is supervised by
+  `reich-services` alongside sshd.
+- Daily snapshot job (`/etc/cron.d/reich-snapshot`, 03:30) plus an
+  anacron-style catch-up check at session start; `reich snapshot auto` skips if
+  a snapshot is younger than 20h.
+- Snapshot retention split: newest 7 automatic, newest 5 manual/pre-upgrade.
+- `reich doctor` reports crond and the last automatic snapshot.
+- Added `docs/OS-STATUS.md`, a full-OS completeness audit with gap list.
+- Fixed the snapshot lock so `reich snapshots` works as an unprivileged user.
+
 ## 0.0.6
 
 - Session bootstrap now follows the phone's timezone (`persist.sys.timezone` →

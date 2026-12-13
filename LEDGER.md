@@ -100,3 +100,6 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 06:17** — Build: debug 0.0.6 322c98949d04
 - **2026-12-13 06:18** — Build: release 0.0.6 f6a0566b39ee
 - **2026-12-13 06:18** — 0.0.6: inherit Android timezone at session start (date now EST), doctor timezone check; debug 322c98949d04, release f6a0566b39ee.
+- **2026-12-13 06:36** — Build: debug 0.0.7 845db975af93
+- **2026-12-13 06:37** — Build: release 0.0.7 f7e67e1ad9fc
+- **2026-12-13 06:38** — 0.0.7: cronie (supervised) + daily snapshot cron at 03:30 with anacron-style session catch-up; auto retention 7 / manual 5; doctor checks crond + last auto; docs/OS-STATUS.md audit. debug 845db975af93, release f7e67e1ad9fc.

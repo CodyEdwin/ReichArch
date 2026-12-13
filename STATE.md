@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-13 (0.0.6 — Android environment sync: timezone).
+Last updated: 2026-12-13 (0.0.7 — scheduling + daily snapshots).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -54,16 +54,21 @@ clean rootfs was verified.
 - **User**: `reich` (uid 1000), `doas` + `sudo` shim.
 - **Packages**: base + git, vim, htop, tmux, python, openssh, rsync, unzip/zip,
   man-db, ca-certificates (from `reich-firstboot`).
-- **Services** (`reich-services`, no systemd): sshd on `127.0.0.1:2222`,
-  started at each session; pidfile `/run/sshd.pid`, log
-  `/var/log/reich-services.log` with size-based rotation; `status` works
-  unprivileged (checks `/proc/<pid>`).
+- **Services** (`reich-services`, no systemd): sshd on `127.0.0.1:2222` and
+  cronie's `crond`, started at each session; pidfiles `/run/{sshd,crond}.pid`,
+  log `/var/log/reich-services.log` with size-based rotation; `status` works
+  unprivileged (checks `/proc/<pid>` and verifies the process name).
+- **Scheduling**: `/etc/cron.d/reich-snapshot` runs `reich-snapshot auto` daily
+  at 03:30; sessions also run the same check (anacron-style), so a missed day
+  is caught up the next time the app is opened. cron only ticks while the app
+  process is alive.
 - **Health**: `reich doctor` checks branding, user, `/dev`, `/dev/pts`, DNS,
   pacman database/keyring/lock, disk, opencode, sshd.
 - **Updates**: `reich upgrade` = snapshot → `pacman -Syu` → re-apply branding →
   restart services.
 - **Snapshots**: `reich snapshot [label]` saves `/etc` + explicit/all package
-  lists to `/var/backups/reich/<timestamp>-<label>` (keeps 5);
+  lists to `/var/backups/reich/<timestamp>-<label>`; `auto` snapshots are taken
+  at most once per 20h. Retention: 7 automatic + 5 manual/pre-upgrade.
   `reich snapshots`, `reich restore NAME` (typed confirmation).
 
 ## `reich` commands
@@ -78,11 +83,11 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 206, versionName 0.0.6.
+- versionCode 207, versionName 0.0.7.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 `322c98949d04…`).
+  (sha256 `845db975af93…`).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
-  (sha256 `f6a0566b39ee…`, signed CN=ReichArch, verify=0).
+  (sha256 `f7e67e1ad9fc…`, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
   unhealthy ("Transport endpoint is not connected"); APKs live in the build
   tree and are installed via `pm install`.
@@ -102,9 +107,10 @@ clean rootfs was verified.
 | OS branding + base packages | verified — `/etc/os-release` = ReichArch, git/vim/htop/tmux/python/openssh installed |
 | Clean rootfs build | verified — built with `pacman -r` (base + packages), user `reich` (uid 1000), opencode port 49376 |
 | Service layer | verified — sshd on 127.0.0.1:2222; SSH key login tested; `reich services status` unprivileged |
-| `reich doctor` | verified — all checks ok (incl. `.pacnew`, timezone) on device |
+| `reich doctor` | verified — all checks ok (incl. `.pacnew`, timezone, cron, snapshot) on device |
 | Timezone / DNS sync | verified — `date` shows `America/New_York` (EST), resolv.conf written per session |
 | Snapshot / restore | verified — 3.2 MB `/etc` snapshot, restore kept sudo/branding functional |
+| Daily snapshot + cron | verified — cronie `crond` supervised, per-minute job fired, `auto` skips when recent |
 | `reich upgrade` | verified — snapshot → `pacman -Syu` → branding → service restart |
 | First-boot provisioning | implemented; run on this device; wired into Bootstrap for fresh installs |
 | Fresh-install opencode provisioning | not tested on a blank device |
@@ -135,13 +141,12 @@ clean rootfs was verified.
 
 ## Next steps (planned)
 
-1. Optional services: cron/at jobs, a small HTTP file-drop, log rotation beyond
-   size-based reich logs.
-2. Update strategy polish: surface pending update count in the app UI.
-3. Fresh-device end-to-end test of Bootstrap (tarball → firstboot → opencode).
-   Locale is still `C.UTF-8`; consider generating a locale if needed.
-4. GUI (Xvfb/VNC/X11) — explicitly deferred until the CLI OS is stable.
-5. Package selection: decide the curated default set for releases.
+1. Close the gaps in `docs/OS-STATUS.md`, top first: networking tools
+   (`iproute2`, `iputils`, `dig`), locale generation (`en_US.UTF-8`), service
+   auto-restart, home backup, reproducible rootfs build script.
+2. Fresh-device end-to-end test of Bootstrap (tarball → firstboot → opencode).
+3. GUI (Xvfb/VNC/X11) — explicitly deferred until the CLI OS is stable.
+4. Package selection: decide the curated default set for releases.
 
 ## Build & dev commands
 

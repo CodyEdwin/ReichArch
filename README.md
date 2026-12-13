@@ -42,6 +42,7 @@ This repo is built so any human or AI can pick it up safely:
 | [`STATE.md`](STATE.md) | Current truth: paths, features, known issues, next steps |
 | [`LEDGER.md`](LEDGER.md) | Append-only history of every change and incident |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | ADRs / rationale |
+| [`docs/OS-STATUS.md`](docs/OS-STATUS.md) | Full-OS completeness audit and gap list |
 | `git log` | File-level history |
 
 Any change must append to the ledger (`./scripts/note.sh "..."`) and update

@@ -1,20 +1,46 @@
 #!/bin/bash
 # ReichArch configuration snapshots — cheap rollback for upgrades.
 #   reich-snapshot create [label]   save /etc + package lists
+#   reich-snapshot auto             create only if the last auto is >20h old
 #   reich-snapshot list             show snapshots
 #   reich-snapshot restore NAME     restore /etc from a snapshot
 set -u
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
-DEST=/var/backups/reich
-KEEP=5
+DEST=${REICH_SNAPSHOT_DIR:-/var/backups/reich}
+KEEP_AUTO=7
+KEEP_MANUAL=5
 
 usage() {
     cat <<'EOF'
 usage: reich-snapshot create [label]
+       reich-snapshot auto
        reich-snapshot list
        reich-snapshot restore <snapshot>
 EOF
+}
+
+# Serialise concurrent session starts so two auto snapshots never race.
+# Only root takes the lock (create/auto need root anyway; `list` must work
+# unprivileged). Never make this fatal for a read-only command.
+take_lock() {
+    [ "$(id -u)" -eq 0 ] || return 0
+    command -v flock >/dev/null 2>&1 || return 0
+    exec 9>/run/reich-snapshot.lock 2>/dev/null || return 0
+    flock -w 60 9 2>/dev/null || exit 1
+}
+
+prune() {
+    # automatic snapshots: keep the newest N
+    ls -1d "$DEST"/*-auto/ 2>/dev/null | sort | head -n "-$KEEP_AUTO" | while read -r old; do
+        case "$old" in "$DEST"/*) rm -rf "$old" ;; esac
+    done
+    # manual / pre-upgrade snapshots: keep the newest N
+    ls -1d "$DEST"/*/ 2>/dev/null \
+        | grep -v '/[^/]*-auto/$' \
+        | sort | head -n "-$KEEP_MANUAL" | while read -r old; do
+        case "$old" in "$DEST"/*) rm -rf "$old" ;; esac
+    done
 }
 
 create() {
@@ -23,7 +49,7 @@ create() {
     dir="$DEST/$ts-$label"
     mkdir -p "$dir" || { echo "cannot create $dir" >&2; exit 1; }
     tar -czf "$dir/etc.tar.gz" -C / etc 2>/dev/null \
-        || { echo "snapshot failed" >&2; rmdir "$dir" 2>/dev/null; exit 1; }
+        || { echo "snapshot failed" >&2; rm -rf "$dir"; exit 1; }
     pacman -Qqe > "$dir/packages-explicit.txt" 2>/dev/null || true
     pacman -Q > "$dir/packages-all.txt" 2>/dev/null || true
     cp /etc/os-release "$dir/os-release" 2>/dev/null || true
@@ -33,10 +59,17 @@ create() {
         echo "disk: $(df -h / | awk 'NR==2 {print $3" used, "$4" free"}')"
     } > "$dir/META"
     echo "snapshot: $dir"
-    # Prune old snapshots (plain directories, never mounts).
-    ls -1d "$DEST"/*/ 2>/dev/null | sort | head -n "-$KEEP" | while read -r old; do
-        case "$old" in "$DEST"/*) rm -rf "$old" ;; esac
-    done
+    prune
+}
+
+auto() {
+    mkdir -p "$DEST"
+    recent=$(find "$DEST" -maxdepth 1 -type d -name '*-auto' -newermt '-20 hours' 2>/dev/null | head -1)
+    if [ -n "$recent" ]; then
+        return 0
+    fi
+    create auto >/dev/null
+    echo "auto snapshot: $(ls -1d "$DEST"/*-auto/ | sort | tail -1)"
 }
 
 list() {
@@ -67,7 +100,12 @@ restore() {
 case "${1:-list}" in
     create|snapshot)
         shift
+        take_lock
         create "$@"
+        ;;
+    auto)
+        take_lock
+        auto
         ;;
     list|ls)
         list

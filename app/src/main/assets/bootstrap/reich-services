@@ -1,13 +1,14 @@
 #!/bin/bash
 # ReichArch service supervisor (no systemd in a chroot).
-#   reich-services start|stop|restart|status [sshd]
+#   reich-services start|stop|restart|status
 #   reich-services logs [lines]
 set -u
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 LOG=/var/log/reich-services.log
 CONF=/etc/ssh/sshd_config.reich
-PID=/run/sshd.pid
+SSHD_PID=/run/sshd.pid
+CROND_PID=/run/crond.pid
 
 mkdir -p /run /var/log /etc/ssh /var/empty
 
@@ -20,13 +21,21 @@ rotate_logs() {
     done
 }
 
+alive() {
+    # $1 pidfile, $2 process name fragment
+    pid=$(cat "$1" 2>/dev/null) || return 1
+    [ -n "$pid" ] || return 1
+    [ -d "/proc/$pid" ] || return 1
+    tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q "$2"
+}
+
 write_conf() {
     cat > "$CONF" <<EOF
 Port 2222
 ListenAddress 127.0.0.1
 HostKey /etc/ssh/ssh_host_ed25519_key
 HostKey /etc/ssh/ssh_host_rsa_key
-PidFile $PID
+PidFile $SSHD_PID
 PermitRootLogin no
 PasswordAuthentication yes
 PubkeyAuthentication yes
@@ -35,20 +44,16 @@ Subsystem sftp /usr/lib/ssh/sftp-server
 EOF
 }
 
-sshd_running() {
-    pid=$(cat "$PID" 2>/dev/null) || return 1
-    [ -n "$pid" ] && [ -d "/proc/$pid" ]
-}
-
 start_sshd() {
     if [ ! -x /usr/bin/sshd ]; then
         echo "sshd: openssh not installed"
         return 1
     fi
-    if sshd_running; then
+    if alive "$SSHD_PID" sshd; then
         echo "sshd: already running on 127.0.0.1:2222"
         return 0
     fi
+    rm -f "$SSHD_PID"
     # OpenSSH needs the privilege-separation user; the package's sysusers
     # step is skipped without systemd.
     if ! id sshd >/dev/null 2>&1; then
@@ -61,16 +66,40 @@ start_sshd() {
 }
 
 stop_sshd() {
-    if sshd_running; then
-        kill "$(cat "$PID")" 2>/dev/null || true
+    if alive "$SSHD_PID" sshd; then
+        kill "$(cat "$SSHD_PID")" 2>/dev/null || true
     fi
-    rm -f "$PID"
+    rm -f "$SSHD_PID"
     echo "sshd: stopped"
 }
 
+start_crond() {
+    if [ ! -x /usr/bin/crond ]; then
+        echo "crond: cronie not installed"
+        return 0
+    fi
+    if alive "$CROND_PID" crond; then
+        echo "crond: already running"
+        return 0
+    fi
+    rm -f "$CROND_PID"
+    # cronie daemonises itself and writes /run/crond.pid. -s logs to syslog
+    # (no syslog daemon here, but it avoids mail attempts).
+    /usr/bin/crond -s && echo "crond: started (daily snapshots in /etc/cron.d)" \
+        || { echo "crond: failed"; return 1; }
+}
+
+stop_crond() {
+    if alive "$CROND_PID" crond; then
+        kill "$(cat "$CROND_PID")" 2>/dev/null || true
+    fi
+    rm -f "$CROND_PID"
+    echo "crond: stopped"
+}
+
 status_sshd() {
-    if sshd_running; then
-        pid=$(cat "$PID")
+    if alive "$SSHD_PID" sshd; then
+        pid=$(cat "$SSHD_PID")
         up=$(ps -o etime= -p "$pid" 2>/dev/null | tr -d ' ')
         echo "sshd: running on 127.0.0.1:2222 (pid $pid${up:+, up $up})"
     else
@@ -78,21 +107,38 @@ status_sshd() {
     fi
 }
 
+status_crond() {
+    if [ ! -x /usr/bin/crond ]; then
+        echo "crond: not installed"
+    elif alive "$CROND_PID" crond; then
+        pid=$(cat "$CROND_PID")
+        up=$(ps -o etime= -p "$pid" 2>/dev/null | tr -d ' ')
+        echo "crond: running (pid $pid${up:+, up $up})"
+    else
+        echo "crond: stopped"
+    fi
+}
+
 case "${1:-status}" in
     start)
         rotate_logs
         start_sshd
+        start_crond
         ;;
     stop)
         stop_sshd
+        stop_crond
         ;;
     restart)
         rotate_logs
         stop_sshd
+        stop_crond
         start_sshd
+        start_crond
         ;;
     status)
         status_sshd
+        status_crond
         ;;
     logs)
         lines=${2:-20}

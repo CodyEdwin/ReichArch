@@ -56,8 +56,11 @@ fi
 U=$(grep '^reich:' "$R/etc/passwd" | cut -d: -f3)
 G=$(grep '^reich:' "$R/etc/passwd" | cut -d: -f4)
 
-# services (sshd on 127.0.0.1:2222); non-fatal
+# services (sshd on 127.0.0.1:2222, crond if installed); non-fatal
 chroot "$R" /usr/local/bin/reich-services start >/dev/null 2>&1 || true
+
+# Anacron-style daily config snapshot: takes one if the last is >20h old.
+chroot "$R" /usr/local/bin/reich-snapshot auto >/dev/null 2>&1 || true
 
 if [ "$MODE" = "code" ]; then
     if [ -n "$SESSION" ]; then

@@ -98,3 +98,12 @@ Android owns DNS and the timezone, and a chroot does not see either by default.
 session start (falling back to UTC if the property or zone is missing). This
 keeps timestamps and TLS/DNS behaviour consistent with the phone without
 requiring systemd-timesyncd or a DHCP client in the chroot.
+
+## ADR-017 — Scheduling: cronie plus anacron-style catch-up
+Cron only ticks while the app process (and therefore the chroot) is alive, so a
+pure cron daemon would silently miss days. Arch's `cronie` is installed and
+supervised by `reich-services` for intra-day jobs, and `session.sh` additionally
+runs `reich-snapshot auto` on every session start; that command is a no-op when
+an automatic snapshot is younger than 20 hours. Automatic snapshots are kept
+separately (newest 7) from manual/pre-upgrade snapshots (newest 5) so daily
+churn cannot evict meaningful rollback points.

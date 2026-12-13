@@ -67,7 +67,7 @@ if [ ! -f /var/lib/reicharch-packages.done ]; then
         echo "--- base packages ---"
         pacman -S --needed --noconfirm \
             git wget vim less man-db htop tmux rsync unzip zip \
-            python ca-certificates openssh bash-completion || echo "package install failed"
+            python ca-certificates openssh bash-completion cronie || echo "package install failed"
         pacman -Sc --noconfirm >/dev/null 2>&1 || true
         touch /var/lib/reicharch-packages.done
     fi
@@ -76,6 +76,17 @@ fi
 # ---- user environment --------------------------------------------------
 mkdir -p /home/reich/projects
 chown reich:reich /home/reich/projects 2>/dev/null || true
+
+# ---- scheduled maintenance ---------------------------------------------
+mkdir -p /etc/cron.d
+cat > /etc/cron.d/reich-snapshot <<'EOF'
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# Daily /etc+package snapshot (skipped if one was taken in the last 20h).
+30 3 * * * root /usr/local/bin/reich-snapshot auto >/dev/null 2>&1
+EOF
+chmod 644 /etc/cron.d/reich-snapshot
+chown 0:0 /etc/cron.d/reich-snapshot
 
 touch /var/lib/reicharch-firstboot.done
 echo "=== done ==="
