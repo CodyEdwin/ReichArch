@@ -18,6 +18,12 @@ agent). **Follow it before touching anything.**
 - Shell glue is POSIX sh or bash; tooling is Python 3 stdlib where practical.
 - C/JNI only where the platform requires it (PTY, native viewer if needed).
 
+## Build policy
+
+- **Debug builds only** while the user is actively developing. Do not run
+  `scripts/release.sh`; build with `scripts/build.sh` and install the debug APK.
+  Cut a signed release only when the user asks for one.
+
 ## Non-negotiable rules
 
 - **Never edit or delete past `LEDGER.md` entries.** It is append-only.

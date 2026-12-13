@@ -148,3 +148,5 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 10:06** — Build: debug 0.0.20 0c1f9db772dc
 - **2026-12-13 10:07** — Build: release 0.0.20 8929d6181706
 - **2026-12-13 10:07** — 0.0.20: visible mouse pointer (removed TYPE_NULL); wayvnc -r remote cursor confirmed; Activity top-resumed. debug 0c1f9db772dc, release 8929d6181706.
+- **2026-12-13 10:20** — Build: debug 0.0.21 e71848f5ddc7
+- **2026-12-13 10:21** — 0.0.21: our own GTK4 layer-shell panel (reich-shell: workspaces/clock/battery/Apps) + reich-bg gradient; sway keybindings; WLR_SCENE_DISABLE_DIRECT_SCANOUT=1 fixes wayvnc grey captures (grim worked). Debug-only build e71848f5ddc7.

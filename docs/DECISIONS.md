@@ -212,3 +212,14 @@ framebuffer (the compositor draws it). A soft-keyboard bar (Esc, Tab, sticky
 Ctrl/Alt, Backspace, Enter, Send) types Unicode keysyms over RFB. Pointer
 capture/relative mouse and a custom on-screen cursor are future work, as is
 replacing RFB with our compositor's native damage stream.
+
+## ADR-028 — Our own shell/background, and the direct-scanout trap
+The panel is `reich-shell`: a GTK4 client using `gtk4-layer-shell` (Layer.TOP,
+top/left/right anchors, exclusive zone 30). Because Python's GTK is linked
+after libwayland, layer-shell requires `LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so`
+or `is_supported()` is false. `reich-bg` is the same pattern at
+Layer.BACKGROUND with a CSS gradient, replacing swaybg. wlroots' direct
+scan-out of a full-screen background surface made wayvnc's screencopy return a
+uniform grey frame (grim was correct), so `reichdesk` now sets
+`WLR_SCENE_DISABLE_DIRECT_SCANOUT=1` and `WLR_NO_HARDWARE_CURSORS=1`.
+Releasing is paused per user policy; only debug APKs are built.

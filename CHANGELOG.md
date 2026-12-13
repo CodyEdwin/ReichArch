@@ -2,6 +2,16 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.21
+
+- **Our own desktop shell**: `reich-shell` (GTK4 + `gtk4-layer-shell`) with
+  sway workspaces, clock, battery and an Apps/fuzzel launcher.
+- **Our own background**: `reich-bg` layer-shell gradient, replacing swaybg.
+- Fixed wayvnc's grey capture by disabling wlroots direct scan-out
+  (`WLR_SCENE_DISABLE_DIRECT_SCANOUT=1`).
+- Sway keybindings (Super+Return/D/Q/F, workspaces 1–5), gaps and borders.
+- Debug-only build per new policy; no signed release.
+
 ## 0.0.20
 
 - The Android mouse pointer is visible again (removed the TYPE_NULL pointer
