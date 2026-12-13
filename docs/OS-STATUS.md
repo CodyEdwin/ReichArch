@@ -43,7 +43,7 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
 | Editors / tools | done | vim, less, htop, tmux, git, rsync, unzip/zip, man-db, python, openssh, bash-completion, curl/wget. |
 | Networking tools | done | `iproute2` (`ip`, `ss`), `iputils` (`ping`), `bind` (`dig`) installed and verified. |
 | Man pages / docs | done | man-db installed. |
-| AUR helper | done (MVP) | `reich-aur`: local 130k-package DB, search/info/get/install/check/upgrade, paru-style colors. Builds run as root via patched makepkg (no fakeroot); ARM-incompatible recipes fail. |
+| AUR helper | done (MVP) | `reich-aur`: local 130k-package DB, search/info/get/install/check/upgrade, paru-style colors. Unprivileged builds via a locally built fakeroot-tcp; root patched-makepkg fallback; ARM-incompatible recipes fail. |
 | Terminfo | done | `xterm-256color` via ncurses. |
 | Console | done | PTY driven by the app (xterm.js); no physical TTY/framebuffer console. |
 

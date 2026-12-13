@@ -137,3 +137,13 @@ refuses to run as root. Instead, the helper generates a private patched
 package files end up correctly root-owned, and no fakeroot is involved. This is
 a deliberate trade-off (PKGBUILDs execute as root) documented for users; ARM
 compatibility remains the main practical limit.
+
+## ADR-021 — fakeroot-tcp instead of root builds
+ADR-020 chose root builds because stock fakeroot needs SYSV IPC, which this
+kernel lacks (`CONFIG_SYSVIPC is not set`; `msgget` returns ENOSYS even for
+root). Upstream fakeroot supports a TCP IPC build (`--with-ipc=tcp`), the same
+workaround used on WSL. `reich-aur` now builds that variant on first use into
+`/usr/local` (prefix=/usr/local, libdir=/usr/local/lib/fakeroot), verifies
+`fakeroot /bin/true`, and runs makepkg as the normal user. The patched-makepkg
+root path is kept only as a fallback if the TCP build fails. This removes the
+"PKGBUILDs run as root" caveat from normal use.

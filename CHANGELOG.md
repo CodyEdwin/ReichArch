@@ -2,6 +2,16 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.12
+
+- AUR builds are unprivileged again: `fakeroot-tcp` is built from upstream
+  source on first use (`--with-ipc=tcp`, installed under `/usr/local`), because
+  Arch's fakeroot is SYSV-only and the kernel has no SYSV IPC.
+- `reich-aur` verifies `fakeroot /bin/true` and uses normal `makepkg` as the
+  user; the patched root build is only a fallback.
+- Verified: `fakeroot /bin/true` succeeds, `makepkg` builds pfetch as `reich`,
+  and `reich aur install pfetch` reinstalls it.
+
 ## 0.0.11
 
 - `reich-aur`: paru-like AUR helper (`update`, `search`, `info`, `get`,

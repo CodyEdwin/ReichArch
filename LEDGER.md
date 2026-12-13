@@ -115,3 +115,6 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 07:42** — Build: debug 0.0.11 266e40f8e90e
 - **2026-12-13 07:44** — Build: release 0.0.11 112996dd4b07
 - **2026-12-13 07:45** — 0.0.11: reich-aur paru-like helper + local AUR DB (130,105 pkgs/46MB, ijson import 17s), colored search/info, pacman Color+ILoveCandy, root makepkg patch because no SysV IPC/fakeroot; pfetch 1.11.0-1 built+installed. debug 266e40f8e90e, release 112996dd4b07.
+- **2026-12-13 07:58** — Build: debug 0.0.12 0ffbb1de701b
+- **2026-12-13 07:59** — Build: release 0.0.12 a2611ee25d33
+- **2026-12-13 08:00** — 0.0.12: fakeroot-tcp built from upstream source (--with-ipc=tcp) into /usr/local; kernel has no SYSV IPC (CONFIG_SYSVIPC off, msgget ENOSYS), Arch fakeroot is SYSV-only. reich-aur now builds unprivileged as user; root patched makepkg is fallback only. Verified fakeroot/makepkg/pfetch. debug 0ffbb1de701b, release a2611ee25d33.

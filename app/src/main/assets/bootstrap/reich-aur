@@ -365,6 +365,51 @@ def run_sudo(args):
     return subprocess.run(["sudo"] + args)
 
 
+def fakeroot_works():
+    try:
+        return subprocess.run(["fakeroot", "/bin/true"], capture_output=True).returncode == 0
+    except FileNotFoundError:
+        return False
+
+
+def ensure_fakeroot():
+    """Arch's fakeroot is SYSV-only and this kernel has no SYSV IPC. Build the
+    upstream TCP variant once (as in WSL) so makepkg can run unprivileged."""
+    if fakeroot_works():
+        return True
+    eprint("building fakeroot-tcp (one-time; Android has no SysV IPC) …")
+    ver = "1.37.1.1"
+    url = ("https://deb.debian.org/debian/pool/main/f/fakeroot/"
+           "fakeroot_%s.orig.tar.gz" % ver)
+    tar = os.path.join(CACHE, "fakeroot-%s.tar.gz" % ver)
+    src = os.path.join(CACHE, "fakeroot-src")
+    try:
+        os.makedirs(CACHE, exist_ok=True)
+        if not os.path.exists(tar):
+            http_get(url, tar, timeout=180)
+        shutil.rmtree(src, ignore_errors=True)
+        os.makedirs(src)
+        subprocess.run(["tar", "-xzf", tar, "-C", src, "--strip-components=1"], check=True)
+        boot = "./bootstrap.sh" if os.path.exists(os.path.join(src, "bootstrap.sh")) else "./bootstrap"
+        steps = [
+            [boot],
+            ["./configure", "--prefix=/usr/local",
+             "--libdir=/usr/local/lib/fakeroot", "--disable-static",
+             "--disable-nls", "--with-ipc=tcp"],
+            ["make", "-j%d" % (os.cpu_count() or 2)],
+            ["sudo", "make", "install"],
+        ]
+        for cmd in steps:
+            r = subprocess.run(cmd, cwd=src)
+            if r.returncode != 0:
+                eprint("fakeroot-tcp build failed at: %s" % " ".join(cmd))
+                return False
+        return fakeroot_works()
+    except Exception as exc:
+        eprint("fakeroot-tcp build failed: %s" % exc)
+        return False
+
+
 def patched_makepkg():
     """makepkg refuses root and always wraps packaging in fakeroot. Android has
     no SysV IPC, so fakeroot cannot start. Patch a private copy to (a) allow
@@ -443,15 +488,21 @@ def build_and_install(base, info):
         eprint("warning: %s declares arch=%s; building anyway (may fail)" % (base, " ".join(arch)))
     makepkg = shutil.which("makepkg") or "/usr/bin/makepkg"
     eprint("building %s …" % base)
-    eprint("note: no fakeroot on Android; PKGBUILD runs as root")
-    mk = patched_makepkg()
-    r = subprocess.run(["sudo", "env",
-                        "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-                        mk, "-df", "--noconfirm"], cwd=src)
-    if r.returncode != 0:
-        raise RuntimeError("build failed: %s" % base)
-    # The build ran as root; hand the tree back so later runs can clean it.
-    subprocess.run(["sudo", "chown", "-R", "%d:%d" % (os.getuid(), os.getgid()), src])
+    path = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    if ensure_fakeroot():
+        env = dict(os.environ)
+        env["PATH"] = path
+        r = subprocess.run([makepkg, "-df", "--noconfirm"], cwd=src, env=env)
+        if r.returncode != 0:
+            raise RuntimeError("build failed: %s" % base)
+    else:
+        eprint("note: fakeroot-tcp unavailable; packaging as root")
+        mk = patched_makepkg()
+        r = subprocess.run(["sudo", "env", "PATH=" + path, mk, "-df", "--noconfirm"], cwd=src)
+        if r.returncode != 0:
+            raise RuntimeError("build failed: %s" % base)
+        # The build ran as root; hand the tree back so later runs can clean it.
+        subprocess.run(["sudo", "chown", "-R", "%d:%d" % (os.getuid(), os.getgid()), src])
     files = sorted(
         [os.path.join(src, f) for f in os.listdir(src)
          if re.search(r"\.pkg\.tar\.(xz|zst|gz)$", f)],
