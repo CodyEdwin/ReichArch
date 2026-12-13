@@ -185,3 +185,5 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 16:12** — reichdesk 0.16.1: session menu converted to a layer-shell card (GTK popovers on layer surfaces create parentless xdg popups), NULL-parent popup crash guard, desktop right-click popover removed. App 0.0.37 debug f6c1eb2637b4 built and installed; live session restarted on the latest compositor/panel/desktop layer.
 - **2026-12-13 22:38** — Build: debug 0.0.38 6a8c0130263c
 - **2026-12-13 22:40** — reichdesk 0.17.0: desktop right-click menu as a layer-shell card (Open Terminal/File Manager/Settings/Reload). App 0.0.38 debug 6a8c0130263c built and installed; live session refreshed with the latest compositor/panel/desktop layer.
+- **2026-12-13 22:42** — Build: debug 0.0.39 576483c425c0
+- **2026-12-13 22:44** — reichdesk 0.18.0: configurable panel height (ui.conf, Settings spin, shell live resize on SIGHUP, compositor workarea on SIGUSR1). Verified 38↔30 px live. App 0.0.39 debug 576483c425c0 built and installed.

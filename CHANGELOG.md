@@ -2,6 +2,12 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.39
+
+- Synced reichdesk 0.18.0: configurable panel height (Settings spin, live shell
+  resize, compositor workarea).
+- Debug-only build.
+
 ## 0.0.38
 
 - Synced reichdesk 0.17.0: desktop right-click menu (layer-shell) and layered
