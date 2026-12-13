@@ -5,6 +5,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.util.concurrent.LinkedBlockingQueue;
 
 /**
  * Minimal RFB (VNC) client for wayvnc: RFB 3.8, security type None,
@@ -27,6 +28,8 @@ public final class RfbClient implements Runnable {
     private final Listener listener;
     private final Object lock = new Object();
     private final Object writeLock = new Object();
+    private final LinkedBlockingQueue<byte[]> outgoing = new LinkedBlockingQueue<>();
+    private Thread writer;
 
     private Socket socket;
     private DataInputStream in;
@@ -55,6 +58,10 @@ public final class RfbClient implements Runnable {
 
     public void close() {
         running = false;
+        if (writer != null) {
+            writer.interrupt();
+        }
+        outgoing.clear();
         Socket s = socket;
         if (s != null) {
             try {
@@ -95,36 +102,27 @@ public final class RfbClient implements Runnable {
     }
 
     public void pointer(int x, int y, int mask) {
-        if (out == null) {
-            return;
-        }
-        try {
-            synchronized (writeLock) {
-                out.writeByte(5);
-                out.writeByte(mask & 0xff);
-                out.writeShort(x & 0xffff);
-                out.writeShort(y & 0xffff);
-                out.flush();
-            }
-        } catch (IOException ignored) {
-        }
+        byte[] b = new byte[6];
+        b[0] = 5;
+        b[1] = (byte) (mask & 0xff);
+        b[2] = (byte) ((x >> 8) & 0xff);
+        b[3] = (byte) (x & 0xff);
+        b[4] = (byte) ((y >> 8) & 0xff);
+        b[5] = (byte) (y & 0xff);
+        outgoing.offer(b);
     }
 
     public void key(int keysym, boolean down) {
-        if (out == null) {
-            return;
-        }
-        try {
-            synchronized (writeLock) {
-                out.writeByte(4);
-                out.writeByte(down ? 1 : 0);
-                out.writeByte(0);
-                out.writeByte(0);
-                out.writeInt(keysym);
-                out.flush();
-            }
-        } catch (IOException ignored) {
-        }
+        byte[] b = new byte[8];
+        b[0] = 4;
+        b[1] = (byte) (down ? 1 : 0);
+        b[2] = 0;
+        b[3] = 0;
+        b[4] = (byte) ((keysym >> 24) & 0xff);
+        b[5] = (byte) ((keysym >> 16) & 0xff);
+        b[6] = (byte) ((keysym >> 8) & 0xff);
+        b[7] = (byte) (keysym & 0xff);
+        outgoing.offer(b);
     }
 
     @Override
@@ -136,6 +134,7 @@ public final class RfbClient implements Runnable {
             in = new DataInputStream(socket.getInputStream());
             out = new DataOutputStream(socket.getOutputStream());
             handshake();
+            startWriter();
             listener.onConnected(name);
             readLoop();
         } catch (IOException e) {
@@ -151,6 +150,24 @@ public final class RfbClient implements Runnable {
             } catch (IOException ignored) {
             }
         }
+    }
+
+    private void startWriter() {
+        writer = new Thread(() -> {
+            try {
+                while (running) {
+                    byte[] msg = outgoing.take();
+                    synchronized (writeLock) {
+                        out.write(msg);
+                        out.flush();
+                    }
+                }
+            } catch (InterruptedException ignored) {
+            } catch (IOException ignored) {
+            }
+        }, "rfb-writer");
+        writer.setDaemon(true);
+        writer.start();
     }
 
     private void handshake() throws IOException {

@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-13 (0.0.18 — desktop input + panel).
+Last updated: 2026-12-13 (0.0.19 — desktop input hotfix).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -27,7 +27,7 @@ tab for coding inside the OS.
 The previous ALARM rootfs (`rootfs-old`) was deleted on 2026-12-13 after the
 clean rootfs was verified.
 
-## App (com.reicharch, 0.0.18 built)
+## App (com.reicharch, 0.0.19 installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -128,7 +128,7 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 218, versionName 0.0.18.
+- versionCode 219, versionName 0.0.19.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
   (sha256 76d119293342).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
@@ -173,7 +173,7 @@ clean rootfs was verified.
 | Terminal themes | verified — 260 themes, search, editor (36 colors), save/import/export, persistence |
 | rsh rc system | verified — system aliases load, `prompt symbol` changes live, rc.d sourced |
 | Native desktop | verified — sway+wayvnc RFB frame shows foot; SurfaceView posts ~30 fps; `DesktopActivity` launches from 🖥 |
-| Desktop input | verified compile; hardware mouse/keyboard paths + soft-keyboard bar implemented |
+| Desktop input | verified — Activity stays top-resumed; touch/key/hover input goes through a queued RFB writer (no NetworkOnMainThreadException) |
 | Desktop limits | `screencap` is broken on this ROM (missing libjpeg-alpha); no native Android surface yet |
 | pacman colors / ILoveCandy | verified — `pacman-conf` reports both; search/info colored on a TTY |
 | `reich upgrade` | verified — snapshot → `pacman -Syu` → branding → service restart |

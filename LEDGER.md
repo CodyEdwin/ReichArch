@@ -141,3 +141,7 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 09:45** — Build: debug 0.0.18 38f2c5e21744
 - **2026-12-13 09:46** — Build: release 0.0.18 3b2a2a4a0654
 - **2026-12-13 09:47** — 0.0.18: native desktop input (hardware mouse hover/buttons/wheel, keyboard), soft-keyboard bar (Esc/Tab/Ctrl/Alt/backspace/enter/send), wayvnc -r remote cursor, swaybar panel with reichdesk-status clock/battery; reichdesk-status provisioned. debug 38f2c5e21744, release 3b2a2a4a0654.
+- **2026-12-13 10:00** — Build: debug 0.0.18 2d24da6b8a31
+- **2026-12-13 10:01** — Build: debug 0.0.19 364fc875d81c
+- **2026-12-13 10:02** — Build: release 0.0.19 458255273a68
+- **2026-12-13 10:03** — 0.0.19 hotfix: NetworkOnMainThreadException on desktop mouse hover; RFB pointer/key messages queued to a writer thread. Verified DesktopActivity top-resumed, touch/key accepted, 32fps; no fresh crash. debug 364fc875d81c, release 458255273a68.

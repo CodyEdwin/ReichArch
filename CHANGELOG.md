@@ -2,6 +2,14 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.19
+
+- Fixed the desktop force-close: RFB pointer/key messages now go through a
+  queued writer thread instead of the UI thread (`NetworkOnMainThreadException`
+  on mouse hover).
+- Verified: `DesktopActivity` stays top-resumed, touch/key input is accepted,
+  and the SurfaceView renders at ~32 fps.
+
 ## 0.0.18
 
 - Native desktop input: hardware mouse hover/left/middle/right/wheel, hardware
