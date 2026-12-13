@@ -2,6 +2,15 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.8
+
+- Standard networking tools: `iproute2` (`ip`, `ss`), `iputils` (`ping`),
+  `bind` (`dig`), plus `curl`.
+- Generated `en_US.UTF-8`; sessions export `LANG=en_US.UTF-8` and
+  `/etc/locale.conf` is set (was `C.UTF-8` only).
+- `reich doctor` checks the locale.
+- `docs/OS-STATUS.md` gaps narrowed: networking and locale are now done.
+
 ## 0.0.7
 
 - cronie is now part of the default package set and is supervised by

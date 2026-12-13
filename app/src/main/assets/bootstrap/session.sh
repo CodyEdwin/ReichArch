@@ -75,12 +75,12 @@ fi
 if [ -n "$U" ] && [ -x "$R/usr/bin/setpriv" ]; then
     exec /system/bin/chroot "$R" /usr/bin/setpriv --reuid="$U" --regid="$G" --init-groups \
         /usr/bin/env -i HOME=/home/reich USER=reich LOGNAME=reich SHELL=/bin/bash \
-        TERM=xterm-256color LANG=C.UTF-8 COLORTERM=truecolor \
+        TERM=xterm-256color LANG=en_US.UTF-8 COLORTERM=truecolor \
         PATH=/run/reich:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
         /bin/sh -c "cd '$DIR' 2>/dev/null || cd /home/reich; /usr/bin/script -qec '$CMD' /dev/null"
 fi
 
 exec /system/bin/chroot "$R" /usr/bin/env -i \
-    HOME=/root USER=root SHELL=/bin/bash TERM=xterm-256color LANG=C.UTF-8 COLORTERM=truecolor \
+    HOME=/root USER=root SHELL=/bin/bash TERM=xterm-256color LANG=en_US.UTF-8 COLORTERM=truecolor \
     PATH=/run/reich:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     /bin/sh -c "cd '$DIR' 2>/dev/null || cd /root; /usr/bin/script -qec '$CMD' /dev/null"

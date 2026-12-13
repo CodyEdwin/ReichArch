@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-13 (0.0.7 — scheduling + daily snapshots).
+Last updated: 2026-12-13 (0.0.8 — networking tools + UTF-8 locale).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -53,7 +53,9 @@ clean rootfs was verified.
   `reich-firstboot --branding` after upgrades.
 - **User**: `reich` (uid 1000), `doas` + `sudo` shim.
 - **Packages**: base + git, vim, htop, tmux, python, openssh, rsync, unzip/zip,
-  man-db, ca-certificates (from `reich-firstboot`).
+  man-db, ca-certificates, cronie, curl, iproute2, iputils, bind (from
+  `reich-firstboot`).
+- **Locale**: `en_US.UTF-8` generated; sessions export `LANG=en_US.UTF-8`.
 - **Services** (`reich-services`, no systemd): sshd on `127.0.0.1:2222` and
   cronie's `crond`, started at each session; pidfiles `/run/{sshd,crond}.pid`,
   log `/var/log/reich-services.log` with size-based rotation; `status` works
@@ -83,11 +85,11 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 207, versionName 0.0.7.
+- versionCode 208, versionName 0.0.8.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 `845db975af93…`).
+  (sha256 `13f13db3667d…`).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
-  (sha256 `f7e67e1ad9fc…`, signed CN=ReichArch, verify=0).
+  (sha256 `906cbb6f0646…`, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
   unhealthy ("Transport endpoint is not connected"); APKs live in the build
   tree and are installed via `pm install`.
@@ -109,6 +111,8 @@ clean rootfs was verified.
 | Service layer | verified — sshd on 127.0.0.1:2222; SSH key login tested; `reich services status` unprivileged |
 | `reich doctor` | verified — all checks ok (incl. `.pacnew`, timezone, cron, snapshot) on device |
 | Timezone / DNS sync | verified — `date` shows `America/New_York` (EST), resolv.conf written per session |
+| Networking tools | verified — `ip`, `ping` (loopback), `dig` (resolves github.com) |
+| Locale | verified — `LANG=en_US.UTF-8`, `locale charmap` = UTF-8 |
 | Snapshot / restore | verified — 3.2 MB `/etc` snapshot, restore kept sudo/branding functional |
 | Daily snapshot + cron | verified — cronie `crond` supervised, per-minute job fired, `auto` skips when recent |
 | `reich upgrade` | verified — snapshot → `pacman -Syu` → branding → service restart |

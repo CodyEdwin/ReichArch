@@ -20,7 +20,7 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
 | Scheduling | done | cronie (`crond`) supervised by `reich-services`; daily snapshot at 03:30 **plus** anacron-style catch-up at session start (cron only ticks while the app runs). |
 | Logging | partial | Per-service logs under `/var/log` with size rotation; no syslog daemon. |
 | Time / timezone | done | Phone timezone inherited at session start; clock comes from Android (no NTP client). |
-| Locale | partial | `C.UTF-8` only; no generated locales (e.g. `en_US.UTF-8`). |
+| Locale | done | `en_US.UTF-8` generated; sessions export `LANG=en_US.UTF-8`; `/etc/locale.conf` set. |
 | DNS / network | done | `/etc/resolv.conf` written per session; shares Android's network namespace. |
 
 ## Storage and filesystems
@@ -41,7 +41,7 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
 | --- | --- | --- |
 | Shell & coreutils | done | bash, coreutils, util-linux, procps, grep/sed/awk. |
 | Editors / tools | done | vim, less, htop, tmux, git, rsync, unzip/zip, man-db, python, openssh, bash-completion, curl/wget. |
-| Networking tools | partial | `curl`/`wget` present; no `ip`, `ss`, `ping`, `dig` by default. |
+| Networking tools | done | `iproute2` (`ip`, `ss`), `iputils` (`ping`), `bind` (`dig`) installed and verified. |
 | Man pages / docs | done | man-db installed. |
 | Terminfo | done | `xterm-256color` via ncurses. |
 | Console | done | PTY driven by the app (xterm.js); no physical TTY/framebuffer console. |
@@ -78,14 +78,10 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
 
 ## Highest-value gaps, in order
 
-1. **Networking tools** (`iproute2`, `iputils`, `bind`/`dig`) — expected in any
-   Linux box and cheap to add.
-2. **Locale generation** — many tools assume `en_US.UTF-8` exists; `C.UTF-8`
-   mostly works but is not the same.
-3. **Service resilience** — supervisor could restart sshd/crond if they die
+1. **Service resilience** — supervisor could restart sshd/crond if they die
    while a session is open (no init means no automatic restart today).
-4. **Home backup** — `/etc` is covered; `~` (projects, opencode data) is not.
-5. **Reproducible rootfs build script** — codify the `pacman -r` flow currently
+2. **Home backup** — `/etc` is covered; `~` (projects, opencode data) is not.
+3. **Reproducible rootfs build script** — codify the `pacman -r` flow currently
    done by hand, so the OS can be rebuilt from the repo.
-6. **GUI** — Xvfb/VNC or Wayland later; explicitly deferred until the CLI OS is
+4. **GUI** — Xvfb/VNC or Wayland later; explicitly deferred until the CLI OS is
    complete.

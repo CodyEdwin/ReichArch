@@ -66,12 +66,20 @@ if [ ! -f /var/lib/reicharch-packages.done ]; then
         sed -i -e 's/^DownloadUser/#DownloadUser/' -e 's/^CheckSpace/#CheckSpace/' /etc/pacman.conf 2>/dev/null || true
         echo "--- base packages ---"
         pacman -S --needed --noconfirm \
-            git wget vim less man-db htop tmux rsync unzip zip \
-            python ca-certificates openssh bash-completion cronie || echo "package install failed"
+            git wget curl vim less man-db htop tmux rsync unzip zip \
+            python ca-certificates openssh bash-completion cronie \
+            iproute2 iputils bind || echo "package install failed"
         pacman -Sc --noconfirm >/dev/null 2>&1 || true
         touch /var/lib/reicharch-packages.done
     fi
 fi
+
+# ---- locale ------------------------------------------------------------
+if [ -f /etc/locale.gen ]; then
+    sed -i 's/^#en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen
+    locale-gen >/dev/null 2>&1 || true
+fi
+echo 'LANG=en_US.UTF-8' > /etc/locale.conf
 
 # ---- user environment --------------------------------------------------
 mkdir -p /home/reich/projects

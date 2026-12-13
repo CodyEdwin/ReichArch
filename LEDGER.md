@@ -103,3 +103,6 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 06:36** — Build: debug 0.0.7 845db975af93
 - **2026-12-13 06:37** — Build: release 0.0.7 f7e67e1ad9fc
 - **2026-12-13 06:38** — 0.0.7: cronie (supervised) + daily snapshot cron at 03:30 with anacron-style session catch-up; auto retention 7 / manual 5; doctor checks crond + last auto; docs/OS-STATUS.md audit. debug 845db975af93, release f7e67e1ad9fc.
+- **2026-12-13 06:41** — Build: debug 0.0.8 13f13db3667d
+- **2026-12-13 06:42** — Build: release 0.0.8 906cbb6f0646
+- **2026-12-13 06:43** — 0.0.8: standard networking tools (iproute2/iputils/bind/curl), en_US.UTF-8 locale generated + LANG set, doctor locale check; OS-STATUS updated. debug 13f13db3667d, release 906cbb6f0646.
