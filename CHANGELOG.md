@@ -2,6 +2,15 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.26
+
+- **Our own launcher**: `reich-launch` (GTK4 layer-shell) scans `.desktop`
+  files, filters, launches with Enter, closes with Esc; `Super+D` and the
+  panel's Apps button. fuzzel no longer required.
+- Fixed the native viewer's blank presentation: replaced SurfaceView/TextureView
+  with a plain hardware-accelerated `View`; the desktop now displays.
+- Debug-only build (no release).
+
 ## 0.0.21
 
 - **Our own desktop shell**: `reich-shell` (GTK4 + `gtk4-layer-shell`) with

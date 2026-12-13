@@ -9,12 +9,10 @@ import android.graphics.RectF;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
-import android.view.SurfaceHolder;
-import android.view.SurfaceView;
+import android.view.View;
 
-/** Renders the Wayland desktop (via RFB) and forwards touch/key input. */
-public final class DesktopView extends SurfaceView
-        implements SurfaceHolder.Callback, RfbClient.Listener, Runnable {
+/** Renders the Wayland desktop (RFB) and forwards touch/mouse/key input. */
+public final class DesktopView extends View implements RfbClient.Listener {
 
     public interface Status {
         void onStatus(String text);
@@ -25,9 +23,7 @@ public final class DesktopView extends SurfaceView
     private Status status;
     private RfbClient client;
     private Bitmap bitmap;
-    private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
-    private volatile boolean running;
-    private Thread renderThread;
+    private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
     private int fbW;
     private int fbH;
     private int viewW;
@@ -35,10 +31,10 @@ public final class DesktopView extends SurfaceView
     private float scale = 1f;
     private float offX;
     private float offY;
+    private int draws;
 
     public DesktopView(Context context) {
         super(context);
-        getHolder().addCallback(this);
         setFocusable(true);
         setFocusableInTouchMode(true);
         setBackgroundColor(Color.BLACK);
@@ -49,43 +45,34 @@ public final class DesktopView extends SurfaceView
     }
 
     @Override
-    public void surfaceCreated(SurfaceHolder holder) {
-        running = true;
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
         if (client == null) {
             client = new RfbClient("127.0.0.1", 5900, this);
             client.start();
         }
-        renderThread = new Thread(this, "desktop-render");
-        renderThread.setDaemon(true);
-        renderThread.start();
         requestFocus();
     }
 
     @Override
-    public void surfaceChanged(SurfaceHolder holder, int format, int w, int h) {
-        viewW = w;
-        viewH = h;
-        layout();
-    }
-
-    @Override
-    public void surfaceDestroyed(SurfaceHolder holder) {
-        running = false;
+    protected void onDetachedFromWindow() {
         if (client != null) {
             client.close();
             client = null;
-        }
-        if (renderThread != null) {
-            try {
-                renderThread.join(1000);
-            } catch (InterruptedException ignored) {
-            }
-            renderThread = null;
         }
         if (bitmap != null) {
             bitmap.recycle();
             bitmap = null;
         }
+        super.onDetachedFromWindow();
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        viewW = w;
+        viewH = h;
+        layout();
     }
 
     private void layout() {
@@ -98,73 +85,60 @@ public final class DesktopView extends SurfaceView
     }
 
     @Override
-    public void run() {
-        while (running) {
-            Canvas canvas = null;
-            try {
-                canvas = getHolder().lockCanvas();
-                if (canvas != null) {
-                    canvas.drawColor(Color.BLACK);
-                    RfbClient c = client;
-                    Bitmap bmp = bitmap;
-                    if (c != null && bmp != null) {
-                        synchronized (this) {
-                            c.blitTo(bmp);
-                            RectF dst = new RectF(offX, offY, offX + fbW * scale, offY + fbH * scale);
-                            canvas.drawBitmap(bmp, null, dst, paint);
-                        }
-                    }
-                }
-            } finally {
-                if (canvas != null) {
-                    getHolder().unlockCanvasAndPost(canvas);
-                }
+    protected void onDraw(Canvas canvas) {
+        canvas.drawColor(Color.BLACK);
+        RfbClient c = client;
+        Bitmap bmp = bitmap;
+        if (c == null || bmp == null || fbW == 0) {
+            return;
+        }
+        synchronized (this) {
+            c.blitTo(bmp);
+            RectF dst = new RectF(offX, offY, offX + fbW * scale, offY + fbH * scale);
+            if (draws++ < 2) {
+                android.util.Log.i("ReichDesktop", "draw view=" + viewW + "x" + viewH
+                        + " fb=" + fbW + "x" + fbH + " scale=" + scale + " dst=" + dst);
             }
-            try {
-                Thread.sleep(16);
-            } catch (InterruptedException ignored) {
-            }
+            canvas.drawBitmap(bmp, null, dst, paint);
         }
     }
 
     @Override
     public void onConnected(String name) {
+        android.util.Log.i("ReichDesktop", "onConnected " + name);
         if (status != null) {
             status.onStatus("Connected: " + name);
         }
     }
 
     @Override
-    public synchronized void onDesktopSize(int w, int h) {
-        fbW = w;
-        fbH = h;
-        if (bitmap != null) {
-            bitmap.recycle();
-        }
-        bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        layout();
+    public void onDesktopSize(int w, int h) {
+        android.util.Log.i("ReichDesktop", "onDesktopSize " + w + "x" + h);
+        post(() -> {
+            fbW = w;
+            fbH = h;
+            if (bitmap != null) {
+                bitmap.recycle();
+            }
+            bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            layout();
+            invalidate();
+        });
     }
 
     @Override
     public void onFrame() {
-        // the render thread blits continuously
+        postInvalidateOnAnimation();
     }
 
     @Override
     public void onError(String message) {
+        android.util.Log.e("ReichDesktop", "onError " + message);
         if (status != null) {
             status.onError("Desktop unavailable: " + message);
         }
     }
 
-    public void sendKey(int keysym, boolean down) {
-        RfbClient c = client;
-        if (c != null) {
-            c.key(keysym, down);
-        }
-    }
-
-    /** RFB button mask: 1 left, 2 middle, 4 right (bit positions differ). */
     private static int buttonMask(MotionEvent e) {
         int state = e.getButtonState();
         int mask = 0;
@@ -234,7 +208,7 @@ public final class DesktopView extends SurfaceView
             if (v == 0) {
                 return true;
             }
-            int wheel = v > 0 ? 8 : 16; // RFB wheel up / down
+            int wheel = v > 0 ? 8 : 16;
             int[] p = mapPoint(e.getX(), e.getY());
             int base = buttonMask(e);
             c.pointer(p[0], p[1], base);
@@ -243,6 +217,13 @@ public final class DesktopView extends SurfaceView
             return true;
         }
         return super.onGenericMotionEvent(e);
+    }
+
+    public void sendKey(int keysym, boolean down) {
+        RfbClient c = client;
+        if (c != null) {
+            c.key(keysym, down);
+        }
     }
 
     @Override

@@ -73,7 +73,7 @@ if [ ! -f /var/lib/reicharch-packages.done ]; then
             git wget curl vim less man-db htop tmux rsync unzip zip \
             python ca-certificates openssh bash-completion cronie \
             iproute2 iputils bind python-ijson python-prompt_toolkit \
-            sway wayvnc foot gtk4 gtk4-layer-shell python-gobject fuzzel \
+            sway wayvnc foot gtk4 gtk4-layer-shell python-gobject \
             || echo "package install failed"
         pacman -Sc --noconfirm >/dev/null 2>&1 || true
         touch /var/lib/reicharch-packages.done

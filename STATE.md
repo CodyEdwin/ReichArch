@@ -27,7 +27,7 @@ tab for coding inside the OS.
 The previous ALARM rootfs (`rootfs-old`) was deleted on 2026-12-13 after the
 clean rootfs was verified.
 
-## App (com.reicharch, 0.0.21 installed)
+## App (com.reicharch, 0.0.26 installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -63,8 +63,9 @@ clean rootfs was verified.
   browser fallback. Input: touch + hardware mouse (hover, left/middle/right,
   wheel) + hardware keyboard, plus a soft-keyboard bar (Esc/Tab/Ctrl/Alt/⌫/↵/
   Send). **Our own shell**: `reich-shell` (GTK4 layer-shell: workspaces, clock,
-  battery, Apps/fuzzel) and `reich-bg` (gradient background). Sway is configured
-  with Super+Return/D/Q/F and workspaces 1–5. `WLR_SCENE_DISABLE_DIRECT_SCANOUT=1`
+  battery, Apps) and `reich-bg` (gradient background). `reich-launch` is our
+  application launcher (`.desktop` scan, search, Enter/Esc) on Super+D/Apps.
+  Sway is configured with Super+Return/D/Q/F and workspaces 1–5. `WLR_SCENE_DISABLE_DIRECT_SCANOUT=1`
   is required for wayvnc captures (otherwise grey). No native Android surface yet.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
@@ -130,7 +131,7 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 221, versionName 0.0.21.
+- versionCode 226, versionName 0.0.26.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
   (sha256 76d119293342).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
@@ -176,6 +177,8 @@ clean rootfs was verified.
 | rsh rc system | verified — system aliases load, `prompt symbol` changes live, rc.d sourced |
 | Native desktop | verified — sway+wayvnc RFB frame shows our panel + foot + cursor; `DesktopActivity` launches from 🖥 |
 | Own shell | verified — `reich-shell` renders workspaces/clock/battery/Apps; `reich-bg` gradient; grim + RFB agree |
+| Own launcher | verified — `reich-launch` lists Foot/htop/Neovim/Vim, search + selection over RFB |
+| Native viewer presentation | fixed — plain hardware-accelerated View (TextureView/SurfaceView layers were blank); panel+foot visible |
 | Desktop input | verified — Activity top-resumed; queued RFB input; Android pointer visible (TYPE_NULL removed); wayvnc -r remote cursor |
 | Desktop limits | `screencap` is broken on this ROM (missing libjpeg-alpha); no native Android surface yet |
 | pacman colors / ILoveCandy | verified — `pacman-conf` reports both; search/info colored on a TTY |
@@ -212,7 +215,7 @@ clean rootfs was verified.
 
 ## Next steps (planned)
 
-1. Desktop: our own launcher (`reich-launch`) and then
+1. Desktop: `reich-comp`, our own wlroots compositor (replacing sway), and
    `reich-comp` (our wlroots compositor), then a native Android surface.
 2. Sync the modular `rsh` and `reich-aur` packages into ReichArch (install
    `lib/<pkg>` + launcher) instead of the vendored single files.

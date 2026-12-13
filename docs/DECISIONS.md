@@ -223,3 +223,13 @@ scan-out of a full-screen background surface made wayvnc's screencopy return a
 uniform grey frame (grim was correct), so `reichdesk` now sets
 `WLR_SCENE_DISABLE_DIRECT_SCANOUT=1` and `WLR_NO_HARDWARE_CURSORS=1`.
 Releasing is paused per user policy; only debug APKs are built.
+
+## ADR-029 — Our launcher, and plain-View rendering
+`reich-launch` is a GTK4 layer-shell overlay at Layer.OVERLAY with keyboard
+mode EXCLUSIVE: it scans `/usr/share/applications` and the user directory,
+filters on the search entry, launches on Enter (terminal apps wrapped in foot)
+and closes on Esc. It replaces fuzzel. The desktop viewer now draws into a plain
+hardware-accelerated `View`; SurfaceView (separate surface) and TextureView
+(final onDraw) both produced a blank screen despite correct RFB pixels, while
+the same content rendered into a bitmap snapshot correctly. A normal View is the
+reliable path until we replace RFB with our own frame protocol.

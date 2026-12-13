@@ -1,5 +1,7 @@
 package com.reicharch.app;
 
+import android.util.Log;
+
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -12,6 +14,9 @@ import java.util.concurrent.LinkedBlockingQueue;
  * Raw + CopyRect + DesktopSize encodings, 32-bit true colour.
  */
 public final class RfbClient implements Runnable {
+
+    private static final String TAG = "ReichDesktop";
+    private int frames;
 
     public interface Listener {
         void onConnected(String name);
@@ -97,6 +102,10 @@ public final class RfbClient implements Runnable {
             if (pixels != null && bitmap != null
                     && bitmap.getWidth() == width && bitmap.getHeight() == height) {
                 bitmap.setPixels(pixels, 0, width, 0, 0, width, height);
+            } else if (frames < 3) {
+                Log.w(TAG, "blit skipped pixels=" + (pixels != null)
+                        + " bmp=" + (bitmap == null ? "null" : bitmap.getWidth() + "x" + bitmap.getHeight())
+                        + " fb=" + width + "x" + height);
             }
         }
     }
@@ -128,16 +137,20 @@ public final class RfbClient implements Runnable {
     @Override
     public void run() {
         try {
+            Log.i(TAG, "connecting " + host + ":" + port);
             socket = new Socket();
             socket.connect(new InetSocketAddress(host, port), 5000);
             socket.setTcpNoDelay(true);
             in = new DataInputStream(socket.getInputStream());
             out = new DataOutputStream(socket.getOutputStream());
+            Log.i(TAG, "socket connected");
             handshake();
+            Log.i(TAG, "handshake done " + width + "x" + height + " '" + name + "'");
             startWriter();
             listener.onConnected(name);
             readLoop();
         } catch (IOException e) {
+            Log.e(TAG, "rfb failed", e);
             if (running) {
                 listener.onError(e.getMessage() == null ? e.toString() : e.getMessage());
             }
@@ -176,6 +189,7 @@ public final class RfbClient implements Runnable {
         out.write("RFB 003.008\n".getBytes("US-ASCII"));
         out.flush();
 
+        Log.i(TAG, "server version " + new String(version, "US-ASCII").trim());
         int count = in.readUnsignedByte();
         int[] types = new int[count];
         for (int i = 0; i < count; i++) {
@@ -292,6 +306,9 @@ public final class RfbClient implements Runnable {
             int rw = in.readUnsignedShort();
             int rh = in.readUnsignedShort();
             int enc = in.readInt();
+            if (frames < 3) {
+                Log.i(TAG, "rect " + x + "," + y + " " + rw + "x" + rh + " enc=" + enc);
+            }
             if (enc == 0) {
                 readRaw(x, y, rw, rh);
             } else if (enc == 1) {
@@ -311,6 +328,9 @@ public final class RfbClient implements Runnable {
                 throw new IOException("unsupported encoding " + enc);
             }
         }
+        if (frames++ < 3) {
+            Log.i(TAG, "frame " + frames + " rects=" + rects);
+        }
         listener.onFrame();
         requestUpdate(true);
     }
@@ -318,6 +338,11 @@ public final class RfbClient implements Runnable {
     private void readRaw(int x, int y, int w, int h) throws IOException {
         byte[] buf = new byte[w * h * 4];
         in.readFully(buf);
+        if (frames < 3) {
+            int p0 = 0xff000000 | ((buf[2] & 0xff) << 16) | ((buf[1] & 0xff) << 8) | (buf[0] & 0xff);
+            Log.i(TAG, "raw " + x + "," + y + " " + w + "x" + h + " first=" + Integer.toHexString(p0)
+                    + " bytes=" + (buf[0] & 0xff) + "," + (buf[1] & 0xff) + "," + (buf[2] & 0xff));
+        }
         synchronized (lock) {
             if (pixels == null || pixels.length != width * height) {
                 pixels = new int[width * height];

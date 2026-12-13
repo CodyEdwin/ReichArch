@@ -25,6 +25,7 @@ install -m755 "$HERE/app/src/main/assets/bootstrap/reichdesk-ws" /data/local/rei
 install -m755 "$HERE/app/src/main/assets/bootstrap/reichdesk-status" /data/local/reicharch/rootfs/usr/local/bin/reichdesk-status
 install -m755 "$HERE/app/src/main/assets/bootstrap/reich-shell" /data/local/reicharch/rootfs/usr/local/bin/reich-shell
 install -m755 "$HERE/app/src/main/assets/bootstrap/reich-bg" /data/local/reicharch/rootfs/usr/local/bin/reich-bg
+install -m755 "$HERE/app/src/main/assets/bootstrap/reich-launch" /data/local/reicharch/rootfs/usr/local/bin/reich-launch
 
 # drop any leftover session shells from previous restarts
 ps -A -o pid,args | awk '$2=="/bin/bash" && $3=="-l" {print $1}' | while read -r p; do
