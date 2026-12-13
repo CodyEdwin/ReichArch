@@ -2,6 +2,13 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.29
+
+- Synced the reichdesk 0.6.0 session script: `reich-comp` now runs XWayland
+  and the session exports `DISPLAY`, so pcmanfm and other X11 apps launched
+  from the panel work. App code unchanged.
+- Debug-only build.
+
 ## 0.0.28
 
 - **Hardware Enter/Tab/Esc/Backspace fixed on the desktop**: control keys are

@@ -27,7 +27,7 @@ tab for coding inside the OS.
 The previous ALARM rootfs (`rootfs-old`) was deleted on 2026-12-13 after the
 clean rootfs was verified.
 
-## App (com.reicharch, 0.0.26 installed)
+## App (com.reicharch, 0.0.28 installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -54,7 +54,7 @@ clean rootfs was verified.
 - **User**: `reich` (uid 1000), `doas` + `sudo` shim.
 - **Packages**: base + git, vim, htop, tmux, python, openssh, rsync, unzip/zip,
   man-db, ca-certificates, cronie, curl, iproute2, iputils, bind (from
-  `reich-firstboot`).
+  `reich-firstboot`), plus `xorg-xwayland` and `pcmanfm` for the desktop.
 - **Locale**: `en_US.UTF-8` generated; sessions export `LANG=en_US.UTF-8`.
 - **Desktop**: headless **sway** (pixman, 1280x800) + **wayvnc** on
   `127.0.0.1:5900` (None auth, Raw). The app's `DesktopActivity` is a **Java**
@@ -68,11 +68,14 @@ clean rootfs was verified.
   Sway is configured with Super+Return/D/Q/F and workspaces 1–5. `WLR_SCENE_DISABLE_DIRECT_SCANOUT=1`
   is required for wayvnc captures (otherwise grey). No native Android surface yet.
   **Our compositor (preview)**: `reich-comp` (wlroots 0.20 scene graph) renders
-  our panel/background/windows and accepts wayvnc virtual pointer/keyboard
-  input (focus routing, absolute cursor, clean detach). Select it with
+  our panel/background/windows, accepts wayvnc virtual pointer/keyboard input
+  (focus routing, absolute cursor, clean detach), and runs **XWayland** for
+  X11 apps; clicking a window raises and focuses it. Verified with **pcmanfm**
+  (X11 file manager). Select it with
   `REICHDESK_COMPOSITOR=reich-comp reichdesk restart`; sway stays the default
-  until window management/popups/text-input land. No popups, server-side
-  decorations, multi-output or IME in `reich-comp` yet.
+  until window management/popups/text-input land. No interactive move/resize,
+  maximize, alt-tab, taskbar, workspaces, popups, server-side decorations,
+  multi-output or IME yet.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -137,10 +140,11 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 228, versionName 0.0.28.
+- versionCode 229, versionName 0.0.29.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 f90c3514e620). Installed debug remains 0.0.26 (11cd00d51249);
-  0.0.28 fixes desktop hardware keys and the focus stroke.
+  (sha256 f2eb6281800b). Installed debug is 0.0.28 (f90c3514e620, desktop
+  key mapping + focus fixes); 0.0.29 changes only the bootstrap session asset
+  (XWayland DISPLAY export).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
   (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
@@ -192,6 +196,8 @@ clean rootfs was verified.
 | Desktop input | verified — Activity top-resumed; queued RFB input; Android pointer visible (TYPE_NULL removed); wayvnc -r remote cursor |
 | Hardware Enter/Tab/Esc | fixed in 0.0.28 — control keys were sent as Android unicode (LF/0x09/0x08) and dropped by wayvnc; now 0xff0d/0xff09/0xff08/0xff1b (harness-confirmed keycode 28 for Return) |
 | Focus stroke | fixed in 0.0.28 — `DesktopView` disables Android's default focus highlight |
+| XWayland + pcmanfm | verified — pcmanfm (X11) maps over XWayland in reich-comp, accepts keyboard focus/typing, click raises/focuses |
+| X11 focus/raise | verified — clicking an X11 window activates it (X focus) and raises its scene tree; Wayland windows share the same path |
 | Desktop limits | `screencap` is broken on this ROM (missing libjpeg-alpha); no native Android surface yet |
 | pacman colors / ILoveCandy | verified — `pacman-conf` reports both; search/info colored on a TTY |
 | `reich upgrade` | verified — snapshot → `pacman -Syu` → branding → service restart |

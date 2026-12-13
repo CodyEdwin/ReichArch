@@ -273,3 +273,19 @@ keeps the compositor in its own process. VNC stays available for development
 and for clients on other devices, but `DesktopActivity` will talk to the
 bridge. A native Android Surface/EGL path is deferred until a compositor can
 run in-process; it is not required for a responsive desktop.
+
+## ADR-032 — XWayland for pcmanfm, and click-to-focus as the first WM action
+The approved file manager, pcmanfm, is GTK/X11-only, so `reich-comp` now
+creates an XWayland server (eager, because lazy startup would deadlock the
+DISPLAY handshake) and manages X11 surfaces: associate/dissociate wlr_surface
+for the scene node, centre managed windows, honour override-redirect geometry,
+activate X surfaces on keyboard focus, and destroy the scene tree with the
+window. The compositor publishes `$XDG_RUNTIME_DIR/reich-comp.display` and the
+session exports DISPLAY before launching the panel and launcher, so X11 apps
+started from Apps work.
+
+Clicking a window now raises its toplevel tree and focuses it, for both
+Wayland and X11 windows. This is the first window-management behaviour and is
+required to use pcmanfm with a terminal open. A full XFCE-like WM (interactive
+move/resize, maximize/minimize, alt-tab, workspaces, taskbar) is a separate
+milestone and needs explicit approval before implementation.
