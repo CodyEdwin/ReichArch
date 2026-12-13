@@ -108,6 +108,8 @@ final class Bootstrap {
                         Paths.ROOTFS + "/usr/local/bin/reich-services", "755");
                 installAsset("bootstrap/reich-snapshot",
                         Paths.ROOTFS + "/usr/local/bin/reich-snapshot", "755");
+                installAsset("bootstrap/reich-aur",
+                        Paths.ROOTFS + "/usr/local/bin/reich-aur", "755");
                 listener.progress(99, "First boot setup (branding + packages, may take a while)\u2026");
                 RootShell.exec("chroot " + Paths.ROOTFS + " /usr/local/bin/reich-firstboot",
                         30L * 60_000);

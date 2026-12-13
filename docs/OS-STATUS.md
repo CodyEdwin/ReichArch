@@ -43,6 +43,7 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
 | Editors / tools | done | vim, less, htop, tmux, git, rsync, unzip/zip, man-db, python, openssh, bash-completion, curl/wget. |
 | Networking tools | done | `iproute2` (`ip`, `ss`), `iputils` (`ping`), `bind` (`dig`) installed and verified. |
 | Man pages / docs | done | man-db installed. |
+| AUR helper | done (MVP) | `reich-aur`: local 130k-package DB, search/info/get/install/check/upgrade, paru-style colors. Builds run as root via patched makepkg (no fakeroot); ARM-incompatible recipes fail. |
 | Terminfo | done | `xterm-256color` via ncurses. |
 | Console | done | PTY driven by the app (xterm.js); no physical TTY/framebuffer console. |
 
@@ -78,8 +79,7 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
 
 ## Highest-value gaps, in order
 
-1. **AUR helper + local AUR database** — a paru-like tool (`search`, `info`,
-   `get`, `install`, `upgrade`) backed by an indexed AUR metadata database, and
-   eventually an ARM-focused package index. Explicitly last for now.
+1. **AUR depth** — ARM compatibility annotations, split-package/version edge
+   cases, and a way to review PKGBUILDs before a root build.
 2. **GUI** — Xvfb/VNC or Wayland later; explicitly deferred until the CLI OS is
    complete.

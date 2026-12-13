@@ -44,6 +44,7 @@ ReichArch helper
   reich restore NAME      restore /etc from a snapshot
   reich backup [LABEL]    back up /home/reich (skips caches + host-projects)
   reich restore-home FILE restore /home/reich from a backup
+  reich aur [...]         AUR search/info/get/install (paru-like, local DB)
   reich setup             run first-boot branding + package provisioning
   reich services [...]    start/stop/status services (sshd on 127.0.0.1:2222)
   reich logs [LINES]      show service logs
@@ -176,6 +177,18 @@ doctor() {
         warn "locale: en_US.UTF-8 not generated (locale-gen)"
     fi
 
+    if grep -q '^ILoveCandy' /etc/pacman.conf 2>/dev/null; then
+        ok "pacman: Color + ILoveCandy enabled"
+    else
+        warn "pacman: ILoveCandy not enabled"
+    fi
+
+    if [ -f "$HOME/.local/share/reich-aur/aur.db" ]; then
+        ok "aur: local database ($(du -h "$HOME/.local/share/reich-aur/aur.db" | cut -f1))"
+    else
+        warn "aur: no local database (reich aur update)"
+    fi
+
     echo
     if [ "$fail" -eq 0 ]; then
         echo "doctor: no problems found"
@@ -257,6 +270,10 @@ case "${1:-help}" in
     restore-home)
         shift
         as_root /usr/local/bin/reich-snapshot restore-home "$@"
+        ;;
+    aur)
+        shift
+        exec /usr/local/bin/reich-aur "$@"
         ;;
     setup)
         as_root /usr/local/bin/reich-firstboot

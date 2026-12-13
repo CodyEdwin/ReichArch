@@ -30,6 +30,8 @@ small, self-contained "Termux for a full OS", with opencode built in.
 - Service layer without systemd: sshd on `127.0.0.1:2222`, cronie, watchdog
 - `reich backup` for `/home/reich`; `/etc` snapshots + daily auto snapshot
 - Standard userland: `ip`/`ss`, `ping`, `dig`, `curl`, `en_US.UTF-8` locale
+- `reich aur`: paru-like AUR helper with a local 130k-package database
+  (`search/info/get/install/check/upgrade`), colored output
 - `reich doctor` health checks, `reich upgrade` (snapshot → upgrade → rebrand),
   `/etc` snapshots and restore
 - Workspace: `~/projects` (writable), `~/host-projects` (Kali bind)
@@ -64,7 +66,7 @@ app/src/main/
   jni/reichpty.c            forkpty/read/write/resize/wait
   assets/terminal/          xterm.js UI, fonts
   assets/bootstrap/         reich-init, reich, reich-services, reich-snapshot,
-                            reich-firstboot, session.sh, profile.sh
+                            reich-firstboot, reich-aur, session.sh, profile.sh
 scripts/                    build.sh, release.sh, dev.sh, build-rootfs.sh
   build.sh                  native lib + debug APK
   release.sh                signed release APK

@@ -112,3 +112,6 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 07:11** — Build: debug 0.0.10 bfa0c2c8a6b5
 - **2026-12-13 07:12** — Build: release 0.0.10 386c48ae29e3
 - **2026-12-13 07:13** — 0.0.10: scripts/build-rootfs.sh reproducible rootfs builder (minimal/full/resume/opencode), private /dev runtime for gnupg; verified base 687MB + full 1.1GB, then removed test root. debug bfa0c2c8a6b5, release 386c48ae29e3.
+- **2026-12-13 07:42** — Build: debug 0.0.11 266e40f8e90e
+- **2026-12-13 07:44** — Build: release 0.0.11 112996dd4b07
+- **2026-12-13 07:45** — 0.0.11: reich-aur paru-like helper + local AUR DB (130,105 pkgs/46MB, ijson import 17s), colored search/info, pacman Color+ILoveCandy, root makepkg patch because no SysV IPC/fakeroot; pfetch 1.11.0-1 built+installed. debug 266e40f8e90e, release 112996dd4b07.

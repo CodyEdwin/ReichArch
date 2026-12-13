@@ -13,7 +13,7 @@ final class Paths {
     static final String DOWNLOAD_URL =
             "http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz";
 
-    static final String VERSION = "0.0.10";
+    static final String VERSION = "0.0.11";
 
     private Paths() {
     }

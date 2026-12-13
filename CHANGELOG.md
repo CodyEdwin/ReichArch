@@ -2,6 +2,19 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.11
+
+- `reich-aur`: paru-like AUR helper (`update`, `search`, `info`, `get`,
+  `install`, `check`, `upgrade`, `stats`; aliases `-Ss -Si -S -G -Qua -Sua`)
+  with a local SQLite database of 130,105 AUR packages (46 MB), imported from
+  the metadata dump in 17s via `python-ijson`.
+- Paru-style colored output (magenta `aur/`, bold names, green versions, dim
+  vote/popularity) plus `Color` and `ILoveCandy` in `pacman.conf`.
+- Builds work without fakeroot (impossible on Android): a private patched
+  makepkg runs the packaging pass as root. Verified with `pfetch` 1.11.0-1.
+- `reich aur ...` wrapper, doctor checks for ILoveCandy and the AUR DB, and
+  `python-ijson` added to first-boot provisioning.
+
 ## 0.0.10
 
 - `scripts/build-rootfs.sh`: reproducible rootfs builder (`--minimal` base,

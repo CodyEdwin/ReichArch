@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-13 (0.0.10 — reproducible rootfs build).
+Last updated: 2026-12-13 (0.0.11 — AUR helper + local AUR database).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -56,6 +56,13 @@ clean rootfs was verified.
   man-db, ca-certificates, cronie, curl, iproute2, iputils, bind (from
   `reich-firstboot`).
 - **Locale**: `en_US.UTF-8` generated; sessions export `LANG=en_US.UTF-8`.
+- **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
+  `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
+- **AUR**: `reich-aur` (paru-like) with a local metadata DB of 130,105 packages
+  (46 MB). Commands: `update`, `search`, `info`, `get`, `install`, `check`,
+  `upgrade`, `stats`; aliases `-Ss -Si -S -G -Qua -Sua`. Colored output on a
+  TTY. Builds run as root through a patched makepkg because Android has no
+  SysV IPC for fakeroot; ARM-incompatible PKGBUILDs can still fail.
 - **Services** (`reich-services`, no systemd): sshd on `127.0.0.1:2222` and
   cronie's `crond`, started at each session; pidfiles `/run/{sshd,crond}.pid`,
   log `/var/log/reich-services.log` with size-based rotation; `status` works
@@ -90,11 +97,11 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 210, versionName 0.0.10.
+- versionCode 211, versionName 0.0.11.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 `bfa0c2c8a6b5…`).
+  (sha256 `266e40f8e90e…`).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
-  (sha256 `386c48ae29e3…`, signed CN=ReichArch, verify=0).
+  (sha256 `112996dd4b07…`, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
   unhealthy ("Transport endpoint is not connected"); APKs live in the build
   tree and are installed via `pm install`.
@@ -123,6 +130,9 @@ clean rootfs was verified.
 | Service watchdog | verified — killed sshd, watchdog restarted it within 30s |
 | Home backup / restore | verified — 3.3 MB tarball excludes host bind; restore works |
 | Reproducible rootfs build | verified — `scripts/build-rootfs.sh` built base (687 MB) and full (1.1 GB: branding, uid 1000, cron job, packages) into `rootfs-test`, then removed |
+| AUR database | verified — `reich aur update` imported 130,105 packages in 17s (46 MB SQLite) |
+| AUR build/install | verified — `reich aur install pfetch` built and installed 1.11.0-1 without fakeroot |
+| pacman colors / ILoveCandy | verified — `pacman-conf` reports both; search/info colored on a TTY |
 | `reich upgrade` | verified — snapshot → `pacman -Syu` → branding → service restart |
 | First-boot provisioning | implemented; run on this device; wired into Bootstrap for fresh installs |
 | Fresh-install opencode provisioning | not tested on a blank device |
@@ -150,14 +160,17 @@ clean rootfs was verified.
   (`pacman -Syu`), never partial installs of libc-linked packages.
 - `reich restore` overwrites `/etc`; it is a manual rollback tool, not a
   full-system image restore.
+- AUR builds execute PKGBUILDs as root (fakeroot is impossible without SysV
+  IPC). Treat untrusted AUR packages accordingly; many x86_64-only PKGBUILDs
+  will not build on aarch64.
 
 ## Next steps (planned)
 
-1. AUR helper + local AUR database (paru-like: search/info/get/install/upgrade,
-   plus an indexed ARM package database). Explicitly last.
-2. Fresh-device end-to-end test of Bootstrap (tarball → firstboot → opencode).
-3. GUI (Xvfb/VNC/X11) — explicitly deferred until the CLI OS is stable.
-4. Package selection: decide the curated default set for releases.
+1. Fresh-device end-to-end test of Bootstrap (tarball → firstboot → opencode).
+2. GUI (Xvfb/VNC/X11) — explicitly deferred until the CLI OS is stable.
+3. Package selection: decide the curated default set for releases.
+4. AUR: an ARM-compatibility index (which PKGBUILDs build on aarch64) and
+   dependency/version edge cases for split packages.
 5. Rebuild with `scripts/build-rootfs.sh --full --name rootfs-new` and swap
    when a from-scratch image is wanted.
 

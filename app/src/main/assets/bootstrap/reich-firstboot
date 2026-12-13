@@ -45,6 +45,10 @@ grep -q '^127.0.0.1' /etc/hosts || printf '127.0.0.1 localhost reicharch\n' >> /
 # ---- pacman quirks (idempotent, upgrade may add .pacnew) ---------------
 if [ -f /etc/pacman.conf ]; then
     sed -i -e 's/^DownloadUser/#DownloadUser/' -e 's/^CheckSpace/#CheckSpace/' /etc/pacman.conf
+    # Colour output + the pacman eating the dots.
+    grep -q '^Color' /etc/pacman.conf || sed -i 's/^#Color$/Color/' /etc/pacman.conf
+    grep -q '^Color' /etc/pacman.conf || sed -i '/^\[options\]/a Color' /etc/pacman.conf
+    grep -q '^ILoveCandy' /etc/pacman.conf || sed -i '/^Color$/a ILoveCandy' /etc/pacman.conf
 fi
 
 # Called by `reich upgrade` after pacman -Syu rewrites packaged files.
@@ -68,7 +72,7 @@ if [ ! -f /var/lib/reicharch-packages.done ]; then
         pacman -S --needed --noconfirm \
             git wget curl vim less man-db htop tmux rsync unzip zip \
             python ca-certificates openssh bash-completion cronie \
-            iproute2 iputils bind || echo "package install failed"
+            iproute2 iputils bind python-ijson || echo "package install failed"
         pacman -Sc --noconfirm >/dev/null 2>&1 || true
         touch /var/lib/reicharch-packages.done
     fi

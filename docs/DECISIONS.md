@@ -125,3 +125,15 @@ an existing session's `/dev` or mounts a private tmpfs `/dev` + `proc`/`sys`
 inside the live root, unmounting them on exit (the reason gnupg first failed
 with "Invalid crypto engine"). Base, full (branding/user/packages) and
 `--opencode` builds are verified; the target can be resumed after a failure.
+
+## ADR-020 — AUR helper with a local database, root builds
+`reich-aur` indexes the AUR bulk metadata dump (`packages-meta-ext-v1.json.gz`,
+~130k packages) into SQLite with a streaming parser (`python-ijson`), so search
+and info work offline and installs can resolve dependencies without hammering
+the RPC. PKGBUILDs are fetched as snapshot tarballs and parsed from `.SRCINFO`.
+Android kernels lack SysV IPC, so `fakeroot` cannot start at all; makepkg also
+refuses to run as root. Instead, the helper generates a private patched
+`makepkg` (allows root, skips the fakeroot re-exec) and runs the build as root:
+package files end up correctly root-owned, and no fakeroot is involved. This is
+a deliberate trade-off (PKGBUILDs execute as root) documented for users; ARM
+compatibility remains the main practical limit.
