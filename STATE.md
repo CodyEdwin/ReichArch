@@ -77,9 +77,14 @@ clean rootfs was verified.
   it, falling back to swaymsg under sway. **xdg-popups** are supported
   (menus/tooltips; nested, workarea-constrained), and X11 override-redirect
   menus work (pcmanfm File menu verified). Select it with
-  `REICHDESK_COMPOSITOR=reich-comp reichdesk restart`; sway stays the default
-  until text-input/tray land. Remaining gaps: server-side titlebars, fullscreen,
-  tray/notifications, popup grabs, multi-output, IME.
+  Client maximize/minimize/move/resize requests are honored; taskbar order is
+  stable, panel clicks keep application keyboard focus, and minimized windows
+  restore from the taskbar. **X11 windows are undecorated** (no server-side
+  titlebars yet) — use Super+M/H/Q, Alt+drag/right-drag or the taskbar. Select
+  with `REICHDESK_COMPOSITOR=reich-comp reichdesk restart`; sway stays the
+  default until text-input/tray land. Remaining gaps: server-side titlebars,
+  fullscreen (requests logged/ignored), tray/notifications, popup grabs,
+  multi-output, IME.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -206,6 +211,10 @@ clean rootfs was verified.
 | Panel IPC + taskbar | verified — reich-shell shows real workspace buttons and task buttons; clicking a task raises/focuses the window; workspace click switches and clears the taskbar; sway fallback retained |
 | X11 menus | verified — pcmanfm's File menu maps as an override-redirect window at the correct position; clicking "New Window" opened a second managed window |
 | xdg-popups | implemented — popup scene trees, commit/reposition, workarea unconstrain, nested popups; no Wayland app with menus in the rootfs yet, so the path is compile-verified only |
+| Panel focus retention | verified — clicking the taskbar/panel keeps keyboard focus in the app (typed into foot after a panel click) |
+| Minimize/restore | verified — Super+H minimizes, taskbar click restores (scene node re-enabled) |
+| CSD window move | verified — dragging foot's client-side titlebar moves the window via xdg request_move |
+| WM/IPC hardening | 0.10.x — panel-aligned 30 px workarea, stable creation-order taskbar, nonblocking IPC clients, xdg unmap/X11 dissociate lifecycle, client move/resize/max/min requests; X11 decorations still missing |
 | Desktop limits | `screencap` is broken on this ROM (missing libjpeg-alpha); no native Android surface yet |
 | pacman colors / ILoveCandy | verified — `pacman-conf` reports both; search/info colored on a TTY |
 | `reich upgrade` | verified — snapshot → `pacman -Syu` → branding → service restart |
