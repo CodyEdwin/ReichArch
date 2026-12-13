@@ -77,3 +77,7 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 05:33** — Build: debug 0.0.1 df28bc4e9b3c
 - **2026-12-13 05:37** — Build: debug 0.0.2 e6ba3d12fa87
 - **2026-12-13 05:38** — OS milestone: brand ReichArch (os-release/motd/issue), full pacman upgrade + packages (git,vim,htop,tmux,python,openssh,…) via reich-firstboot; wired into Bootstrap; reich setup. Fixed fdsan double-close and FGS start crash. 0.0.2 built.
+- **2026-12-13 05:39** — Build: release 0.0.2 9f3e67addb50
+- **2026-12-13 05:46** — Clean ReichArch rootfs built from packages (pacman -r), branded, user+opencode migrated, service port 49376; swapped in; old ALARM rootfs kept as rootfs-old. 0.0.3.
+- **2026-12-13 05:47** — Build: debug 0.0.3 177ac20af2c4
+- **2026-12-13 05:48** — Build: release 0.0.3 fdfaa1fa7e68

@@ -2,6 +2,14 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.3
+
+- ReichArch is now built from Arch packages (`pacman -r`) instead of the ALARM
+  tarball: base + git/vim/htop/tmux/python/openssh/rsync, branded, user `reich`.
+- Migrated opencode (binary, auth/DB) to the new rootfs; service moved to port
+  49376.
+- Previous rootfs kept at `/data/local/reicharch/rootfs-old` for rollback.
+
 ## 0.0.2
 
 - First-boot OS provisioning: ReichArch branding (`/etc/os-release`, motd,

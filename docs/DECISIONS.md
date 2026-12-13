@@ -64,3 +64,11 @@ runs a full `pacman -Syu` (avoids partial-upgrade conflicts), installs a curated
 package set, cleans the cache, and is idempotent via `/var/lib/*.done` markers.
 It runs from `Bootstrap` after a fresh install and can be re-run with
 `reich setup`.
+
+
+## ADR-013 — Clean rootfs from packages
+Instead of shipping the ALARM tarball, the OS is built with `pacman -r <newroot>`
+into `/data/local/reicharch/rootfs-new`, then branded and provisioned. The old
+rootfs is renamed to `rootfs-old` for rollback. opencode and the user's config/DB
+are copied over; the new opencode service uses port **49376** to avoid the old
+service. `/dev` is a tmpfs during provisioning because `/data` is `nodev`.

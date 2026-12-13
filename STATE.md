@@ -16,7 +16,8 @@ tab for coding inside the OS.
 
 | Path | Meaning |
 | --- | --- |
-| `/data/local/reicharch/rootfs` | Arch Linux ARM rootfs (persistent) |
+| `/data/local/reicharch/rootfs` | clean ReichArch rootfs (built from packages) |
+| `/data/local/reicharch/rootfs-old` | previous ALARM rootfs (rollback copy) |
 | `/data/local/reicharch/session.sh` | hot-editable session bootstrap |
 | `/data/local/reicharch/cache` | downloads/scratch |
 | `/home/reich` (inside) | user home; `~/projects` writable; `~/host-projects` = Kali Projects bind |
@@ -53,8 +54,8 @@ tab for coding inside the OS.
 - Debug APK: `/sdcard/Download/ReichArch-0.2.0-debug.apk` (when `/sdcard` is
   healthy) and `app/build/outputs/apk/debug/app-debug.apk`.
 - Release APK built and verified: `app/build/outputs/apk/release/app-release.apk`
-  (sha256 84538f5881f5…, signed CN=ReichArch). Debug: `app-debug.apk`
-  (sha256 a89419b33b05…). `/sdcard` copy fails while its FUSE mount is unhealthy.
+  (sha256 fdfaa1fa7e68…, signed CN=ReichArch). Debug: `app-debug.apk`
+  (sha256 177ac20af2c4…). `/sdcard` copy fails while its FUSE mount is unhealthy.
 
 ## Verification status
 
@@ -69,6 +70,7 @@ tab for coding inside the OS.
 | opencode TUI + DeepSeek model | verified |
 | Resume list | verified — DB-backed via chroot `sqlite3` (`session_v2`), CLI fallback |
 | OS branding + base packages | verified — `/etc/os-release` = ReichArch, git/vim/htop/tmux/python/openssh installed |
+| Clean rootfs build | verified — built with `pacman -r` (base + packages), user `reich` (uid 1000), opencode port 49376 |
 | First-boot provisioning | implemented; run on this device; wired into Bootstrap for fresh installs |
 | Fresh-install opencode provisioning | not tested |
 | Release build | pending |
@@ -89,8 +91,7 @@ tab for coding inside the OS.
 
 1. Finish resume: session picker backed by the DB (or a manual session-id field).
 2. Test fresh-install opencode + first-boot provisioning end-to-end.
-3. OS next: from-scratch package selection (pacstrap-style), services/userland,
-   update strategy.
+3. Services/userland + update strategy; decide when to delete `rootfs-old`.
 4. Desktop (Xvfb/VNC) later.
 5. GUI (Xvfb/VNC) — explicitly deferred.
 
