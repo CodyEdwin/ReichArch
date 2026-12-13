@@ -25,6 +25,9 @@ ReichArch helper
   reich search TERM     search the repositories
   reich clean           clean the package cache
   reich setup           run first-boot branding + package provisioning
+  reich services [...]  start/stop/status services (sshd on 127.0.0.1:2222)
+  reich ssh             how to connect to the built-in sshd
+  reich ssh-passwd      set a password for user reich (for ssh)
   reich projects        list the workspace and host projects
   reich code [ARGS...]  launch opencode
   reich login           log opencode in to a provider
@@ -66,6 +69,26 @@ case "${1:-help}" in
             exec sudo /usr/local/bin/reich-firstboot
         fi
         exec doas /usr/local/bin/reich-firstboot
+        ;;
+    services)
+        shift
+        exec /usr/local/bin/reich-services "${1:-status}"
+        ;;
+    ssh)
+        echo "sshd listens on 127.0.0.1:2222 (phone only)."
+        echo "  on-device:  ssh -p 2222 reich@127.0.0.1"
+        echo "  keys:       add your client public key to ~/.ssh/authorized_keys"
+        echo "  password:   reich ssh-passwd"
+        echo "  status:     reich services status"
+        ;;
+    ssh-passwd)
+        if [ "$(id -u)" -eq 0 ]; then
+            exec passwd reich
+        fi
+        if command -v sudo >/dev/null 2>&1; then
+            exec sudo passwd reich
+        fi
+        exec doas passwd reich
         ;;
     code)
         shift

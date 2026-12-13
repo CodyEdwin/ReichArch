@@ -2,6 +2,13 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.4
+
+- Service supervisor without systemd: `reich-services` + sshd on
+  `127.0.0.1:2222`, started per session.
+- `reich services|ssh|ssh-passwd` helpers; SSH key login verified.
+- Release keystore regenerated after the Projects incident (signature changed).
+
 ## 0.0.3
 
 - ReichArch is now built from Arch packages (`pacman -r`) instead of the ALARM

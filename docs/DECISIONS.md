@@ -72,3 +72,11 @@ into `/data/local/reicharch/rootfs-new`, then branded and provisioned. The old
 rootfs is renamed to `rootfs-old` for rollback. opencode and the user's config/DB
 are copied over; the new opencode service uses port **49376** to avoid the old
 service. `/dev` is a tmpfs during provisioning because `/data` is `nodev`.
+
+
+## ADR-014 — Service layer without systemd
+A chroot has no PID 1, so `reich-services` supervises daemons: it starts sshd
+on **127.0.0.1:2222** (phone-local; no remote exposure by default), generates
+host/user keys on demand, and is invoked at each session start. Liveness is
+checked via `/proc/<pid>` so unprivileged `reich` can query status. New services
+should follow the same pattern (idempotent start, pidfile, log under /var/log).

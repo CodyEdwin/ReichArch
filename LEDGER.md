@@ -88,3 +88,6 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
   Restored from GitHub: ReichArch (`575176d`) and runelite-mobile. The
   mobilefps/copper projects had no remote and are unrecoverable. New rule:
   unmount binds before deleting; use `rm -rf --one-file-system`.
+- **2026-12-13 06:03** — Build: debug 0.0.4 34f69d64aa7b
+- **2026-12-13 06:05** — Build: release 0.0.4 1af613ca87b0
+- **2026-12-13 06:05** — Service layer: reich-services supervisor + sshd on 127.0.0.1:2222, start-at-session, reich services/ssh/ssh-passwd; SSH key login verified. Release keystore regenerated after the incident. 0.0.4 built.

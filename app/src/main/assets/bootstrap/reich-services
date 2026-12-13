@@ -26,7 +26,8 @@ EOF
 }
 
 sshd_running() {
-    [ -f "$PID" ] && kill -0 "$(cat "$PID" 2>/dev/null)" 2>/dev/null
+    pid=$(cat "$PID" 2>/dev/null) || return 1
+    [ -n "$pid" ] && [ -d "/proc/$pid" ]
 }
 
 start_sshd() {

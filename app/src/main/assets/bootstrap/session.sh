@@ -49,6 +49,9 @@ fi
 U=$(grep '^reich:' "$R/etc/passwd" | cut -d: -f3)
 G=$(grep '^reich:' "$R/etc/passwd" | cut -d: -f4)
 
+# services (sshd on 127.0.0.1:2222); non-fatal
+chroot "$R" /usr/local/bin/reich-services start >/dev/null 2>&1 || true
+
 if [ "$MODE" = "code" ]; then
     if [ -n "$SESSION" ]; then
         CMD="exec /usr/local/bin/opencode --session $SESSION"
