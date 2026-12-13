@@ -77,17 +77,22 @@ clean rootfs was verified.
   it, falling back to swaymsg under sway. **xdg-popups** are supported
   (menus/tooltips; nested, workarea-constrained), and X11 override-redirect
   menus work (pcmanfm File menu verified). Select it with
-  Client maximize/minimize/move/resize requests are honored; taskbar order is
-  stable, panel clicks keep application keyboard focus, and minimized windows
-  restore from the taskbar. **X11 windows get server-side titlebars**
-  (`compositor/decor.c`: cairo/JetBrains Mono title, minimize/maximize/close,
-  drag, double-click maximize, off-screen clamp); Wayland apps keep CSD. The
-  desktop font is **JetBrains Mono Nerd Font** everywhere (titlebars, panel,
-  launcher, swaybar); Bootstrap installs it into the rootfs fontconfig tree.
-  Select with `REICHDESK_COMPOSITOR=reich-comp reichdesk restart`; sway stays
-  the default until text-input/tray land. Remaining gaps: fullscreen (requests
-  logged/ignored), tray/notifications, popup grabs, multi-output, IME, font
-  customization (settings app).
+  Client maximize/minimize/move/resize/fullscreen requests are honored;
+  taskbar order is stable, panel clicks keep application keyboard focus, and
+  minimized windows restore from the taskbar. **X11 windows get server-side
+  titlebars** (`compositor/decor.c`: cairo/JetBrains Mono title, minimize/
+  maximize/close, drag, double-click maximize, off-screen clamp); Wayland apps
+  keep CSD. **Fullscreen** (Super+F) covers the panel and restores previous
+  geometry. **Settings** (`reich-settings`, Apps/gear) edits a shared
+  `~/.config/reichdesk/ui.conf` (font, panel colors, wallpaper); panel/
+  background/titlebars reload live. `reichdesk` starts a private session bus;
+  `reich-shell` hosts `org.freedesktop.Notifications` with layer-shell cards
+  and provides show-desktop and session-menu actions. Bootstrap installs the
+  JetBrains Mono TTFs + `fc-cache`. Select with
+  `REICHDESK_COMPOSITOR=reich-comp reichdesk restart`; sway stays the default
+  until the tray lands. Remaining gaps: tray, lock screen, IME composition,
+  audio/volume, popup grabs, multi-output, Alt+Tab switcher overlay, fixed
+  30 px panel height.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -152,11 +157,11 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 231, versionName 0.0.31.
+- versionCode 232, versionName 0.0.32.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 6c20e6e142fa). Installed debug is 0.0.28 (f90c3514e620, desktop
-  key mapping + focus fixes); 0.0.29–0.0.31 are bootstrap asset/font
-  provisioning changes (XWayland DISPLAY, taskbar/IPC panel, fonts).
+  (sha256 2981d40745b5). Installed debug is 0.0.28 (f90c3514e620, desktop
+  key mapping + focus fixes); 0.0.29–0.0.32 add bootstrap assets (XWayland,
+  taskbar panel, fonts, settings app/config library).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
   (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
@@ -220,6 +225,11 @@ clean rootfs was verified.
 | WM/IPC hardening | 0.10.x — panel-aligned 30 px workarea, stable creation-order taskbar, nonblocking IPC clients, xdg unmap/X11 dissociate lifecycle, client move/resize/max/min requests |
 | X11 titlebars | verified — cairo/JetBrains Mono title, minimize/maximize/close buttons, titlebar drag, double-click maximize/restore, ≥120 px on-screen clamp |
 | Desktop font | verified — JetBrains Mono Nerd Font installed in the rootfs and used by titlebars/panel/launcher; Bootstrap provisions the TTFs + fc-cache for fresh installs |
+| Settings/theme | verified — reich-settings opens from the panel, writes ui.conf, panel/background/titlebar fonts and accent colors reload live; open/apply/reopen without crashes |
+| Fullscreen | verified — Super+F covers the panel above the overlay layer, content fills the output, exit restores geometry/maximized state |
+| Session bus/notifications | verified — private dbus-daemon, org.freedesktop.Notifications host renders/ closes cards over D-Bus (GetCapabilities/Notify/CloseNotification) |
+| Show desktop/session menu | verified — panel toggle minimizes/restores all windows via IPC; session menu exposes Settings/Restart/Close |
+| Lifecycle regressions | fixed — unmap-before-destroy view removed on destroy (registered flag); xdg toplevel listeners removed on toplevel destroy (no wlroots assertion) |
 | Desktop limits | `screencap` is broken on this ROM (missing libjpeg-alpha); no native Android surface yet |
 | pacman colors / ILoveCandy | verified — `pacman-conf` reports both; search/info colored on a TTY |
 | `reich upgrade` | verified — snapshot → `pacman -Syu` → branding → service restart |

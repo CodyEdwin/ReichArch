@@ -2,6 +2,15 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.32
+
+- Synced reichdesk 0.12.0: settings app (`reich-settings`), shared
+  `reich_ui.py` config library, full-width notification host, session bus,
+  show-desktop/session panel actions, fullscreen.
+- Bootstrap installs `reich_ui.py` under `/usr/local/lib/reichdesk`, the
+  settings app and its `.desktop` entry, alongside the updated panel scripts.
+- Debug-only build.
+
 ## 0.0.31
 
 - Synced reichdesk 0.11.0: X11 server-side titlebars (renderer lives in the

@@ -328,3 +328,21 @@ terminal) across titlebars, panel, launcher and swaybar. It is installed in the
 rootfs fontconfig tree and provisioned by Bootstrap. The settings app will
 introduce per-user font customization later; components must not invent their
 own families.
+
+## ADR-035 — A shared appearance file, a settings app, and a private session bus
+Appearance is one small key=value file (`~/.config/reichdesk/ui.conf`) instead
+of per-component configuration: the C compositor reads it for titlebar font,
+the Python panel/background/launcher read it through `lib/reich_ui.py`, and
+`reich-settings` writes it atomically. Panel and background reload on SIGHUP;
+the compositor reloads its decoration font on SIGUSR1; the launcher reads the
+file per launch. This keeps font/color/wallpaper customization in one place
+without JSON or a D-Bus settings daemon, and the file is trivially inspectable.
+
+XFCE-like services need a session bus. `reichdesk` reuses an inherited
+`DBUS_SESSION_BUS_ADDRESS` or starts a private `dbus-daemon --session` and
+exports it to the compositor and session clients. `reich-shell` owns
+`org.freedesktop.Notifications` and renders notification cards in a
+layer-shell overlay (body/markup; CloseNotification/GetCapabilities). The bus
+is stopped last so clients shut down cleanly. System tray (StatusNotifier),
+lock screen, IME composition and audio remain explicit future work rather than
+half-implemented services.
