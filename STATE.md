@@ -95,8 +95,8 @@ clean rootfs was verified.
   JetBrains Mono TTFs + `fc-cache`. Select with
   `REICHDESK_COMPOSITOR=reich-comp reichdesk restart`; sway stays the default
   Remaining gaps: lock screen, IME composition, audio/volume, popup grabs,
-  multi-output, SNI dbusmenu popups, desktop context menu/drag, fixed 30 px
-  panel height.
+  multi-output, SNI dbusmenu popups, desktop icon drag/rename/per-icon menus,
+  fixed 30 px panel height.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -161,12 +161,12 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 237, versionName 0.0.37.
+- versionCode 238, versionName 0.0.38.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 f6c1eb2637b4). Installed debug is 0.0.37; 0.0.29–0.0.37 add
+  (sha256 6a8c0130263c). Installed debug is 0.0.38; 0.0.29–0.0.38 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session, user logs, SNI tray, desktop icons, layer
-  session menu).
+  menus, Alt+Tab switcher).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
   (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
@@ -236,7 +236,7 @@ clean rootfs was verified.
 | Show desktop/session menu | verified — panel toggle minimizes/restores all windows via IPC; session menu exposes Settings/Restart/Close |
 | System tray (SNI) | verified — watcher owns org.kde.StatusNotifierWatcher; a test SNI item rendered its IconPixmap and received Activate + ContextMenu; items are removed on bus-name vanish |
 | Alt+Tab switcher | verified — compositor cairo card lists MRU windows, highlights the target, hides on Alt release/click; works above windows/fullscreen |
-| Desktop icons | verified — transparent bottom layer shows ~/Desktop with themed icons over the gradient; double-click opens pcmanfm; stays below normal windows |
+| Desktop icons | verified — transparent bottom layer shows ~/Desktop with themed icons over the gradient; double-click opens pcmanfm; right-click layer menu (terminal/file manager/settings/reload); stays below normal windows |
 | Session menu | verified — layer-shell card below the power button (Settings/Restart/Close), hides on leave/action; no parentless-popup crash |
 | Popup safety | parentless xdg popups (GTK layer-surface popovers) are ignored with a log instead of crashing; own menus use layer surfaces |
 | Lifecycle regressions | fixed — unmap-before-destroy view removed on destroy (registered flag); xdg toplevel listeners removed on toplevel destroy (no wlroots assertion) |

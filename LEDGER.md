@@ -183,3 +183,5 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 16:00** — reichdesk 0.16.0: transparent desktop icon layer (reich-desktop, BOTTOM layer, ~/Desktop icons, double-click launch, directory watch, config reload). Verified over RFB: icon over gradient, double-click opened pcmanfm below normal windows. App 0.0.36 debug 195da37b1bd9 built and installed.
 - **2026-12-13 16:10** — Build: debug 0.0.37 f6c1eb2637b4
 - **2026-12-13 16:12** — reichdesk 0.16.1: session menu converted to a layer-shell card (GTK popovers on layer surfaces create parentless xdg popups), NULL-parent popup crash guard, desktop right-click popover removed. App 0.0.37 debug f6c1eb2637b4 built and installed; live session restarted on the latest compositor/panel/desktop layer.
+- **2026-12-13 22:38** — Build: debug 0.0.38 6a8c0130263c
+- **2026-12-13 22:40** — reichdesk 0.17.0: desktop right-click menu as a layer-shell card (Open Terminal/File Manager/Settings/Reload). App 0.0.38 debug 6a8c0130263c built and installed; live session refreshed with the latest compositor/panel/desktop layer.

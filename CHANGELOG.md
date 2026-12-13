@@ -2,6 +2,12 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.38
+
+- Synced reichdesk 0.17.0: desktop right-click menu (layer-shell) and layered
+  session menu; crash guards retained.
+- Debug-only build.
+
 ## 0.0.37
 
 - Synced reichdesk 0.16.1: layer-shell session menu and parentless-popup crash
