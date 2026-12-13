@@ -114,6 +114,10 @@ final class Bootstrap {
                         Paths.ROOTFS + "/usr/local/bin/reichsh", "755");
                 installAsset("bootstrap/rls",
                         Paths.ROOTFS + "/usr/local/bin/rls", "755");
+                installAsset("bootstrap/reichdesk",
+                        Paths.ROOTFS + "/usr/local/bin/reichdesk", "755");
+                installAsset("bootstrap/reichdesk-ws",
+                        Paths.ROOTFS + "/usr/local/bin/reichdesk-ws", "755");
                 RootShell.exec("ln -sf reichsh " + Paths.ROOTFS + "/usr/local/bin/rsh", 15_000);
                 listener.progress(99, "First boot setup (branding + packages, may take a while)\u2026");
                 RootShell.exec("chroot " + Paths.ROOTFS + " /usr/local/bin/reich-firstboot",

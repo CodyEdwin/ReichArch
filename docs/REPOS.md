@@ -9,6 +9,7 @@ ReichArch is split into focused projects. Each has its own `AGENTS.md`,
 | **rls** (ls with icons) | https://github.com/CodyEdwin/rls | `app/src/main/assets/bootstrap/rls` |
 | **rsh** (shell + language) | https://github.com/CodyEdwin/rsh | `app/src/main/assets/bootstrap/reichsh` |
 | **reich-aur** (AUR helper) | https://github.com/CodyEdwin/reich-aur | `app/src/main/assets/bootstrap/reich-aur` |
+| **reichdesk** (Wayland desktop + viewer) | https://github.com/CodyEdwin/reichdesk | `app/src/main/assets/bootstrap/reichdesk`, `.../reichdesk-ws` |
 | **reich-os** (system tools) | https://github.com/CodyEdwin/reich-os | `app/src/main/assets/bootstrap/{reich,reich-firstboot,reich-services,reich-snapshot,reich-init,session.sh,profile.sh}`, `scripts/build-rootfs.sh` |
 
 ## Policy

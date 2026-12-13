@@ -189,3 +189,16 @@ rsh scripts. `alias`/`unalias`, `export`/`unset`, `source` and `prompt` are
 builtins; aliases expand before command dispatch. `prompt` updates a runtime
 map read on every prompt, so changes are live. Firstboot seeds the system file
 with `ll`/`la`/`lt` and creates a commented user rc without overwriting it.
+
+## ADR-026 — Desktop: headless sway + wayvnc + a Java native viewer
+Android's SurfaceFlinger holds DRM master, so the chroot does not take the
+phone display. The desktop is headless: sway (wlroots, pixman) at 1280x800 with
+foot, and wayvnc on 127.0.0.1:5900 with security type **None** and **Raw**
+encoding (localhost only). Weston's VNC backend was rejected because it only
+offers NeatVNC auth (RA2/Apple), which would force a DES auth stack in the
+client. noVNC-in-WebView was rejected as four layers of indirection. The app
+therefore has a native **Java** viewer (`DesktopActivity` + `SurfaceView` +
+minimal RFB client), launched from the 🖥 button; this is the first piece of
+"our own app". A stdlib websocket proxy + noVNC remains as a browser fallback.
+Next: `reich-shell` on wlr-layer-shell, then `reich-comp` to replace sway, then
+an optional Android-surface backend.

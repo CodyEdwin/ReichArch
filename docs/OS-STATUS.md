@@ -61,7 +61,7 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
 
 | Component | Status | Notes |
 | --- | --- | --- |
-| GPU / display | missing | No X11/Wayland (explicitly deferred). |
+| GPU / display | partial | Headless Wayland (sway + wayvnc, pixman) rendered by a native Java viewer in the app; no DRM/Android-surface/GPU path yet. |
 | Audio | missing | No ALSA/PulseAudio wiring. |
 | Battery / thermal | n/a | Android manages the device. |
 | USB / hotplug | n/a | No udev; only pre-existing device nodes are visible. |
@@ -84,5 +84,6 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
    default Shell tab. GUI stays deferred until then.
 2. **AUR depth** — ARM compatibility annotations, split-package/version edge
    cases, and a way to review PKGBUILDs before a root build.
-3. **GUI** — Xvfb/VNC or Wayland later; explicitly deferred until the CLI OS is
-   complete.
+3. **Desktop depth** — headless Wayland works; next is our own shell
+   (`reich-shell`), our compositor (`reich-comp`), and soft-keyboard input.
+   Native Android-surface/GPU integration is the long-term path.

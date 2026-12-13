@@ -2,6 +2,17 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.17
+
+- Native Wayland desktop viewer in the app: `DesktopActivity`, a Java RFB
+  client over `SurfaceView`, launched by 🖥. No WebView/noVNC in the path.
+- Desktop stack: headless **sway** + **wayvnc** (1280x800, foot, None auth,
+  Raw, localhost) managed by `reichdesk start|stop|status`.
+- `reichdesk-ws` (stdlib websocket↔VNC) + noVNC kept as a browser fallback.
+- firstboot installs sway/wayvnc/foot; desktop scripts added to Bootstrap and
+  the rootfs builder.
+- **Java-only policy** recorded in every `AGENTS.md` (no Kotlin).
+
 ## 0.0.16
 
 - Full terminal theming: 9 built-in themes + **251 base16 schemes** (generated

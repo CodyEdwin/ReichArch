@@ -132,3 +132,7 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 09:04** — Build: debug 0.0.16 ff4599862058
 - **2026-12-13 09:04** — Build: release 0.0.16 3189bf6195b2
 - **2026-12-13 09:05** — 0.0.16: full terminal theming (9 presets + 251 generated base16 schemes, searchable picker, 36-color live editor, custom save/delete, JSON import/export, cursor style/blink, persistence); prompt follows palette via ANSI; rsh rc system with canonical ~/.rshrc + /etc/rsh/rshrc + rc.d, alias/unalias/export/unset/source/prompt. Installed debug 0.0.16 (ff4599862058), release 3189bf6195b2; verified bundled UI (android_asset), 251 base16, rc aliases.
+- **2026-12-13 09:28** — Build: debug 0.0.16 23a22887c1aa
+- **2026-12-13 09:32** — Build: debug 0.0.17 5c40b8f2262e
+- **2026-12-13 09:33** — Build: release 0.0.17 27149b02e7d8
+- **2026-12-13 09:34** — 0.0.17: native Java Wayland desktop viewer (DesktopActivity + RfbClient + SurfaceView), sway+wayvnc headless (None auth/Raw, 1280x800, foot), reichdesk start/stop/status, firstboot packages. Java-only policy recorded in all AGENTS. Verified DesktopActivity top-resumed and SurfaceView ~29fps; debug 5c40b8f2262e, release 27149b02e7d8.

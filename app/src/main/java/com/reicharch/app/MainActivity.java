@@ -164,6 +164,11 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void desktop() {
+            runOnUiThread(() -> startActivity(new Intent(MainActivity.this, DesktopActivity.class)));
+        }
+
+        @JavascriptInterface
         public String state() {
             return stateJson();
         }

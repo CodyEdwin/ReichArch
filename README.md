@@ -31,6 +31,7 @@ small, self-contained "Termux for a full OS", with opencode built in.
 - `reich status` dashboard; `reich backup` for `/home/reich`; `/etc`
   snapshots + daily auto snapshot; weekly AUR DB refresh
 - Standard userland: `ip`/`ss`, `ping`, `dig`, `curl`, `en_US.UTF-8` locale
+- Native Wayland desktop (headless sway + wayvnc, Java viewer, 🖥 button)
 - Full terminal theming: 260 palettes (base16 included), editor, import/export
 - `reichsh` + `rsh`: our shell and structured language (rc files, aliases,
   prompt engine,
@@ -66,6 +67,8 @@ The OS is split into focused projects, each with its own `AGENTS.md`,
 - [rls](https://github.com/CodyEdwin/rls) — `ls` with Nerd Font icons
 - [rsh](https://github.com/CodyEdwin/rsh) — the `rsh` language + `reichsh`
 - [reich-aur](https://github.com/CodyEdwin/reich-aur) — paru-like AUR helper
+- [reichdesk](https://github.com/CodyEdwin/reichdesk) — headless Wayland desktop
+  and the native viewer
 - [reich-os](https://github.com/CodyEdwin/reich-os) — services, firstboot,
   snapshots, session bootstrap, rootfs builder
 

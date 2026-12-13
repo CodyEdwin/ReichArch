@@ -11,6 +11,13 @@ agent). **Follow it before touching anything.**
 4. `README.md` — user-facing overview.
 5. `CHANGELOG.md` — per-release summary.
 
+## Language policy
+
+- **JVM/Android code is Java only. Never Kotlin.** This is a hard user
+  requirement for every project.
+- Shell glue is POSIX sh or bash; tooling is Python 3 stdlib where practical.
+- C/JNI only where the platform requires it (PTY, native viewer if needed).
+
 ## Non-negotiable rules
 
 - **Never edit or delete past `LEDGER.md` entries.** It is append-only.
