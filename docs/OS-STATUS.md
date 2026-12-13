@@ -71,17 +71,15 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
 | Component | Status | Notes |
 | --- | --- | --- |
 | Branding | done | `/etc/os-release`, issue, motd, hostname, `/etc/reicharch-version`. |
-| Reproducible image | partial | Built with `pacman -r` from a scripted flow; not yet a single reproducible build command. |
+| Reproducible image | done | `scripts/build-rootfs.sh` builds base (`--minimal`) or full (`--full`: branding, user, packages, cron job) into any target; full build verified at 1.1 GB. `--opencode` copies the binary and user data. |
 | Installer | done | Bootstrap in the app (tarball → firstboot) for fresh devices; untested on a blank phone. |
 | Release process | done | `build.sh` (debug) + `release.sh` (signed), version policy 0.0.N, ledger. |
 | Documentation | done | `AGENTS.md`, `STATE.md`, `LEDGER.md`, ADRs, this audit. |
 
 ## Highest-value gaps, in order
 
-1. **Reproducible rootfs build script** — codify the `pacman -r` flow currently
-   done by hand, so the OS can be rebuilt from the repo.
-2. **AUR helper + local AUR database** — a paru-like tool (`search`, `info`,
+1. **AUR helper + local AUR database** — a paru-like tool (`search`, `info`,
    `get`, `install`, `upgrade`) backed by an indexed AUR metadata database, and
    eventually an ARM-focused package index. Explicitly last for now.
-3. **GUI** — Xvfb/VNC or Wayland later; explicitly deferred until the CLI OS is
+2. **GUI** — Xvfb/VNC or Wayland later; explicitly deferred until the CLI OS is
    complete.

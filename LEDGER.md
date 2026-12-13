@@ -109,3 +109,6 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 06:58** — Build: debug 0.0.9 b262d610005a
 - **2026-12-13 06:59** — Build: release 0.0.9 74e5e0203908
 - **2026-12-13 06:59** — 0.0.9: service watchdog (restarts sshd/crond every 30s), home backups (reich backup/restore-home, 3.3MB, excludes host bind), doctor/status coverage. AUR helper added to roadmap. debug b262d610005a, release 74e5e0203908.
+- **2026-12-13 07:11** — Build: debug 0.0.10 bfa0c2c8a6b5
+- **2026-12-13 07:12** — Build: release 0.0.10 386c48ae29e3
+- **2026-12-13 07:13** — 0.0.10: scripts/build-rootfs.sh reproducible rootfs builder (minimal/full/resume/opencode), private /dev runtime for gnupg; verified base 687MB + full 1.1GB, then removed test root. debug bfa0c2c8a6b5, release 386c48ae29e3.

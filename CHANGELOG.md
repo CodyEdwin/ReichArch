@@ -2,6 +2,15 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.10
+
+- `scripts/build-rootfs.sh`: reproducible rootfs builder (`--minimal` base,
+  `--full` branding/user/packages, `--resume`, `--opencode`, `--dry-run`).
+  Uses the live rootfs's pacman and keyring, with a private `/dev` runtime so
+  gnupg works outside app sessions.
+- Verified end-to-end: base 687 MB, full 1.1 GB with ReichArch branding,
+  uid 1000 user, cron snapshot job, and the curated package set.
+
 ## 0.0.9
 
 - Service watchdog: a detached loop restarts sshd/crond within 30s if they die

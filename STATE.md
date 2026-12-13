@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-13 (0.0.9 — service watchdog + home backups).
+Last updated: 2026-12-13 (0.0.10 — reproducible rootfs build).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -90,11 +90,11 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 209, versionName 0.0.9.
+- versionCode 210, versionName 0.0.10.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 `b262d610005a…`).
+  (sha256 `bfa0c2c8a6b5…`).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
-  (sha256 `74e5e0203908…`, signed CN=ReichArch, verify=0).
+  (sha256 `386c48ae29e3…`, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
   unhealthy ("Transport endpoint is not connected"); APKs live in the build
   tree and are installed via `pm install`.
@@ -122,6 +122,7 @@ clean rootfs was verified.
 | Daily snapshot + cron | verified — cronie `crond` supervised, per-minute job fired, `auto` skips when recent |
 | Service watchdog | verified — killed sshd, watchdog restarted it within 30s |
 | Home backup / restore | verified — 3.3 MB tarball excludes host bind; restore works |
+| Reproducible rootfs build | verified — `scripts/build-rootfs.sh` built base (687 MB) and full (1.1 GB: branding, uid 1000, cron job, packages) into `rootfs-test`, then removed |
 | `reich upgrade` | verified — snapshot → `pacman -Syu` → branding → service restart |
 | First-boot provisioning | implemented; run on this device; wired into Bootstrap for fresh installs |
 | Fresh-install opencode provisioning | not tested on a blank device |
@@ -152,15 +153,13 @@ clean rootfs was verified.
 
 ## Next steps (planned)
 
-1. Close the gaps in `docs/OS-STATUS.md`, top first: networking tools
-   (`iproute2`, `iputils`, `dig`), locale generation (`en_US.UTF-8`), service
-   auto-restart, home backup, reproducible rootfs build script.
-2. Reproducible rootfs build script (codify the `pacman -r` flow).
-3. AUR helper + local AUR database (paru-like: search/info/get/install/upgrade,
-   plus an indexed ARM package database). Planned last.
-4. Fresh-device end-to-end test of Bootstrap (tarball → firstboot → opencode).
-5. GUI (Xvfb/VNC/X11) — explicitly deferred until the CLI OS is stable.
-6. Package selection: decide the curated default set for releases.
+1. AUR helper + local AUR database (paru-like: search/info/get/install/upgrade,
+   plus an indexed ARM package database). Explicitly last.
+2. Fresh-device end-to-end test of Bootstrap (tarball → firstboot → opencode).
+3. GUI (Xvfb/VNC/X11) — explicitly deferred until the CLI OS is stable.
+4. Package selection: decide the curated default set for releases.
+5. Rebuild with `scripts/build-rootfs.sh --full --name rootfs-new` and swap
+   when a from-scratch image is wanted.
 
 ## Build & dev commands
 
@@ -168,6 +167,7 @@ clean rootfs was verified.
 ./scripts/build.sh            # native lib + debug APK
 ./scripts/release.sh          # signed release APK
 ./scripts/dev.sh              # push UI + session.sh, restart app (no rebuild)
+./scripts/build-rootfs.sh --full --name rootfs-new   # reproducible OS build
 ./scripts/provision-opencode.sh [binary]
 ./scripts/note.sh "..."       # append to LEDGER.md
 ```

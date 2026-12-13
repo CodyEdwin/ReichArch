@@ -65,7 +65,7 @@ app/src/main/
   assets/terminal/          xterm.js UI, fonts
   assets/bootstrap/         reich-init, reich, reich-services, reich-snapshot,
                             reich-firstboot, session.sh, profile.sh
-scripts/
+scripts/                    build.sh, release.sh, dev.sh, build-rootfs.sh
   build.sh                  native lib + debug APK
   release.sh                signed release APK
   dev.sh                    push UI + session.sh, restart app (no rebuild)

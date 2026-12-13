@@ -115,3 +115,13 @@ checks sshd and crond every 30 seconds and re-runs the idempotent starters. It
 stops with the app process, so it is a per-session watchdog, not a real init.
 This keeps the "no systemd" rule without pretending to be one; a future init
 would replace it wholesale.
+
+## ADR-019 — Rootfs builds reuse the live pacman
+`scripts/build-rootfs.sh` does not need a host pacman or a second toolchain: it
+runs on the device as root, bind-mounts `/data/local/reicharch` into the live
+rootfs at `/mnt/host`, and runs the live `pacman -r` into the new directory.
+Because a chroot outside an app session has no `/dev`, the script either reuses
+an existing session's `/dev` or mounts a private tmpfs `/dev` + `proc`/`sys`
+inside the live root, unmounting them on exit (the reason gnupg first failed
+with "Invalid crypto engine"). Base, full (branding/user/packages) and
+`--opencode` builds are verified; the target can be resumed after a failure.
