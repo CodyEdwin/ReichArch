@@ -14,4 +14,6 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
 - Paste/Copy, clickable links, full device-URL reconstruction for login.
 - Foreground service, session persistence, scrollback replay, auto-repaint.
 - Workspace: `~/projects`, `~/host-projects`.
+- Resume picker reads opencode's session DB (`session_v2`) and starts
+  `opencode --session <id>`.
 - Project memory: AGENTS.md, STATE.md, LEDGER.md, docs/DECISIONS.md.

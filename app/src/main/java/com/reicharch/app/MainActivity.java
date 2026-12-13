@@ -199,6 +199,22 @@ public final class MainActivity extends Activity {
         public void opencodeSessions(String dir) {
             final String workdir = Chroot.safeDir(dir);
             Thread t = new Thread(() -> {
+                String db = "/home/reich/.local/share/opencode/opencode.db";
+                String sql = "select id, title, directory, time_updated as updated, "
+                        + "time_created as created from session_v2 "
+                        + "where time_archived is null and directory = '"
+                        + workdir.replace("'", "''")
+                        + "' order by time_updated desc limit 20;";
+                String dbCmd = "/system/bin/chroot \"" + Paths.ROOTFS + "\" /usr/bin/sqlite3 -json "
+                        + db + " " + Chroot.shq(sql);
+                RootShell.Result r = RootShell.exec(dbCmd, 20_000);
+                String out = r.output == null ? "" : r.output.trim();
+                if (out.startsWith("[")) {
+                    Log.i(TAG, "sessions(db) " + workdir + " -> " + out.length() + " bytes");
+                    js("window.reichUI&&reichUI.sessions(" + json(out) + ")");
+                    return;
+                }
+
                 String inner = "cd " + Chroot.shq(workdir) + " 2>/dev/null || cd /home/reich; "
                         + "exec /usr/bin/runuser -u reich -- /usr/bin/env -i HOME=/home/reich "
                         + "PATH=/usr/local/bin:/usr/bin:/bin TERM=xterm-256color "
@@ -207,9 +223,9 @@ public final class MainActivity extends Activity {
                         + "/system/bin/sh " + Chroot.shq(Paths.SESSION_SCRIPT)
                         + " mounts >/dev/null 2>&1; "
                         + "/system/bin/chroot \"" + Paths.ROOTFS + "\" /bin/sh -c " + Chroot.shq(inner);
-                // Bun aborts without a TTY, so run the listing on a real PTY.
+                // Bun aborts without a TTY, so run the fallback listing on a PTY.
                 String output = capturePty(cmd, 25_000);
-                Log.i(TAG, "sessions(" + workdir + ") -> " + output.replace('\n', ' '));
+                Log.i(TAG, "sessions(cli) " + workdir + " -> " + output.replace('\n', ' '));
                 js("window.reichUI&&reichUI.sessions(" + json(output) + ")");
             }, "reich-sessions");
             t.setDaemon(true);

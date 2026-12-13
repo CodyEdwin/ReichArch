@@ -68,3 +68,7 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 05:02** — Build: debug 0.0.1 a89419b33b05
 - **2026-12-13 05:03** — Build: release 0.0.1 84538f5881f5
 - **2026-12-13 05:03** — Installed debug 0.0.1 (versionCode 201); release 0.0.1 built and apksigner-verified; /sdcard copy blocked by FUSE state.
+- **2026-12-13 05:13** — Build: debug 0.0.1 a89419b33b05
+- **2026-12-13 05:15** — Build: debug 0.0.1 3558d0531bdf
+- **2026-12-13 05:16** — Resume picker fixed: query opencode session_v2 via chroot sqlite3 (no Bun/PTY), CLI fallback; verified resuming ses_d92d… into a Code tab.
+- **2026-12-13 05:17** — Build: release 0.0.1 727e54d82268

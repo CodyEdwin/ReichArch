@@ -49,3 +49,10 @@ explicit milestone.
 `AGENTS.md` (contract, auto-loaded) + `STATE.md` (current truth) + append-only
 `LEDGER.md` + ADRs + git history. Any change must append a ledger entry and
 update state when behaviour changes.
+
+
+## ADR-011 — DB-backed session resume
+`opencode session list` filters by project id and returned `[]` despite sessions
+in `session_v2`. The app queries the SQLite DB directly inside the chroot and
+falls back to the CLI (PTY) only if that fails. No extra dependency: Arch's
+`sqlite3` is already in the rootfs.

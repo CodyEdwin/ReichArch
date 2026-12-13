@@ -67,17 +67,15 @@ tab for coding inside the OS.
 | Paste/Copy | verified |
 | Links sheet + full device URL | verified |
 | opencode TUI + DeepSeek model | verified |
-| Resume list | **broken/empty** — CLI project filter returns `[]` though the DB has `ses_d92d…` |
+| Resume list | verified — DB-backed via chroot `sqlite3` (`session_v2`), CLI fallback |
 | Fresh-install opencode provisioning | not tested |
 | Release build | pending |
 
 ## Known issues / cautions
 
 - `opencode session list` can return `[]` while `session_v2` in
-  `~/.local/share/opencode/opencode.db` still holds sessions. Workaround path:
-  list the DB directly (Android has no `sqlite3` at `/system/bin`; an in-chroot
-  `sqlite3` package or a bundled reader is needed), or expose a session-id
-  input in the sheet.
+  `~/.local/share/opencode/opencode.db` still holds sessions; the app now lists
+  the DB directly with the rootfs `sqlite3` and falls back to the CLI.
 - Do not touch global `/dev` mounts; see `AGENTS.md`. Binder loss requires a
   reboot.
 - `/sdcard` can show "Transport endpoint is not connected" in the Kali view
