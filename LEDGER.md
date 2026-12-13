@@ -179,3 +179,5 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 15:42** — Build: debug 0.0.35 4220d0ae8cf8
 - **2026-12-13 15:45** — reichdesk 0.14.0: StatusNotifier (SNI) tray module (watcher, IconPixmap/IconName, Activate/ContextMenu, deferred registration, bus-name lifetime). Verified with a test SNI service (icon + both actions). App 0.0.35 debug 4220d0ae8cf8 built and installed; live session panel now includes the tray.
 - **2026-12-13 15:55** — reichdesk 0.15.0: compositor-rendered Alt+Tab switcher (switcher.c, cairo card, MRU list, target highlight, hide on Alt release/click). Verified with two windows over RFB; live session restarted on the new compositor. No app asset change (0.0.35 installed).
+- **2026-12-13 15:58** — Build: debug 0.0.36 195da37b1bd9
+- **2026-12-13 16:00** — reichdesk 0.16.0: transparent desktop icon layer (reich-desktop, BOTTOM layer, ~/Desktop icons, double-click launch, directory watch, config reload). Verified over RFB: icon over gradient, double-click opened pcmanfm below normal windows. App 0.0.36 debug 195da37b1bd9 built and installed.

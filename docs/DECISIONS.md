@@ -357,3 +357,13 @@ are still blocked in their Register call and cannot answer property reads.
 Items are watched by bus name and removed when they vanish. A full dbusmenu
 popup renderer is deliberately future work; right click still asks the item to
 show its own menu via ContextMenu.
+
+## ADR-037 — Desktop icons as a transparent bottom layer, not pcmanfm --desktop
+PCManFM's desktop mode paints its own opaque wallpaper, which would cover the
+configured gradient and duplicate reich-bg. Instead `reich-desktop` is a
+transparent GTK4 layer-shell surface on Layer.BOTTOM: above reich-bg, below
+normal windows and the panel. It lists ~/Desktop with themed icons, supports
+single-click selection and double-click launch (directories via pcmanfm, files
+via the default handler), watches the directory, and reloads on SIGHUP with the
+shared font/color config. Desktop right-click menus, drag/rename and grid
+persistence are explicit future work.

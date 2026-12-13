@@ -141,6 +141,8 @@ final class Bootstrap {
                         Paths.ROOTFS
                                 + "/usr/share/applications/reich-settings.desktop",
                         "644");
+                installAsset("bootstrap/reich-desktop",
+                        Paths.ROOTFS + "/usr/local/bin/reich-desktop", "755");
                 // Desktop UI font: GTK/cairo clients cannot read the WebView's
                 // bundled @font-face, so install the same JetBrains Mono Nerd
                 // Font into the rootfs and refresh fontconfig.

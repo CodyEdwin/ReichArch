@@ -88,12 +88,14 @@ clean rootfs was verified.
   background/titlebars reload live. `reichdesk` starts a private session bus;
   `reich-shell` hosts `org.freedesktop.Notifications` with layer-shell cards,
   a **StatusNotifier (SNI) system tray** (icons, Activate/ContextMenu),
-  show-desktop/session-menu actions, and a **compositor-rendered Alt+Tab
-  switcher** (MRU list with target highlight). Bootstrap installs the
+  show-desktop/session-menu actions, a **compositor-rendered Alt+Tab switcher**
+  (MRU list with target highlight), and a **desktop icon layer**
+  (`reich-desktop`, transparent BOTTOM layer; double-click launches). Bootstrap installs the
   JetBrains Mono TTFs + `fc-cache`. Select with
   `REICHDESK_COMPOSITOR=reich-comp reichdesk restart`; sway stays the default
   Remaining gaps: lock screen, IME composition, audio/volume, popup grabs,
-  multi-output, SNI dbusmenu popups, desktop icons, fixed 30 px panel height.
+  multi-output, SNI dbusmenu popups, desktop right-click/drag, fixed 30 px
+  panel height.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -158,11 +160,11 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 235, versionName 0.0.35.
+- versionCode 236, versionName 0.0.36.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 4220d0ae8cf8). Installed debug is 0.0.35; 0.0.29–0.0.35 add
+  (sha256 195da37b1bd9). Installed debug is 0.0.36; 0.0.29–0.0.36 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
-  reich-comp default session, user logs, SNI tray).
+  reich-comp default session, user logs, SNI tray, desktop icons).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
   (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
@@ -232,6 +234,7 @@ clean rootfs was verified.
 | Show desktop/session menu | verified — panel toggle minimizes/restores all windows via IPC; session menu exposes Settings/Restart/Close |
 | System tray (SNI) | verified — watcher owns org.kde.StatusNotifierWatcher; a test SNI item rendered its IconPixmap and received Activate + ContextMenu; items are removed on bus-name vanish |
 | Alt+Tab switcher | verified — compositor cairo card lists MRU windows, highlights the target, hides on Alt release/click; works above windows/fullscreen |
+| Desktop icons | verified — transparent bottom layer shows ~/Desktop with themed icons over the gradient; double-click opens pcmanfm; stays below normal windows |
 | Lifecycle regressions | fixed — unmap-before-destroy view removed on destroy (registered flag); xdg toplevel listeners removed on toplevel destroy (no wlroots assertion) |
 | Desktop limits | `screencap` is broken on this ROM (missing libjpeg-alpha); no native Android surface yet |
 | pacman colors / ILoveCandy | verified — `pacman-conf` reports both; search/info colored on a TTY |

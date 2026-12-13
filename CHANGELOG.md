@@ -2,6 +2,13 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.36
+
+- Synced reichdesk 0.16.0: transparent desktop icon layer (`reich-desktop`)
+  with double-click launch, started by the session; settings reload includes
+  it. Bootstrap installs the new script.
+- Debug-only build.
+
 ## 0.0.35
 
 - Synced reichdesk 0.14.0: StatusNotifier (SNI) system tray module and panel
