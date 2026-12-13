@@ -79,12 +79,15 @@ clean rootfs was verified.
   menus work (pcmanfm File menu verified). Select it with
   Client maximize/minimize/move/resize requests are honored; taskbar order is
   stable, panel clicks keep application keyboard focus, and minimized windows
-  restore from the taskbar. **X11 windows are undecorated** (no server-side
-  titlebars yet) — use Super+M/H/Q, Alt+drag/right-drag or the taskbar. Select
-  with `REICHDESK_COMPOSITOR=reich-comp reichdesk restart`; sway stays the
-  default until text-input/tray land. Remaining gaps: server-side titlebars,
-  fullscreen (requests logged/ignored), tray/notifications, popup grabs,
-  multi-output, IME.
+  restore from the taskbar. **X11 windows get server-side titlebars**
+  (`compositor/decor.c`: cairo/JetBrains Mono title, minimize/maximize/close,
+  drag, double-click maximize, off-screen clamp); Wayland apps keep CSD. The
+  desktop font is **JetBrains Mono Nerd Font** everywhere (titlebars, panel,
+  launcher, swaybar); Bootstrap installs it into the rootfs fontconfig tree.
+  Select with `REICHDESK_COMPOSITOR=reich-comp reichdesk restart`; sway stays
+  the default until text-input/tray land. Remaining gaps: fullscreen (requests
+  logged/ignored), tray/notifications, popup grabs, multi-output, IME, font
+  customization (settings app).
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -149,11 +152,11 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 230, versionName 0.0.30.
+- versionCode 231, versionName 0.0.31.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 1d6cef34d1df). Installed debug is 0.0.28 (f90c3514e620, desktop
-  key mapping + focus fixes); 0.0.29/0.0.30 change only bootstrap assets
-  (XWayland DISPLAY export; taskbar/IPC panel).
+  (sha256 6c20e6e142fa). Installed debug is 0.0.28 (f90c3514e620, desktop
+  key mapping + focus fixes); 0.0.29–0.0.31 are bootstrap asset/font
+  provisioning changes (XWayland DISPLAY, taskbar/IPC panel, fonts).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
   (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
@@ -214,7 +217,9 @@ clean rootfs was verified.
 | Panel focus retention | verified — clicking the taskbar/panel keeps keyboard focus in the app (typed into foot after a panel click) |
 | Minimize/restore | verified — Super+H minimizes, taskbar click restores (scene node re-enabled) |
 | CSD window move | verified — dragging foot's client-side titlebar moves the window via xdg request_move |
-| WM/IPC hardening | 0.10.x — panel-aligned 30 px workarea, stable creation-order taskbar, nonblocking IPC clients, xdg unmap/X11 dissociate lifecycle, client move/resize/max/min requests; X11 decorations still missing |
+| WM/IPC hardening | 0.10.x — panel-aligned 30 px workarea, stable creation-order taskbar, nonblocking IPC clients, xdg unmap/X11 dissociate lifecycle, client move/resize/max/min requests |
+| X11 titlebars | verified — cairo/JetBrains Mono title, minimize/maximize/close buttons, titlebar drag, double-click maximize/restore, ≥120 px on-screen clamp |
+| Desktop font | verified — JetBrains Mono Nerd Font installed in the rootfs and used by titlebars/panel/launcher; Bootstrap provisions the TTFs + fc-cache for fresh installs |
 | Desktop limits | `screencap` is broken on this ROM (missing libjpeg-alpha); no native Android surface yet |
 | pacman colors / ILoveCandy | verified — `pacman-conf` reports both; search/info colored on a TTY |
 | `reich upgrade` | verified — snapshot → `pacman -Syu` → branding → service restart |

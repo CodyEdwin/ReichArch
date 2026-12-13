@@ -2,6 +2,16 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.31
+
+- Synced reichdesk 0.11.0: X11 server-side titlebars (renderer lives in the
+  compositor, not shipped in the APK) and the JetBrains Mono Nerd Font policy
+  in the panel/launcher/session defaults.
+- Bootstrap now installs the bundled JetBrains Mono Nerd Font into the rootfs
+  fontconfig tree and refreshes the cache, so GTK/cairo desktop clients use the
+  same font as the terminal.
+- Debug-only build (app code: Bootstrap font provisioning).
+
 ## 0.0.30
 
 - Synced the reichdesk 0.8.0 panel: `reich-shell` now reads window/workspace

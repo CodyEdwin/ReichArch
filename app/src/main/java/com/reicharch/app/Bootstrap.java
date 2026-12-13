@@ -126,6 +126,26 @@ final class Bootstrap {
                         Paths.ROOTFS + "/usr/local/bin/reich-bg", "755");
                 installAsset("bootstrap/reich-launch",
                         Paths.ROOTFS + "/usr/local/bin/reich-launch", "755");
+                // Desktop UI font: GTK/cairo clients cannot read the WebView's
+                // bundled @font-face, so install the same JetBrains Mono Nerd
+                // Font into the rootfs and refresh fontconfig.
+                try {
+                    RootShell.exec("mkdir -p " + Paths.ROOTFS
+                            + "/usr/share/fonts/TTF", 5_000);
+                    installAsset("terminal/fonts/JetBrainsMonoNerdFont-Regular.ttf",
+                            Paths.ROOTFS
+                                    + "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf",
+                            "644");
+                    installAsset("terminal/fonts/JetBrainsMonoNerdFont-Bold.ttf",
+                            Paths.ROOTFS
+                                    + "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Bold.ttf",
+                            "644");
+                    RootShell.exec("chroot " + Paths.ROOTFS + " fc-cache -f",
+                            60_000);
+                } catch (Throwable t) {
+                    listener.progress(99, "desktop fonts skipped: "
+                            + t.getMessage());
+                }
                 RootShell.exec("ln -sf reichsh " + Paths.ROOTFS + "/usr/local/bin/rsh", 15_000);
                 listener.progress(99, "First boot setup (branding + packages, may take a while)\u2026");
                 RootShell.exec("chroot " + Paths.ROOTFS + " /usr/local/bin/reich-firstboot",

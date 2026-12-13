@@ -309,3 +309,22 @@ in GTK/Python without a Wayland client library. The listener is nonblocking:
 accepting in a loop on a blocking socket froze the compositor's event loop.
 `reich-shell` keeps a swaymsg fallback so the same binary works under both
 compositors, and retries the socket after a compositor restart.
+
+## ADR-034 — Server-side X11 titlebars in a decor module; JetBrains Mono policy
+X11 clients expect the window manager to draw decorations; without them the
+desktop cannot offer close/minimize/maximize buttons or a draggable titlebar,
+which breaks the XFCE-like workflow (Wayland toolkits bring their own CSD).
+`compositor/decor.c` renders a 26 px titlebar into a CPU `wlr_buffer` with
+cairo (title text plus minimize/maximize/close glyphs), displayed as a scene
+buffer. The X11 view becomes a frame tree with a content subtree offset below
+the titlebar; geometry, maximize/snap and configure calls operate on the frame
+while the client sees only the content size. Titlebar presses are consumed by
+the compositor (button actions, drag, double-click maximize); drags clamp so at
+least 120 px of the frame and the titlebar stay on-screen. The decor tree is
+owned per view and destroyed before the frame; Wayland windows keep CSD.
+
+The desktop font is fixed to **JetBrains Mono Nerd Font** (same as the
+terminal) across titlebars, panel, launcher and swaybar. It is installed in the
+rootfs fontconfig tree and provisioned by Bootstrap. The settings app will
+introduce per-user font customization later; components must not invent their
+own families.
