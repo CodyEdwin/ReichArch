@@ -157,11 +157,11 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 232, versionName 0.0.32.
+- versionCode 233, versionName 0.0.33.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 2981d40745b5). Installed debug is 0.0.28 (f90c3514e620, desktop
-  key mapping + focus fixes); 0.0.29–0.0.32 add bootstrap assets (XWayland,
-  taskbar panel, fonts, settings app/config library).
+  (sha256 1a1d3b57359a). Installed debug is 0.0.33 (installed on device);
+  0.0.29–0.0.33 add bootstrap assets (XWayland, taskbar panel, fonts,
+  settings/config, and reich-comp as the default session).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
   (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is

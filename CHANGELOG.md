@@ -2,6 +2,13 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.33
+
+- Synced reichdesk 0.13.0: `reichdesk start|restart` now runs our `reich-comp`
+  desktop by default (WM, titlebars, taskbar, notifications, settings,
+  XWayland). `REICHDESK_COMPOSITOR=sway` keeps the old session as a fallback.
+- Debug-only build (bootstrap session script).
+
 ## 0.0.32
 
 - Synced reichdesk 0.12.0: settings app (`reich-settings`), shared
