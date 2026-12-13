@@ -15,6 +15,8 @@ usage() {
     cat <<'EOF'
 usage: reich-snapshot create [label]
        reich-snapshot auto
+       reich-snapshot home [label]
+       reich-snapshot restore-home <file>
        reich-snapshot list
        reich-snapshot restore <snapshot>
 EOF
@@ -80,6 +82,47 @@ list() {
             "$(du -sh "$d" 2>/dev/null | cut -f1)" \
             "$(grep -m1 '^label:' "$d/META" 2>/dev/null | cut -d' ' -f2-)"
     done
+    for f in "$DEST"/home-*.tar.gz; do
+        [ -f "$f" ] || continue
+        printf '%s  %s  home\n' "$(basename "$f")" "$(du -h "$f" 2>/dev/null | cut -f1)"
+    done
+}
+
+home() {
+    label=${1:-home}
+    ts=$(date +%Y%m%d-%H%M%S 2>/dev/null || echo "$(date +%s)")
+    file="$DEST/home-$ts.tar.gz"
+    tar -czf "$file" -C /home \
+        --exclude='reich/host-projects' \
+        --exclude='reich/.cache/*' \
+        --exclude='reich/projects/node_modules' \
+        reich 2>/dev/null \
+        || { echo "home backup failed" >&2; rm -f "$file"; exit 1; }
+    echo "backup: $file ($(du -h "$file" | cut -f1))"
+    # Keep the newest 3 home backups.
+    ls -1t "$DEST"/home-*.tar.gz 2>/dev/null | tail -n +4 | while read -r old; do
+        case "$old" in "$DEST"/home-*.tar.gz) rm -f "$old" ;; esac
+    done
+}
+
+restore_home() {
+    name=${1:-}
+    [ -n "$name" ] || { usage; exit 1; }
+    file=""
+    for cand in "$DEST/$name" "$DEST/$name.tar.gz"; do
+        [ -f "$cand" ] && { file="$cand"; break; }
+    done
+    if [ -z "$file" ]; then
+        file=$(ls -1t "$DEST"/*"$name"*.tar.gz 2>/dev/null | head -1)
+    fi
+    [ -n "$file" ] && [ -f "$file" ] \
+        || { echo "home backup not found: $name" >&2; exit 1; }
+    echo "This overwrites /home/reich from $file."
+    printf 'Type yes to continue: '
+    read -r answer || answer=
+    [ "$answer" = "yes" ] || { echo "aborted"; exit 1; }
+    tar -xzf "$file" -C /home || { echo "restore failed" >&2; exit 1; }
+    echo "restored /home/reich from $file"
 }
 
 restore() {
@@ -106,6 +149,16 @@ case "${1:-list}" in
     auto)
         take_lock
         auto
+        ;;
+    home|backup)
+        shift
+        take_lock
+        home "$@"
+        ;;
+    restore-home)
+        shift
+        take_lock
+        restore_home "$@"
         ;;
     list|ls)
         list

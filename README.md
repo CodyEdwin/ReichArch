@@ -27,7 +27,8 @@ small, self-contained "Termux for a full OS", with opencode built in.
 - opencode TUI, DeepSeek model, login persisted
 - Paste/Copy, clickable links, 🔗 sheet with full URL reconstruction
 - Foreground service keeps sessions alive when the app is backgrounded
-- Service layer without systemd: sshd on `127.0.0.1:2222`, cronie
+- Service layer without systemd: sshd on `127.0.0.1:2222`, cronie, watchdog
+- `reich backup` for `/home/reich`; `/etc` snapshots + daily auto snapshot
 - Standard userland: `ip`/`ss`, `ping`, `dig`, `curl`, `en_US.UTF-8` locale
 - `reich doctor` health checks, `reich upgrade` (snapshot → upgrade → rebrand),
   `/etc` snapshots and restore

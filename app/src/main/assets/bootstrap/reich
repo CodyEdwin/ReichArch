@@ -42,6 +42,8 @@ ReichArch helper
   reich snapshot [LABEL]  save /etc + package lists (rollback point; "auto" = daily check)
   reich snapshots         list saved snapshots
   reich restore NAME      restore /etc from a snapshot
+  reich backup [LABEL]    back up /home/reich (skips caches + host-projects)
+  reich restore-home FILE restore /home/reich from a backup
   reich setup             run first-boot branding + package provisioning
   reich services [...]    start/stop/status services (sshd on 127.0.0.1:2222)
   reich logs [LINES]      show service logs
@@ -142,6 +144,19 @@ doctor() {
         warn "snapshots: no automatic snapshot yet"
     fi
 
+    last_home=$(ls -1t /var/backups/reich/home-*.tar.gz 2>/dev/null | head -1)
+    if [ -n "$last_home" ]; then
+        ok "home backup: $(basename "$last_home") ($(du -h "$last_home" | cut -f1))"
+    else
+        warn "home backup: none yet (reich backup)"
+    fi
+
+    if /usr/local/bin/reich-services status 2>/dev/null | grep -q '^watchdog: running'; then
+        ok "services: watchdog active (restarts sshd/crond)"
+    else
+        warn "services: watchdog stopped (reich services start)"
+    fi
+
     pacnew=$(find /etc -name '*.pacnew' 2>/dev/null | wc -l)
     if [ "$pacnew" -gt 0 ]; then
         warn "config: $pacnew .pacnew file(s) need review (find /etc -name '*.pacnew')"
@@ -234,6 +249,14 @@ case "${1:-help}" in
             snapshots) /usr/local/bin/reich-snapshot list ;;
             restore) as_root /usr/local/bin/reich-snapshot restore "$@" ;;
         esac
+        ;;
+    backup)
+        shift
+        as_root /usr/local/bin/reich-snapshot home "$@"
+        ;;
+    restore-home)
+        shift
+        as_root /usr/local/bin/reich-snapshot restore-home "$@"
         ;;
     setup)
         as_root /usr/local/bin/reich-firstboot

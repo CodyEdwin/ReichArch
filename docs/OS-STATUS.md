@@ -13,7 +13,7 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
 | --- | --- | --- |
 | Kernel | n/a | Android 5.15 arm64; the chroot shares it. We cannot replace it. |
 | Boot / init | partial | No PID 1. The app starts a PTY → `session.sh`; `reich-services` acts as a per-session supervisor. |
-| Service manager | partial | sshd + crond start idempotently at session start. No dependency ordering, no crash restart, systemd units are ignored. |
+| Service manager | partial | sshd + crond start idempotently at session start; a detached watchdog restarts them within 30s if they die. No dependency ordering; systemd units are ignored. |
 | Users / auth | done | root + `reich` (uid 1000), PAM, `doas` (suid on tmpfs) + `sudo` shim, `passwd`, ssh keys. |
 | Package manager | done | pacman 7 + keyring + ARM repos; `reich install/search/clean`. |
 | Updates | done | `reich upgrade`: snapshot → `pacman -Syu` → re-apply branding → restart services; `.pacnew` reporting. |
@@ -33,7 +33,7 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
 | Host projects | done | Kali `Projects` bound read-only-ish at `~/host-projects` (writable, but see incident). |
 | `fstab` / mount units | n/a | Mounts are session-scoped, not systemd units. |
 | Swap / LVM / encryption | missing | Not implemented (Android storage is already encrypted). |
-| Backups | partial | `/etc` + package-list snapshots (daily + pre-upgrade). Home directories are not backed up. |
+| Backups | done | `/etc` + package-list snapshots (daily + pre-upgrade) and `/home/reich` tarballs (newest 3, caches/host-projects excluded). |
 
 ## Userland
 
@@ -78,10 +78,10 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
 
 ## Highest-value gaps, in order
 
-1. **Service resilience** — supervisor could restart sshd/crond if they die
-   while a session is open (no init means no automatic restart today).
-2. **Home backup** — `/etc` is covered; `~` (projects, opencode data) is not.
-3. **Reproducible rootfs build script** — codify the `pacman -r` flow currently
+1. **Reproducible rootfs build script** — codify the `pacman -r` flow currently
    done by hand, so the OS can be rebuilt from the repo.
-4. **GUI** — Xvfb/VNC or Wayland later; explicitly deferred until the CLI OS is
+2. **AUR helper + local AUR database** — a paru-like tool (`search`, `info`,
+   `get`, `install`, `upgrade`) backed by an indexed AUR metadata database, and
+   eventually an ARM-focused package index. Explicitly last for now.
+3. **GUI** — Xvfb/VNC or Wayland later; explicitly deferred until the CLI OS is
    complete.

@@ -106,3 +106,6 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 06:41** — Build: debug 0.0.8 13f13db3667d
 - **2026-12-13 06:42** — Build: release 0.0.8 906cbb6f0646
 - **2026-12-13 06:43** — 0.0.8: standard networking tools (iproute2/iputils/bind/curl), en_US.UTF-8 locale generated + LANG set, doctor locale check; OS-STATUS updated. debug 13f13db3667d, release 906cbb6f0646.
+- **2026-12-13 06:58** — Build: debug 0.0.9 b262d610005a
+- **2026-12-13 06:59** — Build: release 0.0.9 74e5e0203908
+- **2026-12-13 06:59** — 0.0.9: service watchdog (restarts sshd/crond every 30s), home backups (reich backup/restore-home, 3.3MB, excludes host bind), doctor/status coverage. AUR helper added to roadmap. debug b262d610005a, release 74e5e0203908.

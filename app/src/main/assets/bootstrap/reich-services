@@ -9,6 +9,7 @@ LOG=/var/log/reich-services.log
 CONF=/etc/ssh/sshd_config.reich
 SSHD_PID=/run/sshd.pid
 CROND_PID=/run/crond.pid
+WATCH_PID=/run/reich-watch.pid
 
 mkdir -p /run /var/log /etc/ssh /var/empty
 
@@ -119,26 +120,83 @@ status_crond() {
     fi
 }
 
+# --- watchdog -----------------------------------------------------------
+# No init means nothing restarts a daemon that dies mid-session. A tiny
+# detached loop checks every 30s and re-runs the idempotent starters.
+
+watch_running() {
+    alive "$WATCH_PID" reich-services
+}
+
+status_watch() {
+    if watch_running; then
+        echo "watchdog: running (pid $(cat "$WATCH_PID"), checks every 30s)"
+    else
+        echo "watchdog: stopped"
+    fi
+}
+
+watch_loop() {
+    echo $$ > "$WATCH_PID" 2>/dev/null
+    trap 'rm -f "$WATCH_PID"' EXIT INT TERM
+    while :; do
+        alive "$SSHD_PID" sshd || start_sshd >>"$LOG" 2>&1 || true
+        alive "$CROND_PID" crond || start_crond >>"$LOG" 2>&1 || true
+        sleep 30
+    done
+}
+
+start_watch() {
+    if watch_running; then
+        echo "watchdog: already running"
+        return 0
+    fi
+    rm -f "$WATCH_PID"
+    setsid /usr/local/bin/reich-services watch-loop </dev/null >>"$LOG" 2>&1 &
+    sleep 1
+    if watch_running; then
+        echo "watchdog: started"
+    else
+        echo "watchdog: failed (see $LOG)"
+    fi
+}
+
+stop_watch() {
+    if watch_running; then
+        kill "$(cat "$WATCH_PID")" 2>/dev/null || true
+    fi
+    rm -f "$WATCH_PID"
+    echo "watchdog: stopped"
+}
+
 case "${1:-status}" in
     start)
         rotate_logs
         start_sshd
         start_crond
+        start_watch
         ;;
     stop)
+        stop_watch
         stop_sshd
         stop_crond
         ;;
     restart)
         rotate_logs
+        stop_watch
         stop_sshd
         stop_crond
         start_sshd
         start_crond
+        start_watch
+        ;;
+    watch-loop)
+        watch_loop
         ;;
     status)
         status_sshd
         status_crond
+        status_watch
         ;;
     logs)
         lines=${2:-20}

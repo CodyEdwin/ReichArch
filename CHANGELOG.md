@@ -2,6 +2,16 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.9
+
+- Service watchdog: a detached loop restarts sshd/crond within 30s if they die
+  (no init), shown in `reich services status` and `reich doctor`.
+- Home backups: `reich backup` tars `/home/reich` (3.3 MB, excludes `.cache`
+  and the `host-projects` bind), keeps 3, `reich restore-home` with confirmation.
+- Snapshot listing includes home tarballs; doctor reports them.
+- AUR helper + database added to the long-term roadmap (after reproducible
+  builds).
+
 ## 0.0.8
 
 - Standard networking tools: `iproute2` (`ip`, `ss`), `iputils` (`ping`),

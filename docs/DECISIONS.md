@@ -107,3 +107,11 @@ runs `reich-snapshot auto` on every session start; that command is a no-op when
 an automatic snapshot is younger than 20 hours. Automatic snapshots are kept
 separately (newest 7) from manual/pre-upgrade snapshots (newest 5) so daily
 churn cannot evict meaningful rollback points.
+
+## ADR-018 — Watchdog instead of init
+With no PID 1 there is nothing to restart a crashed daemon. `reich-services`
+starts a detached `watch-loop` (setsid, pidfile `/run/reich-watch.pid`) that
+checks sshd and crond every 30 seconds and re-runs the idempotent starters. It
+stops with the app process, so it is a per-session watchdog, not a real init.
+This keeps the "no systemd" rule without pretending to be one; a future init
+would replace it wholesale.

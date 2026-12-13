@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-13 (0.0.8 — networking tools + UTF-8 locale).
+Last updated: 2026-12-13 (0.0.9 — service watchdog + home backups).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -64,6 +64,8 @@ clean rootfs was verified.
   at 03:30; sessions also run the same check (anacron-style), so a missed day
   is caught up the next time the app is opened. cron only ticks while the app
   process is alive.
+- **Watchdog**: `reich-services` spawns a detached loop that re-checks sshd and
+  crond every 30s and restarts them if they died (verified by killing sshd).
 - **Health**: `reich doctor` checks branding, user, `/dev`, `/dev/pts`, DNS,
   pacman database/keyring/lock, disk, opencode, sshd.
 - **Updates**: `reich upgrade` = snapshot → `pacman -Syu` → re-apply branding →
@@ -72,6 +74,9 @@ clean rootfs was verified.
   lists to `/var/backups/reich/<timestamp>-<label>`; `auto` snapshots are taken
   at most once per 20h. Retention: 7 automatic + 5 manual/pre-upgrade.
   `reich snapshots`, `reich restore NAME` (typed confirmation).
+- **Home backup**: `reich backup [label]` tars `/home/reich` (3.3 MB; excludes
+  `.cache` and the `host-projects` bind), newest 3 kept;
+  `reich restore-home FILE` restores with typed confirmation.
 
 ## `reich` commands
 
@@ -85,11 +90,11 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 208, versionName 0.0.8.
+- versionCode 209, versionName 0.0.9.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 `13f13db3667d…`).
+  (sha256 `b262d610005a…`).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
-  (sha256 `906cbb6f0646…`, signed CN=ReichArch, verify=0).
+  (sha256 `74e5e0203908…`, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
   unhealthy ("Transport endpoint is not connected"); APKs live in the build
   tree and are installed via `pm install`.
@@ -115,6 +120,8 @@ clean rootfs was verified.
 | Locale | verified — `LANG=en_US.UTF-8`, `locale charmap` = UTF-8 |
 | Snapshot / restore | verified — 3.2 MB `/etc` snapshot, restore kept sudo/branding functional |
 | Daily snapshot + cron | verified — cronie `crond` supervised, per-minute job fired, `auto` skips when recent |
+| Service watchdog | verified — killed sshd, watchdog restarted it within 30s |
+| Home backup / restore | verified — 3.3 MB tarball excludes host bind; restore works |
 | `reich upgrade` | verified — snapshot → `pacman -Syu` → branding → service restart |
 | First-boot provisioning | implemented; run on this device; wired into Bootstrap for fresh installs |
 | Fresh-install opencode provisioning | not tested on a blank device |
@@ -148,9 +155,12 @@ clean rootfs was verified.
 1. Close the gaps in `docs/OS-STATUS.md`, top first: networking tools
    (`iproute2`, `iputils`, `dig`), locale generation (`en_US.UTF-8`), service
    auto-restart, home backup, reproducible rootfs build script.
-2. Fresh-device end-to-end test of Bootstrap (tarball → firstboot → opencode).
-3. GUI (Xvfb/VNC/X11) — explicitly deferred until the CLI OS is stable.
-4. Package selection: decide the curated default set for releases.
+2. Reproducible rootfs build script (codify the `pacman -r` flow).
+3. AUR helper + local AUR database (paru-like: search/info/get/install/upgrade,
+   plus an indexed ARM package database). Planned last.
+4. Fresh-device end-to-end test of Bootstrap (tarball → firstboot → opencode).
+5. GUI (Xvfb/VNC/X11) — explicitly deferred until the CLI OS is stable.
+6. Package selection: decide the curated default set for releases.
 
 ## Build & dev commands
 
