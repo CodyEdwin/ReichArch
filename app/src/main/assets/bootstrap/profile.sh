@@ -5,3 +5,11 @@ if [ -n "$PS1" ]; then
         cd "$HOME" 2>/dev/null || true
     fi
 fi
+
+# rls (our ls) in interactive shells
+if command -v rls >/dev/null 2>&1; then
+    alias ls='rls'
+    alias ll='rls -l'
+    alias la='rls -la'
+    alias lt='rls --tree'
+fi

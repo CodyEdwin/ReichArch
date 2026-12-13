@@ -1,0 +1,315 @@
+#!/usr/bin/env python3
+"""rls — ReichArch ls with Nerd Font icons and colors (lsd-flavoured).
+
+  rls [-l] [-a] [-A] [-1] [-r] [-t] [-S] [--tree] [--depth N]
+      [--icons|--no-icons] [--color=auto|always|never] [PATH...]
+
+Defaults: grid + icons + colors on a TTY; one name per line otherwise.
+"""
+import grp
+import os
+import pwd
+import shutil
+import stat
+import sys
+import time
+
+RESET = "\x1b[0m"
+COLORS = {
+    "dir": "34;1", "exec": "32;1", "link": "36", "archive": "31",
+    "image": "35", "code": "33", "config": "33", "media": "35",
+    "hidden": "2", "dev": "33;1",
+}
+
+ICON_FILE = "\uf15b"
+ICON_DIR = "\uf07b"
+ICON_LINK = "\uf0c1"
+
+EXT_ICONS = {
+    "md": ("\uf48a", "code"), "txt": ("\uf15c", None),
+    "py": ("\uf121", "code"), "sh": ("\uf120", "code"),
+    "rs": ("\uf121", "code"), "go": ("\uf121", "code"),
+    "c": ("\uf121", "code"), "h": ("\uf121", "code"),
+    "cpp": ("\uf121", "code"), "java": ("\uf121", "code"),
+    "js": ("\uf121", "code"), "ts": ("\uf121", "code"),
+    "json": ("\uf013", "config"), "toml": ("\uf013", "config"),
+    "yaml": ("\uf013", "config"), "yml": ("\uf013", "config"),
+    "ini": ("\uf013", "config"), "conf": ("\uf013", "config"),
+    "lock": ("\uf023", "config"),
+    "png": ("\uf1c5", "image"), "jpg": ("\uf1c5", "image"),
+    "jpeg": ("\uf1c5", "image"), "gif": ("\uf1c5", "image"),
+    "svg": ("\uf1c5", "image"), "webp": ("\uf1c5", "image"),
+    "mp3": ("\uf1c7", "media"), "flac": ("\uf1c7", "media"),
+    "mp4": ("\uf1c8", "media"), "mkv": ("\uf1c8", "media"),
+    "zip": ("\uf1c6", "archive"), "gz": ("\uf1c6", "archive"),
+    "xz": ("\uf1c6", "archive"), "zst": ("\uf1c6", "archive"),
+    "tar": ("\uf1c6", "archive"), "7z": ("\uf1c6", "archive"),
+    "pdf": ("\uf1c1", "archive"),
+}
+NAME_ICONS = {
+    ".git": ("\uf1d3", "config"), "Makefile": ("\uf013", "config"),
+    "Dockerfile": ("\uf013", "config"), "PKGBUILD": ("\uf013", "config"),
+    ".bashrc": ("\uf120", "config"), ".zshrc": ("\uf120", "config"),
+}
+
+
+def use_color(mode):
+    if mode == "always":
+        return True
+    if mode == "never":
+        return False
+    return sys.stdout.isatty()
+
+
+def use_icons(mode):
+    if mode == "always":
+        return True
+    if mode == "never":
+        return False
+    return sys.stdout.isatty()
+
+
+def paint(text, key, color):
+    if color and key and key in COLORS:
+        return "\x1b[%sm%s%s" % (COLORS[key], text, RESET)
+    return text
+
+
+def human(n):
+    for unit in ("B", "K", "M", "G", "T"):
+        if n < 1024 or unit == "T":
+            return ("%d%s" % (n, unit)) if unit == "B" else ("%.1f%s" % (n, unit))
+        n /= 1024.0
+
+
+def kind_of(entry, follow=False):
+    try:
+        st = entry.stat(follow_symlinks=follow)
+    except OSError:
+        return None
+    if stat.S_ISLNK(st.st_mode):
+        return "link"
+    if stat.S_ISDIR(st.st_mode):
+        return "dir"
+    if stat.S_ISCHR(st.st_mode) or stat.S_ISBLK(st.st_mode):
+        return "dev"
+    if st.st_mode & 0o111:
+        return "exec"
+    return None
+
+
+def icon(entry, icons):
+    name = entry.name
+    if not icons:
+        return ""
+    if entry.is_symlink():
+        return ICON_LINK + " "
+    if entry.is_dir(follow_symlinks=False):
+        return ICON_DIR + " "
+    if name in NAME_ICONS:
+        return NAME_ICONS[name][0] + " "
+    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    if ext in EXT_ICONS:
+        return EXT_ICONS[ext][0] + " "
+    return ICON_FILE + " "
+
+
+def color_key(entry, kind):
+    if kind:
+        return kind
+    name = entry.name
+    if name in NAME_ICONS:
+        return NAME_ICONS[name][1]
+    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    return EXT_ICONS.get(ext, (None, None))[1]
+
+
+def visible_name(entry, icons, color):
+    kind = kind_of(entry)
+    if entry.is_symlink():
+        kind = "link"
+    key = color_key(entry, kind)
+    painted = paint(entry.name, key, color)
+    if entry.is_symlink():
+        try:
+            target = os.readlink(entry.path)
+            painted += " " + paint("→ " + target, "link", color)
+        except OSError:
+            pass
+    return icon(entry, icons) + painted
+
+
+def entries_of(path, opts):
+    items = []
+    with os.scandir(path) as it:
+        for e in it:
+            if not opts.all and e.name.startswith("."):
+                continue
+            if opts.almost and e.name in (".", ".."):
+                continue
+            items.append(e)
+    if "t" in opts.flags:
+        items.sort(key=lambda e: e.stat(follow_symlinks=False).st_mtime, reverse=True)
+    elif "S" in opts.flags:
+        items.sort(key=lambda e: e.stat(follow_symlinks=False).st_size, reverse=True)
+    else:
+        items.sort(key=lambda e: e.name.lower())
+    if "r" in opts.flags:
+        items.reverse()
+    return items
+
+
+def grid(items, icons, color):
+    if not items:
+        return
+    cells = [visible_name(e, icons, color) for e in items]
+    plain = [len(visible_name(e, False, False)) for e in items]
+    width = max(plain) + 2
+    cols = max(1, (shutil.get_terminal_size((80, 24)).columns) // width)
+    rows = (len(cells) + cols - 1) // cols
+    for r in range(rows):
+        line = []
+        for c in range(cols):
+            i = c * rows + r
+            if i >= len(cells):
+                continue
+            pad = " " * (width - plain[i])
+            line.append(cells[i] + (pad if c < cols - 1 else ""))
+        sys.stdout.write("".join(line).rstrip() + "\n")
+
+
+def long_list(items, icons, color, show_total=True):
+    if show_total:
+        total = 0
+        for e in items:
+            try:
+                total += e.stat(follow_symlinks=False).st_blocks
+            except OSError:
+                pass
+        print("total %d" % (total // 2))
+    for e in items:
+        try:
+            st = e.stat(follow_symlinks=False)
+        except OSError:
+            continue
+        mode = stat.filemode(st.st_mode)
+        try:
+            user = pwd.getpwuid(st.st_uid).pw_name
+        except KeyError:
+            user = str(st.st_uid)
+        try:
+            group = grp.getgrgid(st.st_gid).gr_name
+        except KeyError:
+            group = str(st.st_gid)
+        size = "-" if stat.S_ISDIR(st.st_mode) else human(st.st_size)
+        when = time.strftime("%b %d %H:%M", time.localtime(st.st_mtime))
+        name = visible_name(e, icons, color)
+        print("%s %3d %-8s %-8s %6s %s %s" % (mode, st.st_nlink, user, group, size, when, name))
+
+
+def tree(path, opts, icons, color, prefix="", depth=0):
+    if opts.depth is not None and depth >= opts.depth:
+        return
+    items = entries_of(path, opts)
+    for i, e in enumerate(items):
+        last = i == len(items) - 1
+        branch = "└── " if last else "├── "
+        print(prefix + branch + visible_name(e, icons, color))
+        if e.is_dir(follow_symlinks=False) and not e.is_symlink():
+            tree(e.path, opts, icons, color,
+                 prefix + ("    " if last else "│   "), depth + 1)
+
+
+def main(argv):
+    class Opts:
+        pass
+
+    o = Opts()
+    o.flags = set()
+    o.all = False
+    o.almost = False
+    o.long = False
+    o.tree = False
+    o.depth = None
+    o.icons = "auto"
+    o.color = "auto"
+    o.dirs_only = False
+    paths = []
+    one = False
+
+    i = 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg in ("-h", "--help"):
+            print(__doc__.strip())
+            return 0
+        if arg in ("-v", "--version"):
+            print("rls 0.1.0")
+            return 0
+        if arg == "--icons":
+            o.icons = "always"
+        elif arg == "--no-icons":
+            o.icons = "never"
+        elif arg.startswith("--color"):
+            o.color = arg.split("=", 1)[1] if "=" in arg else "always"
+        elif arg == "--tree":
+            o.tree = True
+        elif arg == "--depth":
+            i += 1
+            o.depth = int(argv[i]) if i < len(argv) else 3
+        elif arg.startswith("-") and len(arg) > 1:
+            for ch in arg[1:]:
+                if ch == "1":
+                    one = True
+                elif ch == "d":
+                    o.dirs_only = True
+                else:
+                    o.flags.add(ch)
+                    if ch == "a":
+                        o.all = True
+                    elif ch == "A":
+                        o.almost = True
+                    elif ch == "l":
+                        o.long = True
+        else:
+            paths.append(arg)
+        i += 1
+
+    color = use_color(o.color)
+    icons = use_icons(o.icons)
+    paths = paths or ["."]
+    multi = len(paths) > 1
+    status = 0
+
+    for p in paths:
+        if not os.path.lexists(p):
+            print("rls: cannot access '%s': No such file or directory" % p, file=sys.stderr)
+            status = 1
+            continue
+        if not os.path.isdir(p) or os.path.islink(p):
+            e = type("E", (), {"name": os.path.basename(p), "path": p})
+            e.is_symlink = lambda: os.path.islink(p)
+            e.is_dir = lambda follow_symlinks=True: os.path.isdir(p)
+            e.stat = lambda follow_symlinks=True: os.stat(p, follow_symlinks=follow_symlinks)
+            print(visible_name(e, icons, color))
+            continue
+        if multi:
+            print("%s:" % paint(p, "dir", color))
+        if o.tree:
+            tree(p, o, icons, color)
+        else:
+            items = entries_of(p, o)
+            if o.long:
+                long_list(items, icons, color)
+            elif one or not sys.stdout.isatty():
+                for e in items:
+                    print(visible_name(e, icons, color))
+            else:
+                grid(items, icons, color)
+        if multi:
+            print()
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

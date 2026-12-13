@@ -170,11 +170,15 @@ if [ "$MODE" = "full" ]; then
     # Prefer the repo checkout that contains this script.
     SRC=${REICH_SRC:-$(cd "$(dirname "$0")/.." 2>/dev/null && pwd || true)}
     if [ -n "${SRC:-}" ] && [ -d "$SRC/app/src/main/assets/bootstrap" ]; then
-        for f in reich reich-firstboot reich-services reich-snapshot; do
+        for f in reich reich-firstboot reich-services reich-snapshot reich-aur reichsh rls; do
             run cp "$SRC/app/src/main/assets/bootstrap/$f" "$T/usr/local/bin/$f"
         done
         run chmod 755 "$T/usr/local/bin/reich" "$T/usr/local/bin/reich-firstboot" \
-            "$T/usr/local/bin/reich-services" "$T/usr/local/bin/reich-snapshot"
+            "$T/usr/local/bin/reich-services" "$T/usr/local/bin/reich-snapshot" \
+            "$T/usr/local/bin/reich-aur" "$T/usr/local/bin/reichsh" "$T/usr/local/bin/rls"
+        run mkdir -p "$T/etc/profile.d"
+        run cp "$SRC/app/src/main/assets/bootstrap/profile.sh" "$T/etc/profile.d/reicharch.sh"
+        run ln -sf reichsh "$T/usr/local/bin/rsh"
     else
         echo "warning: no bootstrap sources; run with REICH_SRC=/path/to/repo" >&2
     fi

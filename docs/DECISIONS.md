@@ -147,3 +147,24 @@ workaround used on WSL. `reich-aur` now builds that variant on first use into
 `fakeroot /bin/true`, and runs makepkg as the normal user. The patched-makepkg
 root path is kept only as a fallback if the TCP build fails. This removes the
 "PKGBUILDs run as root" caveat from normal use.
+
+## ADR-022 — File-based logs, no syslog daemon
+syslog-ng/rsyslog need a `/dev/log` socket. In this chroot `/dev` is a bind of
+Android's global `/dev`, so creating that socket would write into the phone's
+device tree, which the safety rules forbid. The OS therefore keeps per-service
+log files (`reich-services.log`, `reich-firstboot.log`, `reich-aur.log`) with
+size-based rotation and `reich logs`; sshd writes its own log via `-E`. This is
+honest "partial" logging rather than risky mount surgery.
+
+## ADR-023 — reichsh and the rsh language
+The long-term goal is our own shell, but a shell language is a large, separate
+project. Stage 1 therefore ships **rsh**: a structured shell language with
+real values (`let`, `fn`, `if`/`for`/`while`, lists/maps, closures, `{expr}`
+interpolation) and pipelines over values (`ls("/etc") | where { |f| ... } |
+each { |f| print(f) }`), while external commands are executed through bash so
+the full Unix toolbox still works. The interactive front-end (`reichsh`) is
+built on prompt_toolkit for ble.sh-class editing: syntax highlighting,
+history autosuggestions, a completion menu, a status toolbar, and a prompt
+engine with status/user/path/git/duration and a right prompt (clock, battery).
+Stage 2 replaces the bash backend with an own parser/executor and job control,
+at which point reichsh can become the default Shell tab.

@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-13 (0.0.12 — fakeroot-tcp: unprivileged AUR builds).
+Last updated: 2026-12-13 (0.0.15 — rls + component repos).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -27,7 +27,7 @@ tab for coding inside the OS.
 The previous ALARM rootfs (`rootfs-old`) was deleted on 2026-12-13 after the
 clean rootfs was verified.
 
-## App (com.reicharch, 0.0.5 debug installed)
+## App (com.reicharch, 0.0.12 installed; 0.0.15 built)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -58,9 +58,20 @@ clean rootfs was verified.
 - **Locale**: `en_US.UTF-8` generated; sessions export `LANG=en_US.UTF-8`.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
+- **Shell**: `reichsh` (interactive) implements the **rsh** language (`.rsh`):
+  `let`, `fn`, `if`/`for`/`while`, closures, interpolation, structured pipelines
+  (`ls("/etc") | where { |f| ... } | each { |f| ... }`). Builtins include
+  where/each/map/sort/ls/cat/range/json/open/save; external commands run through
+  bash. The prompt is ours: status, user@host, path, git branch+dirty, duration,
+  clock and battery on the right, syntax highlighting, history suggestions,
+  completion menu and a status toolbar. v0 uses bash as the execution backend;
+  an own parser/job control is the next stage.
+- **ls**: `rls` (Nerd Font icons, colors, grid/long/tree); `ls`, `ll`, `la`,
+  `lt` are aliased in interactive shells. The Shell tab now runs `reichsh`.
 - **AUR**: `reich-aur` (paru-like) with a local metadata DB of 130,105 packages
   (46 MB). Commands: `update`, `search`, `info`, `get`, `install`, `check`,
-  `upgrade`, `stats`; aliases `-Ss -Si -S -G -Qua -Sua`. Colored output on a
+  `upgrade`, `stats`; aliases `-Ss -Si -S -G -Qua -Sua`. Refreshed weekly by
+  cron. Colored output on a
   TTY. Builds run as the normal user with **fakeroot-tcp** (Arch's fakeroot is
   SYSV-only and this kernel has no SYSV IPC; `reich-aur` builds the TCP variant
   into `/usr/local` on first use). A root-mode patched makepkg remains only as
@@ -70,9 +81,10 @@ clean rootfs was verified.
   log `/var/log/reich-services.log` with size-based rotation; `status` works
   unprivileged (checks `/proc/<pid>` and verifies the process name).
 - **Scheduling**: `/etc/cron.d/reich-snapshot` runs `reich-snapshot auto` daily
-  at 03:30; sessions also run the same check (anacron-style), so a missed day
-  is caught up the next time the app is opened. cron only ticks while the app
-  process is alive.
+  at 03:30; `/etc/cron.d/reich-aur` refreshes the AUR database weekly
+  (Sunday 04:15, as user `reich`). Sessions also run the snapshot check at
+  start (anacron-style), so a missed day is caught up when the app is opened.
+  cron only ticks while the app process is alive.
 - **Watchdog**: `reich-services` spawns a detached loop that re-checks sshd and
   crond every 30s and restarts them if they died (verified by killing sshd).
 - **Health**: `reich doctor` checks branding, user, `/dev`, `/dev/pts`, DNS,
@@ -90,8 +102,9 @@ clean rootfs was verified.
 ## `reich` commands
 
 `info`, `doctor`, `upgrade`/`update`, `install`, `search`, `clean`,
-`snapshot`/`snapshots`/`restore`, `setup`, `services`, `logs`, `ssh`,
-`ssh-passwd`, `projects`, `code`, `login`, `root`, `help`.
+`status`, `snapshot`/`snapshots`/`restore`, `backup`/`restore-home`, `aur`, `sh`,
+`setup`, `services`, `logs`, `ssh`, `ssh-passwd`, `projects`, `code`, `login`,
+`root`, `help`.
 
 ## Repository
 
@@ -99,11 +112,11 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 212, versionName 0.0.12.
+- versionCode 215, versionName 0.0.15.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 `0ffbb1de701b…`).
+  (sha256 76d119293342).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
-  (sha256 `a2611ee25d33…`, signed CN=ReichArch, verify=0).
+  (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
   unhealthy ("Transport endpoint is not connected"); APKs live in the build
   tree and are installed via `pm install`.
@@ -135,6 +148,12 @@ clean rootfs was verified.
 | AUR database | verified — `reich aur update` imported 130,105 packages in 17s (46 MB SQLite) |
 | AUR build/install | verified — `reich aur install pfetch` built unprivileged via fakeroot-tcp and installed 1.11.0-1 |
 | fakeroot-tcp | verified — built from upstream source with `--with-ipc=tcp`; `fakeroot /bin/true` and normal `makepkg` succeed |
+| `reich status` | verified — disk, updates, AUR DB age, services, last snapshot/home backup |
+| Weekly AUR refresh | verified — the exact cron command runs `reich-aur update` as user `reich` |
+| rsh language | verified — let/fn/if/for, interpolation, structured + external pipelines |
+| reichsh interactive | verified — colored prompt, git/status, battery, right prompt, toolbar |
+| rls | verified — icons/colors/grid/long/tree/symlinks; aliased in profile |
+| Component repos | published: rls, rsh, reich-aur, reich-os (each AGENTS+CHANGELOG) |
 | pacman colors / ILoveCandy | verified — `pacman-conf` reports both; search/info colored on a TTY |
 | `reich upgrade` | verified — snapshot → `pacman -Syu` → branding → service restart |
 | First-boot provisioning | implemented; run on this device; wired into Bootstrap for fresh installs |
@@ -169,13 +188,19 @@ clean rootfs was verified.
 
 ## Next steps (planned)
 
-1. Fresh-device end-to-end test of Bootstrap (tarball → firstboot → opencode).
-2. GUI (Xvfb/VNC/X11) — explicitly deferred until the CLI OS is stable.
-3. Package selection: decide the curated default set for releases.
-4. AUR: an ARM-compatibility index (which PKGBUILDs build on aarch64) and
+1. Sync the modular `rsh` and `reich-aur` packages into ReichArch (install
+   `lib/<pkg>` + launcher) instead of the vendored single files.
+2. rsh v1: own parser/executor (drop the bash delegation), job control, ble.sh
+   parity (region ops, menus).
+2. Fresh-device end-to-end test of Bootstrap (tarball → firstboot → opencode).
+3. GUI (Xvfb/VNC/X11) — explicitly deferred until the CLI OS is stable.
+4. Package selection: decide the curated default set for releases.
+5. AUR: an ARM-compatibility index (which PKGBUILDs build on aarch64) and
    dependency/version edge cases for split packages.
-5. Rebuild with `scripts/build-rootfs.sh --full --name rootfs-new` and swap
+6. Rebuild with `scripts/build-rootfs.sh --full --name rootfs-new` and swap
    when a from-scratch image is wanted.
+7. Logging: syslog-ng was evaluated and rejected (it needs `/dev/log` in
+   Android's global `/dev`); file-based logs + rotation remain the design.
 
 ## Build & dev commands
 

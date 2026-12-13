@@ -28,8 +28,11 @@ small, self-contained "Termux for a full OS", with opencode built in.
 - Paste/Copy, clickable links, 🔗 sheet with full URL reconstruction
 - Foreground service keeps sessions alive when the app is backgrounded
 - Service layer without systemd: sshd on `127.0.0.1:2222`, cronie, watchdog
-- `reich backup` for `/home/reich`; `/etc` snapshots + daily auto snapshot
+- `reich status` dashboard; `reich backup` for `/home/reich`; `/etc`
+  snapshots + daily auto snapshot; weekly AUR DB refresh
 - Standard userland: `ip`/`ss`, `ping`, `dig`, `curl`, `en_US.UTF-8` locale
+- `reichsh` + `rsh`: our shell and structured language (prompt engine,
+  highlighting, suggestions) — bash-backed execution for now
 - `reich aur`: paru-like AUR helper with a local 130k-package database
   (`search/info/get/install/check/upgrade`), colored output
 - `reich doctor` health checks, `reich upgrade` (snapshot → upgrade → rebrand),
@@ -47,10 +50,24 @@ This repo is built so any human or AI can pick it up safely:
 | [`LEDGER.md`](LEDGER.md) | Append-only history of every change and incident |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | ADRs / rationale |
 | [`docs/OS-STATUS.md`](docs/OS-STATUS.md) | Full-OS completeness audit and gap list |
+| [`docs/REPOS.md`](docs/REPOS.md) | Component repositories and sync policy |
 | `git log` | File-level history |
 
 Any change must append to the ledger (`./scripts/note.sh "..."`) and update
 `STATE.md` when behaviour changes.
+
+## Component repositories
+
+The OS is split into focused projects, each with its own `AGENTS.md`,
+`CHANGELOG.md` and source tree:
+
+- [rls](https://github.com/CodyEdwin/rls) — `ls` with Nerd Font icons
+- [rsh](https://github.com/CodyEdwin/rsh) — the `rsh` language + `reichsh`
+- [reich-aur](https://github.com/CodyEdwin/reich-aur) — paru-like AUR helper
+- [reich-os](https://github.com/CodyEdwin/reich-os) — services, firstboot,
+  snapshots, session bootstrap, rootfs builder
+
+See [`docs/REPOS.md`](docs/REPOS.md) for the map and sync policy.
 
 ## Version policy
 
@@ -66,7 +83,7 @@ app/src/main/
   jni/reichpty.c            forkpty/read/write/resize/wait
   assets/terminal/          xterm.js UI, fonts
   assets/bootstrap/         reich-init, reich, reich-services, reich-snapshot,
-                            reich-firstboot, reich-aur, session.sh, profile.sh
+                            reich-firstboot, reich-aur, reichsh, session.sh, profile.sh
 scripts/                    build.sh, release.sh, dev.sh, build-rootfs.sh
   build.sh                  native lib + debug APK
   release.sh                signed release APK

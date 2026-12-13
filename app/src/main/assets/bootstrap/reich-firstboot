@@ -72,7 +72,8 @@ if [ ! -f /var/lib/reicharch-packages.done ]; then
         pacman -S --needed --noconfirm \
             git wget curl vim less man-db htop tmux rsync unzip zip \
             python ca-certificates openssh bash-completion cronie \
-            iproute2 iputils bind python-ijson || echo "package install failed"
+            iproute2 iputils bind python-ijson python-prompt_toolkit \
+            || echo "package install failed"
         pacman -Sc --noconfirm >/dev/null 2>&1 || true
         touch /var/lib/reicharch-packages.done
     fi
@@ -99,6 +100,20 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 EOF
 chmod 644 /etc/cron.d/reich-snapshot
 chown 0:0 /etc/cron.d/reich-snapshot
+
+cat > /etc/cron.d/reich-aur <<'EOF'
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# Refresh the AUR metadata database weekly (Sunday 04:15).
+15 4 * * 0 root runuser -u reich -- env HOME=/home/reich /usr/local/bin/reich-aur update >>/var/log/reich-aur.log 2>&1
+EOF
+chmod 644 /etc/cron.d/reich-aur
+chown 0:0 /etc/cron.d/reich-aur
+
+# rsh shell entry points
+ln -sf reichsh /usr/local/bin/rsh
+grep -qx /usr/local/bin/reichsh /etc/shells 2>/dev/null \
+    || echo /usr/local/bin/reichsh >> /etc/shells
 
 touch /var/lib/reicharch-firstboot.done
 echo "=== done ==="

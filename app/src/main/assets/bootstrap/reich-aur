@@ -339,6 +339,7 @@ def parse_srcinfo(path):
             if " = " not in line:
                 continue
             k, v = line.rstrip("\n").split(" = ", 1)
+            k = k.strip()
             if k in ("depends", "makedepends", "checkdepends", "provides", "arch"):
                 info[k].append(v)
             elif k == "pkgbase":
@@ -349,7 +350,7 @@ def parse_srcinfo(path):
 
 
 def dep_name(dep):
-    return re.split(r"[<>=]", dep, 1)[0].strip()
+    return re.split(r"[<>=]", dep, maxsplit=1)[0].strip()
 
 
 def pacman_unmet(dep):
@@ -545,11 +546,15 @@ def cmd_install(args):
 
 
 def vercmp(a, b):
-    r = subprocess.run(["vercmp", a, b], capture_output=True, text=True)
     try:
+        r = subprocess.run(["vercmp", a, b], capture_output=True, text=True)
         return int(r.stdout.strip() or 0)
-    except ValueError:
-        return 0
+    except (FileNotFoundError, ValueError):
+        def key(v):
+            return [int(x) if x.isdigit() else x
+                    for x in re.split(r"[.:\-]", v)]
+        ka, kb = key(a), key(b)
+        return (ka > kb) - (ka < kb)
 
 
 def foreign_packages():

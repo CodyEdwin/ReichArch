@@ -33,6 +33,7 @@ usage() {
 ReichArch helper
 
   reich info              show system information
+  reich status            one-screen system overview (services, disk, updates, backups)
   reich doctor            check system health (branding, /dev, DNS, pacman, services)
   reich upgrade           snapshot, full upgrade, re-apply branding, restart services
   reich update            alias for upgrade
@@ -45,6 +46,7 @@ ReichArch helper
   reich backup [LABEL]    back up /home/reich (skips caches + host-projects)
   reich restore-home FILE restore /home/reich from a backup
   reich aur [...]         AUR search/info/get/install (paru-like, local DB)
+  reich sh                start reichsh (the rsh shell)
   reich setup             run first-boot branding + package provisioning
   reich services [...]    start/stop/status services (sshd on 127.0.0.1:2222)
   reich logs [LINES]      show service logs
@@ -183,8 +185,14 @@ doctor() {
         warn "pacman: ILoveCandy not enabled"
     fi
 
-    if [ -f "$HOME/.local/share/reich-aur/aur.db" ]; then
-        ok "aur: local database ($(du -h "$HOME/.local/share/reich-aur/aur.db" | cut -f1))"
+    aur_db="$HOME/.local/share/reich-aur/aur.db"
+    if [ -f "$aur_db" ]; then
+        age_days=$(( ( $(date +%s) - $(stat -c %Y "$aur_db") ) / 86400 ))
+        if [ "$age_days" -gt 14 ]; then
+            warn "aur: database ${age_days}d old (reich aur update)"
+        else
+            ok "aur: database ${age_days}d old ($(du -h "$aur_db" | cut -f1))"
+        fi
     else
         warn "aur: no local database (reich aur update)"
     fi
@@ -199,6 +207,24 @@ doctor() {
 }
 
 case "${1:-help}" in
+    status)
+        echo "ReichArch $(cat /etc/reicharch-version 2>/dev/null || echo dev)"
+        echo "  disk    : $(df -h / | awk 'NR==2 {print $4" free of "$2}')"
+        upd=$(pacman -Qu 2>/dev/null | wc -l)
+        echo "  updates : ${upd} pending"
+        aur_db="$HOME/.local/share/reich-aur/aur.db"
+        if [ -f "$aur_db" ]; then
+            echo "  aur db  : $(( ( $(date +%s) - $(stat -c %Y "$aur_db") ) / 86400 ))d old"
+        else
+            echo "  aur db  : missing (reich aur update)"
+        fi
+        echo "  services:"
+        /usr/local/bin/reich-services status 2>/dev/null | sed 's/^/    /'
+        last_auto=$(find /var/backups/reich -maxdepth 1 -type d -name '*-auto' 2>/dev/null | sort | tail -1)
+        [ -n "$last_auto" ] && echo "  snapshot: $(basename "$last_auto")"
+        last_home=$(ls -1t /var/backups/reich/home-*.tar.gz 2>/dev/null | head -1)
+        [ -n "$last_home" ] && echo "  home    : $(basename "$last_home")"
+        ;;
     info)
         echo "ReichArch $(cat /etc/reicharch-version 2>/dev/null || echo dev)"
         echo "  user   : $(id -un) ($(id -u))"
@@ -274,6 +300,13 @@ case "${1:-help}" in
     aur)
         shift
         exec /usr/local/bin/reich-aur "$@"
+        ;;
+    sh|shell)
+        if [ -x /usr/local/bin/reichsh ]; then
+            exec /usr/local/bin/reichsh
+        fi
+        echo "reich: reichsh is not installed" >&2
+        exit 1
         ;;
     setup)
         as_root /usr/local/bin/reich-firstboot

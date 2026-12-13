@@ -118,3 +118,10 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 07:58** — Build: debug 0.0.12 0ffbb1de701b
 - **2026-12-13 07:59** — Build: release 0.0.12 a2611ee25d33
 - **2026-12-13 08:00** — 0.0.12: fakeroot-tcp built from upstream source (--with-ipc=tcp) into /usr/local; kernel has no SYSV IPC (CONFIG_SYSVIPC off, msgget ENOSYS), Arch fakeroot is SYSV-only. reich-aur now builds unprivileged as user; root patched makepkg is fallback only. Verified fakeroot/makepkg/pfetch. debug 0ffbb1de701b, release a2611ee25d33.
+- **2026-12-13 08:07** — Build: debug 0.0.13 64f9f15b0f2d
+- **2026-12-13 08:08** — Build: release 0.0.13 c730f1b39ae9
+- **2026-12-13 08:22** — Build: debug 0.0.14 342ee6157655
+- **2026-12-13 08:24** — Build: release 0.0.14 bb927ee2fffa
+- **2026-12-13 08:34** — Build: debug 0.0.15 76d119293342
+- **2026-12-13 08:35** — Build: release 0.0.15 ecfcbaecd084
+- **2026-12-13 08:35** — 0.0.15: rls (icons/colors/grid/long/tree, ls/ll/la/lt aliases), Shell tab now reichsh; split into component repos rls/rsh/reich-aur/reich-os (each AGENTS+CHANGELOG); vendored reich-aur .SRCINFO/vercmp fixes. debug 76d119293342, release ecfcbaecd084.

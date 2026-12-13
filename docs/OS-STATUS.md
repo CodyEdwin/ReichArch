@@ -18,7 +18,7 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
 | Package manager | done | pacman 7 + keyring + ARM repos; `reich install/search/clean`. |
 | Updates | done | `reich upgrade`: snapshot → `pacman -Syu` → re-apply branding → restart services; `.pacnew` reporting. |
 | Scheduling | done | cronie (`crond`) supervised by `reich-services`; daily snapshot at 03:30 **plus** anacron-style catch-up at session start (cron only ticks while the app runs). |
-| Logging | partial | Per-service logs under `/var/log` with size rotation; no syslog daemon. |
+| Logging | partial | Per-service logs under `/var/log` with size rotation and `reich logs`. syslog-ng was evaluated and rejected: its `/dev/log` socket would live in Android's global `/dev`. |
 | Time / timezone | done | Phone timezone inherited at session start; clock comes from Android (no NTP client). |
 | Locale | done | `en_US.UTF-8` generated; sessions export `LANG=en_US.UTF-8`; `/etc/locale.conf` set. |
 | DNS / network | done | `/etc/resolv.conf` written per session; shares Android's network namespace. |
@@ -39,13 +39,13 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
 
 | Component | Status | Notes |
 | --- | --- | --- |
-| Shell & coreutils | done | bash, coreutils, util-linux, procps, grep/sed/awk. |
+| Shell & coreutils | done | bash, coreutils, util-linux, procps, grep/sed/awk, plus **reichsh/rsh** (our shell + language, v0). |
 | Editors / tools | done | vim, less, htop, tmux, git, rsync, unzip/zip, man-db, python, openssh, bash-completion, curl/wget. |
 | Networking tools | done | `iproute2` (`ip`, `ss`), `iputils` (`ping`), `bind` (`dig`) installed and verified. |
 | Man pages / docs | done | man-db installed. |
-| AUR helper | done (MVP) | `reich-aur`: local 130k-package DB, search/info/get/install/check/upgrade, paru-style colors. Unprivileged builds via a locally built fakeroot-tcp; root patched-makepkg fallback; ARM-incompatible recipes fail. |
+| AUR helper | done (MVP) | `reich-aur`: local 130k-package DB refreshed weekly by cron, search/info/get/install/check/upgrade, paru-style colors. Unprivileged builds via a locally built fakeroot-tcp; root patched-makepkg fallback; ARM-incompatible recipes fail. |
 | Terminfo | done | `xterm-256color` via ncurses. |
-| Console | done | PTY driven by the app (xterm.js); no physical TTY/framebuffer console. |
+| Console | done | PTY driven by the app (xterm.js), with the reichsh prompt engine; no physical TTY/framebuffer console. |
 
 ## Security
 
@@ -79,7 +79,10 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
 
 ## Highest-value gaps, in order
 
-1. **AUR depth** — ARM compatibility annotations, split-package/version edge
+1. **rsh v1** — once the language settles, replace the bash execution backend
+   with an own parser/executor and add job control; then make reichsh the
+   default Shell tab. GUI stays deferred until then.
+2. **AUR depth** — ARM compatibility annotations, split-package/version edge
    cases, and a way to review PKGBUILDs before a root build.
-2. **GUI** — Xvfb/VNC or Wayland later; explicitly deferred until the CLI OS is
+3. **GUI** — Xvfb/VNC or Wayland later; explicitly deferred until the CLI OS is
    complete.

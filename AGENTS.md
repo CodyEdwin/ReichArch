@@ -29,6 +29,14 @@ agent). **Follow it before touching anything.**
 - Prefer committing to git with a descriptive message. The ledger is for
   narrative; `git log` is the file-level truth.
 
+## Component repositories
+
+ReichArch vendors several standalone projects (`rls`, `rsh`, `reich-aur`,
+`reich-os`). Those repositories are canonical: make changes there first, with
+tests and a CHANGELOG entry, then sync the vendored copy here. Every project
+must keep an `AGENTS.md` with architecture, build/test commands, history and
+roadmap, and must stay modular (small modules, comments where the why matters).
+
 ## Hard safety constraints (learned the hard way)
 
 - **Never `rm -rf` a directory that may contain mount points.** GNU rm descends

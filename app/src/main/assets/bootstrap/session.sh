@@ -69,7 +69,11 @@ if [ "$MODE" = "code" ]; then
         CMD="exec /usr/local/bin/opencode"
     fi
 else
-    CMD="exec /bin/bash -l"
+    if [ -x /usr/local/bin/reichsh ]; then
+        CMD="exec /usr/local/bin/reichsh"
+    else
+        CMD="exec /bin/bash -l"
+    fi
 fi
 
 if [ -n "$U" ] && [ -x "$R/usr/bin/setpriv" ]; then

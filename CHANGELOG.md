@@ -2,6 +2,39 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.15
+
+- `rls`: own ls with Nerd Font icons, colors, grid/long/tree; `ls`, `ll`, `la`,
+  `lt` aliases; published at github.com/CodyEdwin/rls.
+- The Shell tab now starts `reichsh` (bash remains available).
+- ReichArch split into documented component repos (`rls`, `rsh`, `reich-aur`,
+  `reich-os`), each with `AGENTS.md` + `CHANGELOG.md`; see `docs/REPOS.md`.
+- Vendored `reich-aur` fixes: `.SRCINFO` keys are stripped, portable `vercmp`
+  fallback for non-pacman hosts.
+
+## 0.0.14
+
+- `reichsh`: our interactive shell, running the new **rsh** language. Prompt
+  engine (status, user@host, path, git branch/dirty, duration; right prompt
+  with clock and battery), syntax highlighting, history autosuggestions,
+  completion menu, and a status toolbar via prompt_toolkit.
+- rsh language v0: `let`, `fn`, `if`/`for`/`while`, lists/maps, closures,
+  interpolation, builtin + external pipelines (`where`, `each`, `map`, `sort`,
+  `ls`, `cat`, `range`, `json`, `open`, `save`, ...), redirections and `;`.
+- `rsh`/`reich sh` launchers; assets and firstboot wired; `python-prompt_toolkit`
+  added to the default packages.
+- bash remains the Shell tab default until rsh v1 (own parser + job control).
+
+## 0.0.13
+
+- `reich status`: one-screen overview (disk, pending pacman updates, AUR DB age,
+  services/watchdog, last automatic snapshot, last home backup).
+- Weekly AUR database refresh via `/etc/cron.d/reich-aur` (Sunday 04:15, run as
+  user `reich`), plus `reich doctor` warns when the DB is older than 14 days.
+- Evaluated syslog-ng and rejected it: its `/dev/log` socket would touch
+  Android's global `/dev`; file-based logs + rotation remain the design.
+- `reich help` updated with the new commands.
+
 ## 0.0.12
 
 - AUR builds are unprivileged again: `fakeroot-tcp` is built from upstream
