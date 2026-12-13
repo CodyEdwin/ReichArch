@@ -1,0 +1,68 @@
+# AGENTS.md — binding instructions for any AI working on ReichArch
+
+This file is loaded automatically by OpenCode (and should be read by any other
+agent). **Follow it before touching anything.**
+
+## Read first (in this order)
+
+1. `STATE.md` — current truth: paths, features, known issues, next steps.
+2. The last ~60 lines of `LEDGER.md` — recent history and incidents.
+3. `docs/DECISIONS.md` — why the architecture is what it is.
+4. `README.md` — user-facing overview.
+5. `CHANGELOG.md` — per-release summary.
+
+## Non-negotiable rules
+
+- **Never edit or delete past `LEDGER.md` entries.** It is append-only.
+- **After every change**, append an entry:
+  ```sh
+  ./scripts/note.sh "what changed and why (files, commands, results)"
+  ```
+- **If behaviour, paths, features, or limitations change**, update `STATE.md`
+  in the same session.
+- **If you make an architectural choice**, add an ADR to `docs/DECISIONS.md`.
+- **If you cut a release**, update `CHANGELOG.md`.
+- **Version policy**: only the last component increments — `0.0.1`, `0.0.2`,
+  `0.0.3`, … Never bump major/minor. Increment `versionCode` by 1.
+- **Record incidents** (data loss risks, broken boot, mount damage, reverts)
+  in the ledger immediately, with what was tried and what fixed it.
+- Prefer committing to git with a descriptive message. The ledger is for
+  narrative; `git log` is the file-level truth.
+
+## Hard safety constraints (learned the hard way)
+
+- **Do not run `nsenter`, `mount`, `umount`, or `setns` against global
+  `/dev`, `/dev/pts`, or `/dev/binderfs`.** Stacked binderfs mounts previously
+  killed Android's binder, requiring device reboots.
+- Rebooting the phone kills the agent's environment. Ask the user; never reboot
+  on your own.
+- The Kali namespace and the app's `su` namespace are different; mounts are
+  not always shared. Verify inside the same namespace you will use.
+- `pm`/`am` need binder. If binder nodes are missing (`/dev/binderfs` empty),
+  stop and ask for a reboot; do not attempt to recreate binder devices.
+- The rootfs is `/data/local/reicharch/rootfs`; do not delete it.
+- The release keystore (`app/reicharch-release.keystore`) is gitignored and
+  must never be committed.
+
+## Verification before you finish
+
+Run the checks relevant to your change (see `STATE.md` → "Verification"):
+
+```sh
+./scripts/build.sh                 # debug APK
+./scripts/release.sh               # signed release (when needed)
+# on-device smoke test:
+#   launch app, Shell tab, tty, id, ls ~/projects
+#   new tab, rename, close, Paste/Copy, links
+```
+
+Then append a ledger entry that includes the test result.
+
+## Current known traps
+
+- `opencode session list` filters by a project id and can return `[]` even when
+  sessions exist in `~/.local/share/opencode/opencode.db` (`session_v2` table).
+- Nested-PTY (`script`) gives a correct `tty`, but only with a clean mount
+  namespace; polluted namespaces cause `script: ... No such device`.
+- `toybox mount -o bind <file>` silently falls back to a loop device — use
+  directory binds or `mknod`.

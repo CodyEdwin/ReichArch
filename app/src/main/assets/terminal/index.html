@@ -1,0 +1,967 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<title>ReichArch</title>
+<link rel="stylesheet" href="xterm.css">
+<style>
+  @font-face {
+    font-family: 'JetBrainsMono Nerd Font';
+    src: url('fonts/JetBrainsMonoNerdFont-Regular.ttf') format('truetype');
+    font-weight: 400; font-style: normal; font-display: block;
+  }
+  @font-face {
+    font-family: 'JetBrainsMono Nerd Font';
+    src: url('fonts/JetBrainsMonoNerdFont-Bold.ttf') format('truetype');
+    font-weight: 700; font-style: normal; font-display: block;
+  }
+  :root {
+    --bg: #0b0f14; --bar: #111820; --line: #1d2733; --text: #d7dde5;
+    --dim: #7b8794; --accent: #1793d1; --ok: #43c07a; --warn: #e0a53a; --err: #e05a5a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    background: var(--bg); color: var(--text); overflow: hidden;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  body { display: flex; flex-direction: column; }
+
+  #bar {
+    flex: 0 0 auto; min-height: 46px;
+    display: flex; align-items: center; gap: 8px;
+    padding: env(safe-area-inset-top) 10px 0 12px;
+    background: var(--bar); border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+  #status { font-size: 11px; color: var(--dim); }
+  #ver { font-size: 10px; color: #4d5a68; }
+  #devBadge {
+    font-size: 9px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+    color: #04121c; background: var(--warn); border-radius: 4px; padding: 1px 5px;
+  }
+
+  .tabs {
+    display: flex; align-items: center; gap: 2px;
+    background: #0b1118; border: 1px solid var(--line); border-radius: 9px; padding: 2px;
+    flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    appearance: none; border: 0; background: transparent; color: var(--dim);
+    font: inherit; font-size: 12px; padding: 5px 8px; border-radius: 7px;
+    display: flex; align-items: center; gap: 5px; white-space: nowrap; flex: 0 0 auto;
+    max-width: 200px;
+  }
+  .tab.active { background: #1b2735; color: var(--text); }
+  .tab .label { overflow: hidden; text-overflow: ellipsis; }
+  .tdot { width: 6px; height: 6px; border-radius: 50%; background: #3a4755; flex: 0 0 auto; }
+  .tab.run .tdot { background: var(--ok); }
+  .tabx { color: #5a6673; font-size: 14px; line-height: 1; padding: 0 2px; }
+  .tabx:hover { color: var(--err); }
+  .tab.add { color: var(--dim); font-size: 15px; padding: 4px 8px; }
+
+  .actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+
+  button {
+    appearance: none; border: 1px solid var(--line); background: #151d27; color: var(--text);
+    font: inherit; font-size: 12px; padding: 6px 10px; border-radius: 7px;
+    touch-action: manipulation; user-select: none;
+  }
+  button:active { background: #1c2733; }
+  button.primary { background: var(--accent); border-color: transparent; color: #04121c; font-weight: 700; }
+  button.icon { padding: 6px 8px; }
+  button.icon.haslink { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(23,147,209,.35); }
+
+  #terms { flex: 1 1 auto; min-height: 0; position: relative; }
+  .termwrap { position: absolute; inset: 0; padding: 6px 4px 0 8px; }
+  .termwrap[hidden] { display: none; }
+  .termwrap .xterm { height: 100%; }
+  .termwrap .xterm-viewport { background: transparent !important; }
+
+  #keys {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 6px;
+    padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+    background: #0f151d; border-top: 1px solid var(--line);
+    overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  #keys::-webkit-scrollbar { display: none; }
+  #keys button {
+    flex: 0 0 auto; min-width: 38px; height: 34px; padding: 0 9px;
+    font-family: monospace; font-size: 12px; color: #c3ccd6;
+  }
+  #keys button.on { background: var(--accent); color: #04121c; border-color: transparent; font-weight: 700; }
+
+  .modal {
+    position: fixed; inset: 0; z-index: 60; background: rgba(4, 7, 10, .86);
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .modal[hidden] { display: none; }
+  .card {
+    width: 100%; max-width: 460px;
+    background: #101720; border: 1px solid #223040; border-radius: 14px;
+    padding: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.55);
+  }
+  .card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+  .track { height: 6px; background: #1a2430; border-radius: 99px; overflow: hidden; }
+  .fill { height: 100%; width: 0%; background: linear-gradient(90deg, #1793d1, #35c2ff); transition: width .25s ease; }
+  .msg { margin-top: 10px; font-size: 12px; line-height: 1.45; color: var(--dim); white-space: pre-wrap; }
+  .msg.err { color: var(--err); }
+
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .field label { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .4px; }
+  .field input {
+    width: 100%; background: #0b1118; border: 1px solid var(--line); color: var(--text);
+    border-radius: 8px; padding: 10px; font-family: monospace; font-size: 13px;
+  }
+  .quick { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .quick button { font-size: 11px; padding: 5px 8px; }
+  .sessions { max-height: 34vh; overflow-y: auto; border-top: 1px solid var(--line); margin-top: 4px; }
+  .sessrow { padding: 8px 2px; border-bottom: 1px solid #1b2532; cursor: pointer; }
+  .sessrow:active { background: #16202c; }
+  .sesstitle { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sessmeta { font-size: 10px; color: var(--dim); margin-top: 2px; }
+  .muted { font-size: 11px; color: var(--dim); padding: 8px 2px; }
+  .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
+  .linkrow { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #1b2532; }
+  .linkrow:first-child { border-top: 0; }
+  .linkurl {
+    flex: 1 1 auto; min-width: 0; font-family: monospace; font-size: 12px; color: #9fd0ff;
+    word-break: break-all; user-select: text; -webkit-user-select: text;
+  }
+  .linkrow button { flex: 0 0 auto; }
+</style>
+</head>
+<body>
+
+<div id="bar">
+  <div class="brand">
+    <span class="dot" id="dot"></span>
+    <span>ReichArch</span>
+    <span id="status">starting</span>
+    <span id="ver"></span>
+    <span id="devBadge" hidden>dev</span>
+  </div>
+
+  <div class="tabs" id="tabbar"></div>
+
+  <div class="actions">
+    <button class="primary" id="installBtn" hidden>Install</button>
+    <button id="restartBtn" hidden>Restart</button>
+    <button class="icon" id="linksBtn" title="Links">🔗</button>
+    <button class="icon" id="reloadBtn" title="Reload UI">↻</button>
+    <button class="icon" id="fontDown" title="Smaller text">A−</button>
+    <button class="icon" id="fontUp" title="Larger text">A+</button>
+  </div>
+</div>
+
+<div id="terms"></div>
+
+<div id="keys">
+  <button data-key="esc">Esc</button>
+  <button data-key="tab">Tab</button>
+  <button id="ctrlBtn">Ctrl</button>
+  <button data-key="ctrlc">C</button>
+  <button data-key="ctrld">D</button>
+  <button data-key="up">↑</button>
+  <button data-key="down">↓</button>
+  <button data-key="left">←</button>
+  <button data-key="right">→</button>
+  <button data-key="pipe">|</button>
+  <button data-key="tilde">~</button>
+  <button id="pasteBtn">Paste</button>
+  <button id="copyBtn">Copy</button>
+</div>
+
+<div class="modal" id="overlay" hidden>
+  <div class="card">
+    <h2 id="ovTitle">Installing Arch Linux ARM</h2>
+    <div class="track"><div class="fill" id="ovFill"></div></div>
+    <div class="msg" id="ovMsg">Preparing…</div>
+  </div>
+</div>
+
+<div class="modal" id="linkSheet" hidden>
+  <div class="card">
+    <h2>Links in this tab</h2>
+    <div id="linkList"></div>
+    <div class="foot"><button id="linkClose">Close</button></div>
+  </div>
+</div>
+
+<div class="modal" id="newTabSheet" hidden>
+  <div class="card">
+    <h2>New Code tab</h2>
+    <div class="field">
+      <label>Directory</label>
+      <input id="ntDir" value="/home/reich/projects" spellcheck="false" autocomplete="off">
+    </div>
+    <div class="quick">
+      <button data-dir="/home/reich">Home</button>
+      <button data-dir="/home/reich/projects">Projects</button>
+      <button data-dir="/home/reich/host-projects">Host projects</button>
+      <button data-dir="/mnt/sdcard">SD card</button>
+    </div>
+    <div class="msg" id="ntStatus">Loading sessions…</div>
+    <div class="sessions" id="ntSessions"></div>
+    <div class="foot">
+      <button id="ntCancel">Cancel</button>
+      <button class="primary" id="ntFresh">Start fresh</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="renameSheet" hidden>
+  <div class="card">
+    <h2>Rename tab</h2>
+    <div class="field"><input id="rnInput" spellcheck="false" autocomplete="off"></div>
+    <div class="foot">
+      <button id="rnCancel">Cancel</button>
+      <button class="primary" id="rnSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<script src="xterm.min.js"></script>
+<script src="addon-fit.min.js"></script>
+<script src="addon-web-links.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var N = window.Reich;
+  var FONT = '"JetBrainsMono Nerd Font", monospace';
+
+  var dot = document.getElementById('dot');
+  var statusEl = document.getElementById('status');
+  var verEl = document.getElementById('ver');
+  var installBtn = document.getElementById('installBtn');
+  var restartBtn = document.getElementById('restartBtn');
+  var overlay = document.getElementById('overlay');
+  var ovFill = document.getElementById('ovFill');
+  var ovMsg = document.getElementById('ovMsg');
+  var ovTitle = document.getElementById('ovTitle');
+  var ctrlBtn = document.getElementById('ctrlBtn');
+  var tabbar = document.getElementById('tabbar');
+  var termsEl = document.getElementById('terms');
+
+  var state = null;
+  var active = 'shell';
+  var tabs = [];
+  var T = {};
+  var backlogJS = {};
+  var ctrl = false;
+  var shellAuto = false;
+
+  window.__terms = T;
+
+  /* ---------------- basics ---------------- */
+
+  function b64(bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s);
+  }
+  function unb64(str) {
+    var raw = atob(str), out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function send(id, text) {
+    if (!text) return;
+    N.input(id, b64(new TextEncoder().encode(text)));
+  }
+  function setStatus(text, color) {
+    statusEl.textContent = text;
+    dot.style.background = color;
+  }
+  function fontPx() {
+    return parseInt(localStorage.getItem('ra.font') || '13', 10);
+  }
+  function theme() {
+    return {
+      background: '#0b0f14', foreground: '#d7dde5', cursor: '#1793d1',
+      cursorAccent: '#0b0f14', selectionBackground: '#1f3b52',
+      black: '#0b0f14', red: '#e05a5a', green: '#43c07a', yellow: '#e0a53a',
+      blue: '#1793d1', magenta: '#b48ce0', cyan: '#35c2ff', white: '#d7dde5',
+      brightBlack: '#5a6673', brightRed: '#ff7a7a', brightGreen: '#6ee79a',
+      brightYellow: '#ffc95c', brightBlue: '#4fb8ee', brightMagenta: '#d0a8ff',
+      brightCyan: '#6fd6ff', brightWhite: '#f2f6fa'
+    };
+  }
+
+  /* ---------------- tabs ---------------- */
+
+  function loadTabs() {
+    try { tabs = JSON.parse(localStorage.getItem('ra.tabs') || '[]'); } catch (e) { tabs = []; }
+    if (!Array.isArray(tabs)) tabs = [];
+    tabs = tabs.filter(function (t) {
+      return t && (t.kind === 'shell' || (t.kind === 'code' && /^code-/.test(t.id)));
+    });
+    if (!tabs.some(function (t) { return t.id === 'shell'; })) {
+      tabs.unshift({ id: 'shell', kind: 'shell', title: 'Shell', cwd: '/home/reich' });
+    }
+    active = localStorage.getItem('ra.active') || 'shell';
+    if (!tabs.some(function (t) { return t.id === active; })) active = 'shell';
+  }
+
+  function saveTabs() {
+    try {
+      localStorage.setItem('ra.tabs', JSON.stringify(tabs));
+      localStorage.setItem('ra.active', active);
+    } catch (e) { }
+  }
+
+  function tabById(id) {
+    for (var i = 0; i < tabs.length; i++) if (tabs[i].id === id) return tabs[i];
+    return null;
+  }
+
+  function isRunning(id) {
+    return !!(state && state.sessions && state.sessions[id] && state.sessions[id].running);
+  }
+
+  function renderTabs() {
+    tabbar.innerHTML = '';
+    tabs.forEach(function (t) {
+      var b = document.createElement('button');
+      b.className = 'tab' + (t.id === active ? ' active' : '') + (isRunning(t.id) ? ' run' : '');
+      b.setAttribute('data-tab', t.id);
+      b.title = t.cwd || '';
+      var d = document.createElement('span');
+      d.className = 'tdot';
+      b.appendChild(d);
+      var lab = document.createElement('span');
+      lab.className = 'label';
+      lab.textContent = t.title || t.id;
+      b.appendChild(lab);
+      if (t.kind === 'code') {
+        var x = document.createElement('span');
+        x.className = 'tabx';
+        x.textContent = '×';
+        x.addEventListener('click', function (ev) { ev.stopPropagation(); closeTab(t.id); });
+        b.appendChild(x);
+      }
+      b.addEventListener('click', function () { show(t.id); });
+      b.addEventListener('contextmenu', function (ev) { ev.preventDefault(); openRename(t.id); });
+      b.addEventListener('dblclick', function (ev) { ev.preventDefault(); openRename(t.id); });
+      tabbar.appendChild(b);
+    });
+    var add = document.createElement('button');
+    add.className = 'tab add';
+    add.textContent = '＋';
+    add.title = 'New Code tab';
+    add.addEventListener('click', openNewTab);
+    tabbar.appendChild(add);
+  }
+
+  /* ---------------- terminals ---------------- */
+
+  function ensureTerm(id) {
+    if (T[id]) return T[id];
+    var el = document.createElement('div');
+    el.className = 'termwrap';
+    el.id = 'term-' + id;
+    el.hidden = (id !== active);
+    termsEl.appendChild(el);
+
+    var term = new Terminal({
+      fontFamily: FONT, fontSize: fontPx(), fontWeight: '400', fontWeightBold: '700',
+      cursorBlink: true, scrollback: 5000, linkHandler: {
+        activate: function (ev, text, uri) { N.openUrl(uri || text); }
+      },
+      theme: theme()
+    });
+    var fit = new FitAddon.FitAddon();
+    term.loadAddon(fit);
+    try {
+      term.loadAddon(new WebLinksAddon.WebLinksAddon(function (ev, uri) { N.openUrl(uri); }));
+    } catch (e) { }
+    term.open(el);
+    term.onData(function (d) { onData(id, d); });
+    term.onResize(function (size) { N.resize(id, size.cols, size.rows); });
+
+    T[id] = { id: id, term: term, fit: fit, el: el, started: false };
+
+    if (backlogJS[id]) {
+      term.write(unb64(backlogJS[id]));
+      delete backlogJS[id];
+    }
+    return T[id];
+  }
+
+  function disposeTerm(id) {
+    var t = T[id];
+    if (!t) return;
+    if (t.term.dispose) t.term.dispose();
+    if (t.el && t.el.parentNode) t.el.parentNode.removeChild(t.el);
+    delete T[id];
+  }
+
+  function onData(id, d) {
+    if (ctrl && d.length === 1 && /[a-zA-Z@\[\]\\^_]/.test(d)) {
+      send(id, String.fromCharCode(d.toUpperCase().charCodeAt(0) & 0x1f));
+      setCtrl(false);
+      return;
+    }
+    send(id, d);
+  }
+
+  function fitOne(id) {
+    var t = T[id];
+    if (!t || t.el.hidden) return;
+    try {
+      t.fit.fit();
+      N.resize(id, t.term.cols, t.term.rows);
+    } catch (e) { }
+  }
+  function fitActive() { fitOne(active); }
+
+  function repaint(id) {
+    var t = T[id];
+    if (!t) return;
+    try { t.term.refresh(0, Math.max(0, t.term.rows - 1)); } catch (e) { }
+  }
+
+  function show(id) {
+    if (!tabById(id)) return;
+    active = id;
+    ensureTerm(id);
+    saveTabs();
+    tabs.forEach(function (t) {
+      var term = T[t.id];
+      if (term) term.el.hidden = (t.id !== id);
+    });
+    setTimeout(function () {
+      fitOne(id);
+      if (T[id]) T[id].term.focus();
+      repaint(id);
+    }, 25);
+    setTimeout(function () { repaint(id); }, 400);
+    maybeStart(id);
+    renderTabs();
+    refreshChrome();
+  }
+
+  function maybeStart(id) {
+    var tab = tabById(id);
+    var t = T[id];
+    if (!tab || !t) return;
+    if (!state || !state.installed || !(state.verified && state.root)) return;
+    if (isRunning(id) || t.started) return;
+    t.started = true;
+    try {
+      N.start(id, tab.cwd || '/home/reich', tab.session || '');
+    } catch (e) {
+      t.started = false;
+    }
+  }
+
+  function newCodeId() {
+    return 'code-' + Date.now().toString(36);
+  }
+
+  function createCodeTab(cwd, session, title) {
+    var id = newCodeId();
+    var n = 1;
+    tabs.forEach(function (t) { if (t.kind === 'code') n++; });
+    var tab = {
+      id: id,
+      kind: 'code',
+      title: title || ('Code ' + n),
+      cwd: cwd || '/home/reich/projects',
+      session: session || ''
+    };
+    tabs.push(tab);
+    saveTabs();
+    renderTabs();
+    show(id);
+    return tab;
+  }
+
+  function closeTab(id) {
+    var tab = tabById(id);
+    if (!tab || tab.kind === 'shell') return;
+    try { N.close(id); } catch (e) { }
+    disposeTerm(id);
+    delete backlogJS[id];
+    tabs = tabs.filter(function (t) { return t.id !== id; });
+    if (active === id) {
+      active = tabs.length ? tabs[tabs.length - 1].id : 'shell';
+    }
+    saveTabs();
+    renderTabs();
+    show(active);
+  }
+
+  /* ---------------- chrome ---------------- */
+
+  function refreshChrome() {
+    var s = state;
+    if (!s) { setStatus('starting', '#7b8794'); return; }
+    var run = isRunning(active);
+
+    if (s.installing) setStatus('installing', '#e0a53a');
+    else if (!s.verified) setStatus('checking root…', '#7b8794');
+    else if (!s.root) setStatus('root unavailable', '#e05a5a');
+    else if (run) setStatus('running', '#43c07a');
+    else if (s.installed) setStatus('ready', '#43c07a');
+    else setStatus('not installed', '#e0a53a');
+
+    installBtn.hidden = !(s.verified && (!s.installed || !s.root)) || s.installing;
+    installBtn.textContent = s.verified && !s.root ? 'Grant root' : 'Install';
+    restartBtn.hidden = !(s.installed && s.verified);
+
+    Array.prototype.forEach.call(tabbar.children, function (b) {
+      var id = b.getAttribute('data-tab');
+      if (id) b.classList.toggle('run', isRunning(id));
+    });
+  }
+
+  function welcome(id) {
+    var t = ensureTerm(id);
+    if (t.welcomed) return;
+    t.welcomed = true;
+    t.term.writeln('\x1b[1;38;5;39mReichArch\x1b[0m \x1b[90m— Arch Linux ARM (aarch64)\x1b[0m');
+    t.term.writeln('');
+    t.term.writeln('\x1b[90mReal chroot on Android. Rootfs: /data/local/reicharch/rootfs\x1b[0m');
+    t.term.writeln('');
+  }
+
+  function showOverlay(title) {
+    if (title) ovTitle.textContent = title;
+    ovMsg.classList.remove('err');
+    overlay.hidden = false;
+  }
+  function hideOverlay() { overlay.hidden = true; }
+  function setProgress(pct, msg) {
+    ovFill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    if (msg) ovMsg.textContent = msg;
+    ovMsg.classList.remove('err');
+  }
+
+  /* ---------------- state ---------------- */
+
+  function onState(s) {
+    if (!s) return;
+    state = s;
+    verEl.textContent = 'v' + s.version;
+
+    if (s.installing) showOverlay('Installing Arch Linux ARM');
+    else hideOverlay();
+
+    refreshChrome();
+    renderTabs();
+
+    if (!s.installed) welcome(active);
+
+    if (s.installed && s.verified && s.root && !shellAuto) {
+      shellAuto = true;
+      show(active);
+      maybeStart(active);
+    }
+  }
+
+  window.reichUI = {
+    state: onState,
+
+    write: function (id, data) {
+      var t = T[id];
+      if (!t) {
+        if (!tabById(id)) return;
+        backlogJS[id] = (backlogJS[id] || '') + data;
+        if (backlogJS[id].length > 300000) backlogJS[id] = backlogJS[id].slice(-150000);
+        return;
+      }
+      t.term.write(unb64(data));
+      if (id === active) noteLinks();
+    },
+
+    repaint: function (id) { repaint(id); },
+
+    progress: function (pct, msg) {
+      showOverlay();
+      setProgress(pct, msg);
+    },
+
+    exit: function (id, code, quick) {
+      var t = T[id];
+      if (t) {
+        t.started = false;
+        if (code === 0) t.term.writeln('\r\n\x1b[90m[session ended]\x1b[0m');
+        else if (code === 129 || code === 137) t.term.writeln('\r\n\x1b[90m[session restarted]\x1b[0m');
+        else if (quick) {
+          t.term.writeln('\r\n\x1b[33m[shell exited immediately: ' + code + ']\x1b[0m');
+          t.term.writeln('\x1b[33mIf this keeps happening, grant ReichArch root access (Install button).\x1b[0m');
+        } else t.term.writeln('\r\n\x1b[33m[process exited: ' + code + ']\x1b[0m');
+      }
+      refreshChrome();
+      renderTabs();
+    },
+
+    fail: function (id, msg) {
+      hideOverlay();
+      var t = T[id] || T[active];
+      if (t) {
+        t.term.writeln('');
+        t.term.writeln('\x1b[31m' + String(msg).replace(/\r?\n/g, '\r\n\x1b[31m') + '\x1b[0m');
+      }
+      setStatus('attention needed', '#e05a5a');
+    },
+
+    sessions: function (raw) {
+      renderSessionList(document.getElementById('ntDir').value, raw);
+    },
+
+    toast: function (msg) { N.toast(msg); }
+  };
+
+  /* ---------------- new tab sheet ---------------- */
+
+  var newTabSheet = document.getElementById('newTabSheet');
+  var ntDir = document.getElementById('ntDir');
+  var ntSessions = document.getElementById('ntSessions');
+  var ntStatus = document.getElementById('ntStatus');
+  var sessionTimer = null;
+
+  function openNewTab() {
+    var last = '/home/reich/projects';
+    try { last = localStorage.getItem('ra.lastdir') || last; } catch (e) { }
+    ntDir.value = last;
+    ntSessions.innerHTML = '';
+    ntStatus.textContent = 'Loading sessions…';
+    newTabSheet.hidden = false;
+    loadSessionsFor(ntDir.value);
+  }
+
+  function loadSessionsFor(dir) {
+    ntStatus.textContent = 'Loading sessions…';
+    try { N.opencodeSessions(dir || '/home/reich'); } catch (e) { ntStatus.textContent = 'Could not load sessions'; }
+  }
+
+  function renderSessionList(dir, raw) {
+    ntSessions.innerHTML = '';
+    var list = [];
+    try {
+      var a = String(raw).indexOf('['), b = String(raw).lastIndexOf(']');
+      if (a >= 0 && b > a) list = JSON.parse(String(raw).slice(a, b + 1));
+    } catch (e) { list = []; }
+    if (!Array.isArray(list) || !list.length) {
+      var rawText = String(raw == null ? '' : raw).replace(/\s+/g, ' ').slice(0, 300);
+      ntStatus.textContent = rawText ? ('No sessions · ' + rawText) : 'No recent sessions in this directory.';
+      return;
+    }
+    ntStatus.textContent = 'Resume a session, or start fresh:';
+    list.forEach(function (s) {
+      var row = document.createElement('div');
+      row.className = 'sessrow';
+      var title = document.createElement('div');
+      title.className = 'sesstitle';
+      title.textContent = s.title || s.id;
+      var meta = document.createElement('div');
+      meta.className = 'sessmeta';
+      meta.textContent = new Date(s.updated || s.created || Date.now()).toLocaleString();
+      row.appendChild(title);
+      row.appendChild(meta);
+      row.addEventListener('click', function () {
+        newTabSheet.hidden = true;
+        createCodeTab(dir, s.id, s.title ? ('Resume · ' + s.title) : 'Resume');
+      });
+      ntSessions.appendChild(row);
+    });
+  }
+
+  ntDir.addEventListener('input', function () {
+    if (sessionTimer) clearTimeout(sessionTimer);
+    sessionTimer = setTimeout(function () { loadSessionsFor(ntDir.value); }, 400);
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('#newTabSheet .quick button'), function (b) {
+    b.addEventListener('click', function () {
+      ntDir.value = b.getAttribute('data-dir');
+      loadSessionsFor(ntDir.value);
+    });
+  });
+
+  document.getElementById('ntCancel').addEventListener('click', function () {
+    newTabSheet.hidden = true;
+  });
+  document.getElementById('ntFresh').addEventListener('click', function () {
+    var dir = (ntDir.value || '/home/reich').trim();
+    try { localStorage.setItem('ra.lastdir', dir); } catch (e) { }
+    newTabSheet.hidden = true;
+    createCodeTab(dir, '', '');
+  });
+  newTabSheet.addEventListener('click', function (ev) {
+    if (ev.target === newTabSheet) newTabSheet.hidden = true;
+  });
+
+  /* ---------------- rename ---------------- */
+
+  var renameSheet = document.getElementById('renameSheet');
+  var rnInput = document.getElementById('rnInput');
+  var renameId = null;
+
+  function openRename(id) {
+    var tab = tabById(id);
+    if (!tab) return;
+    renameId = id;
+    rnInput.value = tab.title || '';
+    renameSheet.hidden = false;
+    setTimeout(function () { rnInput.focus(); }, 30);
+  }
+
+  document.getElementById('rnCancel').addEventListener('click', function () {
+    renameSheet.hidden = true;
+  });
+  document.getElementById('rnSave').addEventListener('click', function () {
+    var tab = tabById(renameId);
+    if (tab) {
+      tab.title = (rnInput.value || tab.title || '').slice(0, 40);
+      saveTabs();
+      renderTabs();
+    }
+    renameSheet.hidden = true;
+  });
+  rnInput.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') document.getElementById('rnSave').click();
+  });
+  renameSheet.addEventListener('click', function (ev) {
+    if (ev.target === renameSheet) renameSheet.hidden = true;
+  });
+
+  /* ---------------- controls ---------------- */
+
+  function setCtrl(on) {
+    ctrl = on;
+    ctrlBtn.classList.toggle('on', on);
+  }
+
+  ctrlBtn.addEventListener('click', function () {
+    setCtrl(!ctrl);
+    if (T[active]) T[active].term.focus();
+  });
+
+  var keyMap = {
+    esc: '\x1b', tab: '\t', ctrlc: '\x03', ctrld: '\x04',
+    up: '\x1b[A', down: '\x1b[B', right: '\x1b[C', left: '\x1b[D',
+    pipe: '|', tilde: '~'
+  };
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-key]'), function (btn) {
+    btn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      var k = btn.getAttribute('data-key');
+      if (keyMap[k]) send(active, keyMap[k]);
+      if (T[active]) T[active].term.focus();
+    });
+  });
+
+  installBtn.addEventListener('click', function () {
+    showOverlay('Installing Arch Linux ARM');
+    setStatus('installing', '#e0a53a');
+    N.install();
+  });
+
+  restartBtn.addEventListener('click', function () {
+    var tab = tabById(active);
+    if (!tab) return;
+    if (T[active]) {
+      T[active].started = false;
+      T[active].term.writeln('\r\n\x1b[90m[restarting…]\x1b[0m');
+    }
+    N.restart(active, tab.cwd || '/home/reich', tab.session || '');
+  });
+
+  document.getElementById('reloadBtn').addEventListener('click', function () {
+    var tab = tabById(active);
+    try { N.restart(active, tab ? tab.cwd : '/home/reich', tab ? tab.session : ''); } catch (e) { }
+    setTimeout(function () { location.reload(); }, 250);
+  });
+
+  document.getElementById('pasteBtn').addEventListener('click', function () {
+    if (typeof N.clipboard !== 'function') {
+      N.toast('Install the updated APK to enable Paste');
+      return;
+    }
+    try {
+      var text = N.clipboard();
+      if (text) send(active, text);
+      else N.toast('Clipboard is empty');
+    } catch (e) { N.toast('Cannot read clipboard'); }
+    if (T[active]) T[active].term.focus();
+  });
+
+  document.getElementById('copyBtn').addEventListener('click', function () {
+    var t = T[active];
+    if (!t) return;
+    var sel = '';
+    try { sel = t.term.getSelection(); } catch (e) { }
+    if (!sel) { N.toast('Select text first'); return; }
+    N.copy(sel);
+    N.toast('Copied');
+  });
+
+  /* ---------------- links ---------------- */
+
+  var linkSheet = document.getElementById('linkSheet');
+  var linkList = document.getElementById('linkList');
+  var linksBtn = document.getElementById('linksBtn');
+
+  function collectUrls(limit) {
+    var t = T[active];
+    if (!t) return [];
+    var b = t.term.buffer.active;
+    var seen = {};
+    var out = [];
+    var logical = [];
+    for (var i = 0; i < b.length; i++) {
+      var line = b.getLine(i);
+      if (!line) continue;
+      var s = line.translateToString(true);
+      if (line.isWrapped && logical.length) logical[logical.length - 1] += s;
+      else logical.push(s);
+    }
+    for (var j = logical.length - 1; j >= 0 && out.length < limit; j--) {
+      var m = logical[j].match(/https?:\/\/[^\s"'<>]+/g);
+      if (!m) continue;
+      for (var k = m.length - 1; k >= 0; k--) {
+        var u = m[k].replace(/[),.;!?]+$/, '');
+        u = joinContinuation(u, logical, j);
+        if (!seen[u]) {
+          seen[u] = 1;
+          out.push(u);
+          if (out.length >= limit) break;
+        }
+      }
+    }
+    var oc = reconstructDeviceUrl(logical);
+    if (oc && out.indexOf(oc) < 0) out.unshift(oc);
+    return out.slice(0, limit);
+  }
+
+  function joinContinuation(u, lines, idx) {
+    var guard = 0;
+    while (guard++ < 4 && /[-=?&]$/.test(u) && idx + 1 < lines.length) {
+      var next = lines[idx + 1].replace(/^\s+/, '');
+      var token = (next.match(/^[^\s]+/) || [''])[0];
+      if (!token || !/^[A-Za-z0-9%&_=+.\/-]+$/.test(token)) break;
+      u += token;
+      idx++;
+    }
+    return u;
+  }
+
+  function reconstructDeviceUrl(lines) {
+    var base = null, code = null, client = null;
+    for (var i = lines.length - 1; i >= 0; i--) {
+      var s = lines[i];
+      if (!base) {
+        var b = s.match(/https:\/\/opencode\.ai\/console\/[A-Za-z0-9._-]+/);
+        if (b) base = b[0];
+      }
+      if (!code) {
+        var c = s.match(/Enter code:\s*([A-Za-z0-9]{4,}(?:-[A-Za-z0-9]{4,})?)/);
+        if (c) code = c[1];
+      }
+      if (!client) {
+        var g = s.match(/client_id=([A-Za-z0-9._-]+)/);
+        if (g) client = g[1];
+      }
+      if (base && code && client) break;
+    }
+    if (!base || !code) return null;
+    return base + '?user_code=' + encodeURIComponent(code) + (client ? '&client_id=' + client : '');
+  }
+
+  function showLinks() {
+    var urls = collectUrls(5);
+    if (!urls.length) { N.toast('No links in this tab'); return; }
+    linkList.innerHTML = '';
+    urls.forEach(function (u) {
+      var row = document.createElement('div');
+      row.className = 'linkrow';
+      var span = document.createElement('span');
+      span.className = 'linkurl';
+      span.textContent = u;
+      var open = document.createElement('button');
+      open.textContent = 'Open';
+      open.addEventListener('click', function () { N.openUrl(u); linkSheet.hidden = true; });
+      var copy = document.createElement('button');
+      copy.textContent = 'Copy';
+      copy.addEventListener('click', function () { N.copy(u); N.toast('Link copied'); });
+      row.appendChild(span);
+      row.appendChild(open);
+      row.appendChild(copy);
+      linkList.appendChild(row);
+    });
+    linkSheet.hidden = false;
+  }
+
+  linksBtn.addEventListener('click', showLinks);
+  document.getElementById('linkClose').addEventListener('click', function () {
+    linkSheet.hidden = true;
+  });
+  linkSheet.addEventListener('click', function (ev) {
+    if (ev.target === linkSheet) linkSheet.hidden = true;
+  });
+
+  var linkTimer = null;
+  function noteLinks() {
+    if (linkTimer) return;
+    linkTimer = setTimeout(function () {
+      linkTimer = null;
+      if (collectUrls(1).length) linksBtn.classList.add('haslink');
+    }, 700);
+  }
+
+  /* ---------------- fonts ---------------- */
+
+  function setFont(delta) {
+    var t = T[active];
+    if (!t) return;
+    var size = Math.max(9, Math.min(24, (t.term.options.fontSize || 13) + delta));
+    Object.keys(T).forEach(function (k) { T[k].term.options.fontSize = size; });
+    localStorage.setItem('ra.font', String(size));
+    setTimeout(fitActive, 30);
+  }
+  document.getElementById('fontUp').addEventListener('click', function () { setFont(1); });
+  document.getElementById('fontDown').addEventListener('click', function () { setFont(-1); });
+
+  window.addEventListener('resize', function () { setTimeout(fitActive, 80); });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', function () { setTimeout(fitActive, 80); });
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { setTimeout(fitActive, 30); });
+  }
+
+  if (location.href.indexOf('android_asset') === -1) {
+    document.getElementById('devBadge').hidden = false;
+  }
+
+  /* ---------------- boot ---------------- */
+
+  loadTabs();
+  renderTabs();
+  show(active);
+
+  setTimeout(function () {
+    fitActive();
+    if (T[active]) T[active].term.focus();
+    var raw = null;
+    try { raw = N.state(); } catch (e) { }
+    if (raw) {
+      try { onState(JSON.parse(raw)); } catch (e) { }
+    }
+    try { N.ready(); } catch (e) { }
+  }, 60);
+
+})();
+</script>
+</body>
+</html>

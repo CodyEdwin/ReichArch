@@ -1,0 +1,91 @@
+#!/bin/bash
+# ReichArch session setup. Runs as root on every start; safe to re-run.
+set -u
+
+RUSER="${REICH_USER:-reich}"
+LOG=/var/log/reicharch-init.log
+
+mkdir -p /var/log 2>/dev/null
+exec >>"$LOG" 2>&1
+echo "=== $(date -Is 2>/dev/null || date) reich-init ==="
+
+# ---- groups + user -------------------------------------------------------
+getent group wheel >/dev/null 2>&1 || groupadd -r wheel
+
+if ! id "$RUSER" >/dev/null 2>&1; then
+    useradd -m -G wheel -s /bin/bash "$RUSER" && echo "created user $RUSER"
+fi
+
+if id "$RUSER" >/dev/null 2>&1; then
+    id -nG "$RUSER" | grep -qw wheel || usermod -aG wheel "$RUSER"
+    # make sure the home directory exists (useradd -m can be skipped on some images)
+    [ -d "/home/$RUSER" ] || mkdir -p "/home/$RUSER"
+    chown "$RUSER:$RUSER" "/home/$RUSER" 2>/dev/null || true
+fi
+
+# ---- privilege escalation (sudo, or opendoas when sudo is unavailable) ----
+if ! command -v sudo >/dev/null 2>&1 && ! command -v doas >/dev/null 2>&1; then
+    pacman -Sy --noconfirm --needed opendoas >/dev/null 2>&1 || true
+fi
+if command -v sudo >/dev/null 2>&1; then
+    mkdir -p /etc/sudoers.d
+    printf '%s ALL=(ALL:ALL) NOPASSWD: ALL\n' "$RUSER" > /etc/sudoers.d/10-reicharch
+    chmod 440 /etc/sudoers.d/10-reicharch
+fi
+if command -v doas >/dev/null 2>&1; then
+    printf 'permit nopass %s as root\n' "$RUSER" > /etc/doas.conf
+    chmod 400 /etc/doas.conf
+fi
+
+# sudo-compatible shim (many docs/scripts assume sudo)
+mkdir -p /usr/local/bin
+cat > /usr/local/bin/sudo <<'EOF'
+#!/bin/sh
+if [ "$(id -u)" -eq 0 ]; then exec "$@"; fi
+case "$1" in
+  -i|--login) shift; exec doas /bin/bash -l ;;
+  -u) shift; u=$1; shift; exec doas -u "$u" "$@" ;;
+  -E|-H|--preserve-env|--set-home) shift; exec doas "$@" ;;
+esac
+exec doas "$@"
+EOF
+chmod 755 /usr/local/bin/sudo
+
+# ---- Android chroot quirks (idempotent) ---------------------------------
+if [ -f /etc/pacman.conf ]; then
+    sed -i -e 's/^DownloadUser/#DownloadUser/' -e 's/^CheckSpace/#CheckSpace/' /etc/pacman.conf
+fi
+
+# systemd shell integration only adds noise inside a chroot
+rm -f /etc/profile.d/70-systemd-shell-extra.sh /etc/profile.d/80-systemd-osc-context.sh
+# gpm's console-mouse snippet calls `tty`, which cannot resolve the app's PTY
+rm -f /etc/profile.d/gpm.sh /etc/profile.d/gpm.csh
+
+# a clean prompt that does not depend on the Android kernel hostname
+if [ -f /etc/bash.bashrc ] && ! grep -q REICHARCH_ENV /etc/bash.bashrc; then
+    cat >> /etc/bash.bashrc <<'EOF'
+
+# REICHARCH_ENV
+PS1='\[\e[1;38;5;39m\][\u@reicharch \W]\[\e[0m\]\$ '
+EOF
+fi
+
+# ~/.bashrc is sourced after /etc/bash.bashrc and would override the prompt
+for rc in "/home/$RUSER/.bashrc" /root/.bashrc; do
+    if [ -f "$rc" ] && ! grep -q REICHARCH_PS1 "$rc"; then
+        cat >> "$rc" <<'EOF'
+
+# REICHARCH_PS1
+PS1='\[\e[1;38;5;39m\][\u@reicharch \W]\[\e[0m\]\$ '
+EOF
+    fi
+done
+chown "$RUSER:$RUSER" "/home/$RUSER/.bashrc" 2>/dev/null || true
+
+# ---- runtime dirs -------------------------------------------------------
+mkdir -p /dev/shm /run /tmp
+chmod 1777 /dev/shm /tmp 2>/dev/null || true
+
+touch /var/lib/reicharch-initialized 2>/dev/null || true
+echo "=== done ==="
+exit 0

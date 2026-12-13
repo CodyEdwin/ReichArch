@@ -1,0 +1,103 @@
+#!/bin/sh
+# ReichArch helper — runs inside the Arch chroot.
+set -e
+
+run_pacman() {
+    if [ "$(id -u)" -eq 0 ]; then
+        pacman "$@"
+    elif command -v sudo >/dev/null 2>&1; then
+        sudo pacman "$@"
+    elif command -v doas >/dev/null 2>&1; then
+        doas pacman "$@"
+    else
+        echo "reich: need root, sudo or doas to run pacman" >&2
+        exit 1
+    fi
+}
+
+usage() {
+    cat <<'EOF'
+ReichArch helper
+
+  reich info            show system information
+  reich update          full system upgrade (pacman -Syu)
+  reich install PKG...  install one or more packages
+  reich search TERM     search the repositories
+  reich clean           clean the package cache
+  reich projects        list the workspace and host projects
+  reich code [ARGS...]  launch opencode
+  reich login           log opencode in to a provider
+  reich root            open a root shell (doas)
+  reich help            this message
+EOF
+}
+
+case "${1:-help}" in
+    info)
+        echo "ReichArch $(cat /etc/reicharch-version 2>/dev/null || echo dev)"
+        echo "  user   : $(id -un) ($(id -u))"
+        echo "  kernel : $(uname -r)"
+        echo "  arch   : $(uname -m)"
+        echo "  distro : $(. /etc/os-release && echo "$PRETTY_NAME")"
+        echo "  space  : $(df -h / | awk 'NR==2 {print $4" free of "$2}')"
+        ;;
+    update)
+        run_pacman -Syu
+        ;;
+    install)
+        shift
+        [ $# -gt 0 ] || { usage; exit 1; }
+        run_pacman -S --needed "$@"
+        ;;
+    search)
+        shift
+        [ $# -gt 0 ] || { usage; exit 1; }
+        run_pacman -Ss "$@"
+        ;;
+    clean)
+        run_pacman -Sc
+        ;;
+    code)
+        shift
+        if [ -x /usr/local/bin/opencode ]; then
+            exec /usr/local/bin/opencode "$@"
+        fi
+        echo "reich: opencode is not installed at /usr/local/bin/opencode" >&2
+        exit 1
+        ;;
+    login)
+        if [ -x /usr/local/bin/opencode ]; then
+            exec /usr/local/bin/opencode auth login
+        fi
+        echo "reich: opencode is not installed at /usr/local/bin/opencode" >&2
+        exit 1
+        ;;
+    root)
+        if [ "$(id -u)" -eq 0 ]; then
+            exec /bin/bash -l
+        elif command -v sudo >/dev/null 2>&1; then
+            exec sudo -i
+        elif command -v doas >/dev/null 2>&1; then
+            exec doas /bin/bash -l
+        else
+            echo "reich: neither sudo nor doas is available" >&2
+            exit 1
+        fi
+        ;;
+  projects)
+        echo "Writable workspace: ~/projects"
+        ls -la "$HOME/projects" 2>/dev/null
+        if [ -d "$HOME/host-projects" ]; then
+            echo
+            echo "Host projects (read-only bind): ~/host-projects"
+            ls "$HOME/host-projects" 2>/dev/null
+        fi
+        ;;
+    help|-h|--help)
+        usage
+        ;;
+    *)
+        usage
+        exit 1
+        ;;
+esac

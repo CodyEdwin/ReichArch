@@ -1,0 +1,66 @@
+# LEDGER — append-only history
+
+Rules: append only, newest at the bottom. One entry per meaningful change.
+Use `./scripts/note.sh "message"`. Never rewrite or delete entries.
+
+Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
+
+---
+
+## 2026-12-13 — bootstrap and 0.2.0 (retroactive summary)
+
+- **2026-12-13 01:05** — Confirmed device: aarch64 Android 16, root via
+  KernelSU, Termux present, `/sdcard` noexec, ~4 GB free. Decided: real chroot,
+  APK-first, rootfs at `/data/local/reicharch`, CLI.
+- **01:06** — Downloaded ALARM aarch64 tarball (791 MiB), extracted to
+  `/data/local/reicharch/rootfs` (2.1 GB). Verified `chroot` boots.
+- **01:10** — Scaffolded `/root/Projects/reicharch` modelled on
+  `runelite-mobile` (Gradle 8.13, AGP 8.6.1, arm64 `aapt2` override, JDK 21,
+  on-device SDK at `/root/android-sdk`).
+- **01:12** — Fixed pacman in the chroot: removed systemd `resolv.conf`
+  symlink, patched `DownloadUser` (no Landlock) and `CheckSpace` (`/proc` has no
+  `/` mount entry). Keyring populated; `pacman -S` works.
+- **01:15** — Wrote the app: WebView + xterm.js, `libreichpty.so` (forkpty /
+  read / write / resize / waitpid), `TerminalSession`, `Chroot` scripts,
+  bootstrap installer. APK ~116 KB initially.
+- **01:17** — `libreichpty.so` failed `dlopen: cannot locate symbol "free"`:
+  the NDK sysroot is broken (symlinks into deleted `/sdcard`). Built against
+  Termux bionic headers with `-nostdlib`, then added a stub `-lc` so the DSO
+  carries `DT_NEEDED libc.so`.
+- **01:20** — App installs via `pm install` as root; verified WebView bridge,
+  PTY, chroot and prompt. Removed `/data` nosuid problem by moving `doas` to a
+  suid tmpfs at `/run/reich`.
+- **01:25** — Created user `reich` (uid 1001) and `reich-init` (idempotent
+  session setup). Login banner and `[reich@reicharch ~]` prompt; kernel hostname
+  is "kali" (NetHunter), so the prompt hardcodes "reicharch".
+- **01:30** — Fixed `tty: ttyname error` by running the login shell under
+  `script` (nested PTY) inside the chroot; verified `/dev/pts/N`, `stty size`.
+- **01:36** — Added a foreground service (`ReichService`, `specialUse`) and
+  process-owned sessions with scrollback replay, so leaving the app no longer
+  kills opencode/logins.
+- **01:40** — Added 🔗 links sheet (Open/Copy), clipboard Paste/Copy buttons,
+  and URL stitching/reconstruction for opencode's wrapped device-login URL.
+- **01:43** — Bundled JetBrains Mono Nerd Font (Regular/Bold, OFL); refit after
+  `document.fonts.ready`.
+- **01:45** — Integrated opencode: binary provisioned to
+  `/usr/local/bin/opencode`, Code tab, port 49375 to avoid the host's service,
+  DeepSeek model login completed by the user.
+- **01:50** — Fixed half-rendered TUIs after replay with `term.refresh()`
+  (auto-repaint on tab switch and after backlog replay).
+- **01:55** — Added host workspace: `~/projects` (writable) and
+  `~/host-projects` (bind of Kali `Projects`).
+- **02:00** — 0.2.0 feature work: dynamic Code tabs, new-tab sheet with
+  directory presets, rename/close, persisted tab state, `sudo` shim,
+  release keystore/config, notification icon.
+- **02:05** — Multiple incidents while debugging PTY/devpts: mount surgery in
+  the global namespace removed Android's `binder` device; `am`/`pm` stopped
+  working. Rebooting restored binder. **Lesson:** never nsenter/mount/umount
+  global `/dev`, `/dev/pts`, `/dev/binderfs`.
+- **02:20** — Reverted `session.sh` to the known-good bind-`/dev` + nested
+  `script` configuration; removed experiments that broke device nodes.
+- **02:25** — Resume list investigation: `opencode session list` returns `[]`
+  even though `session_v2` in `~/.local/share/opencode/opencode.db` contains
+  `ses_d92d25ec8ffeOMROPOiIWYLbd7` (directory `/`). Likely project-id filtering.
+- **02:30** — Added project memory: `AGENTS.md`, `STATE.md`, `LEDGER.md`,
+  `docs/DECISIONS.md`, `scripts/note.sh`; seeded git history.
+- **2026-12-13 04:49** — Added project memory system (AGENTS/STATE/LEDGER/DECISIONS), README rewrite, MIT license, CHANGELOG, patch-only version policy (0.0.1), dynamic APK names + build ledger entries.

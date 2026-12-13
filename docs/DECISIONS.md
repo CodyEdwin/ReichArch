@@ -1,0 +1,51 @@
+# DECISIONS — architecture decision records
+
+Short ADRs. Add a new one for any architectural choice; do not rewrite old ones.
+
+## ADR-001 — Real chroot, not proot
+Device is rooted (KernelSU). A real chroot gives native speed, working
+`/proc`-dependent tools and real device nodes. proot remains a possible fallback
+for unrooted devices.
+
+## ADR-002 — Rootfs in `/data/local/reicharch`
+Persistent, root-owned, exec-allowed. `/sdcard` is noexec. The rootfs is outside
+app data so reinstalling the APK does not destroy the OS.
+
+## ADR-003 — Unprivileged `reich` + `doas` on tmpfs
+`/data` is mounted `nosuid`, so setuid binaries in the rootfs cannot elevate.
+A tiny suid tmpfs at `/run/reich` with a `doas` copy provides working
+escalation; a `sudo` shim forwards to `doas`.
+
+## ADR-004 — Nested PTY (`script`) for the login shell
+The app's PTY lives in a different devpts instance than the chroot's `/dev/pts`,
+so `ttyname()` failed. Running bash/opencode under `script` inside the chroot
+allocates a PTY from the chroot's devpts and fixes `tty`/`tmux` — when the mount
+namespace is clean. Direct exec is the fallback if the namespace is polluted.
+
+## ADR-005 — Foreground service + process-owned sessions
+Sessions must survive Home/browser (opencode login). A `specialUse` foreground
+service keeps the process alive; sessions live in static maps, not the Activity;
+recent output is replayed on reattach and the terminals auto-repaint.
+
+## ADR-006 — WebView + xterm.js, JNI `forkpty`
+Avoids a huge native terminal emulator; gives ANSI/256-colour/Unicode and touch
+UI quickly. Real PTY semantics come from `forkpty`, not a pipe.
+
+## ADR-007 — Dynamic tabs instead of fixed Shell/Code
+Each Code tab is a PTY with its own directory and optional opencode session;
+tabs are persisted in `localStorage` and can be renamed/closed.
+
+## ADR-008 — opencode provisioning
+Ship no 266 MB binary in the APK. Prefer a local aarch64 binary; otherwise
+download the npm `@opencode/cli-linux-arm64` tarball and install
+`package/bin/opencode`.
+
+## ADR-009 — Build the app from Kali, not inside ReichArch
+The Android SDK/JDK/Gradle and the source currently live in Kali. Self-hosting
+the build inside Arch needs ~2–3 GB and would be circular. Revisit later as an
+explicit milestone.
+
+## ADR-010 — Memory system
+`AGENTS.md` (contract, auto-loaded) + `STATE.md` (current truth) + append-only
+`LEDGER.md` + ADRs + git history. Any change must append a ledger entry and
+update state when behaviour changes.

@@ -1,0 +1,677 @@
+package com.reicharch.app;
+
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Base64;
+import android.util.Log;
+import android.view.WindowManager;
+import android.webkit.ConsoleMessage;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+public final class MainActivity extends Activity {
+
+    private static final String TAG = "ReichArch";
+    private static final String ID_SHELL = "shell";
+
+    /** Sessions outlive the Activity so a foreground service can keep them. */
+    private static final Map<String, TerminalSession> SESSIONS = new ConcurrentHashMap<>();
+    private static final Map<String, Long> STARTS = new ConcurrentHashMap<>();
+    private static final Map<String, int[]> SIZES = new ConcurrentHashMap<>();
+    private static final Map<String, ByteArrayOutputStream> BACKLOG = new ConcurrentHashMap<>();
+
+    private static final int BACKLOG_MAX = 512 * 1024;
+    private static final int REPLAY_MAX = 128 * 1024;
+
+    private static volatile MainActivity current;
+    private static volatile boolean loggedFirstData;
+
+    private WebView web;
+    private SharedPreferences prefs;
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final Map<String, ByteArrayOutputStream> pending = new ConcurrentHashMap<>();
+    private final Map<String, Boolean> flushScheduled = new ConcurrentHashMap<>();
+
+    private volatile boolean installing;
+    private volatile boolean verifying;
+    private volatile boolean verified;
+    private volatile boolean rootOk;
+    private volatile boolean installed;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        current = this;
+
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().setStatusBarColor(0xff0b0f14);
+        getWindow().setNavigationBarColor(0xff0b0f14);
+
+        if (SIZES.isEmpty()) {
+            SIZES.put(ID_SHELL, new int[]{80, 24});
+        }
+
+        prefs = getSharedPreferences("reicharch", MODE_PRIVATE);
+        installed = prefs.getBoolean("installed", false);
+        Log.i(TAG, "onCreate installed=" + installed);
+
+        if (Build.VERSION.SDK_INT >= 19) {
+            WebView.setWebContentsDebuggingEnabled(true);
+        }
+
+        try {
+            ReichService.start(this);
+        } catch (Throwable t) {
+            Log.w(TAG, "could not start foreground service", t);
+        }
+
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                if (checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                        != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+
+        web = new WebView(this);
+        web.setBackgroundColor(0xff0b0f14);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setAllowContentAccess(false);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setTextZoom(100);
+        s.setMediaPlaybackRequiresUserGesture(true);
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                Log.i(TAG, "onPageFinished " + url);
+                pushState();
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage m) {
+                Log.i(TAG, "console: " + m.message() + " @" + m.lineNumber());
+                return true;
+            }
+        });
+        web.addJavascriptInterface(new Bridge(), "Reich");
+
+        setContentView(web);
+
+        String url = "file:///android_asset/terminal/index.html";
+        try {
+            File dev = new File(getFilesDir(), "dev/terminal/index.html");
+            if (!dev.isFile()) {
+                File ext = getExternalFilesDir(null);
+                if (ext != null) {
+                    dev = new File(ext, "dev/terminal/index.html");
+                }
+            }
+            if (dev.isFile()) {
+                url = android.net.Uri.fromFile(dev).toString();
+                Log.i(TAG, "using dev UI at " + url);
+            }
+        } catch (Throwable ignored) {
+        }
+        web.loadUrl(url);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* JS bridge                                                          */
+    /* ------------------------------------------------------------------ */
+
+    public final class Bridge {
+
+        @JavascriptInterface
+        public void ready() {
+            Log.i(TAG, "bridge ready");
+            replayBacklog();
+            pushState();
+            verifyInstall();
+        }
+
+        @JavascriptInterface
+        public String state() {
+            return stateJson();
+        }
+
+        @JavascriptInterface
+        public void start(String id, String cwd, String session) {
+            ui.post(() -> startSession(id, cwd, session));
+        }
+
+        @JavascriptInterface
+        public void restart(String id, String cwd, String session) {
+            Log.i(TAG, "restart requested: " + id);
+            ui.post(() -> {
+                TerminalSession s = SESSIONS.remove(id);
+                if (s != null) {
+                    s.close();
+                }
+                BACKLOG.remove(id);
+                ui.postDelayed(() -> startSession(id, cwd, session), 500);
+            });
+        }
+
+        @JavascriptInterface
+        public void close(String id) {
+            ui.post(() -> {
+                TerminalSession s = SESSIONS.remove(id);
+                if (s != null) {
+                    s.close();
+                }
+                BACKLOG.remove(id);
+                SIZES.remove(id);
+                pending.remove(id);
+                uiState();
+            });
+        }
+
+        @JavascriptInterface
+        public void opencodeSessions(String dir) {
+            final String workdir = Chroot.safeDir(dir);
+            Thread t = new Thread(() -> {
+                String inner = "cd " + Chroot.shq(workdir) + " 2>/dev/null || cd /home/reich; "
+                        + "exec /usr/bin/runuser -u reich -- /usr/bin/env -i HOME=/home/reich "
+                        + "PATH=/usr/local/bin:/usr/bin:/bin TERM=xterm-256color "
+                        + "/usr/local/bin/opencode session list --format json --max-count 20";
+                String cmd = "[ -f " + Chroot.shq(Paths.SESSION_SCRIPT) + " ] && "
+                        + "/system/bin/sh " + Chroot.shq(Paths.SESSION_SCRIPT)
+                        + " mounts >/dev/null 2>&1; "
+                        + "/system/bin/chroot \"" + Paths.ROOTFS + "\" /bin/sh -c " + Chroot.shq(inner);
+                // Bun aborts without a TTY, so run the listing on a real PTY.
+                String output = capturePty(cmd, 25_000);
+                Log.i(TAG, "sessions(" + workdir + ") -> " + output.replace('\n', ' '));
+                js("window.reichUI&&reichUI.sessions(" + json(output) + ")");
+            }, "reich-sessions");
+            t.setDaemon(true);
+            t.start();
+        }
+
+        @JavascriptInterface
+        public void install() {
+            ui.post(MainActivity.this::install);
+        }
+
+        @JavascriptInterface
+        public void input(String id, String b64) {
+            TerminalSession s = SESSIONS.get(id);
+            if (s == null) {
+                Log.w(TAG, "input dropped: no session " + id);
+                return;
+            }
+            try {
+                s.write(Base64.decode(b64, Base64.NO_WRAP));
+            } catch (Throwable t) {
+                Log.w(TAG, "input failed", t);
+            }
+        }
+
+        @JavascriptInterface
+        public void resize(String id, int c, int r) {
+            int cols = Math.max(20, c);
+            int rows = Math.max(5, r);
+            SIZES.put(id, new int[]{cols, rows});
+            TerminalSession s = SESSIONS.get(id);
+            if (s != null) {
+                s.resize(cols, rows);
+            }
+        }
+
+        @JavascriptInterface
+        public void toast(String msg) {
+            ui.post(() -> Toast.makeText(MainActivity.this, msg, Toast.LENGTH_SHORT).show());
+        }
+
+        @JavascriptInterface
+        public void openUrl(String url) {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Throwable t) {
+                Log.w(TAG, "openUrl failed", t);
+                ui.post(() -> Toast.makeText(MainActivity.this,
+                        "No app can open that link", Toast.LENGTH_SHORT).show());
+            }
+        }
+
+        @JavascriptInterface
+        public void copy(String text) {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(ClipData.newPlainText("ReichArch", text));
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "copy failed", t);
+            }
+        }
+
+        @JavascriptInterface
+        public String clipboard() {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null && cm.hasPrimaryClip()) {
+                    ClipData clip = cm.getPrimaryClip();
+                    if (clip != null && clip.getItemCount() > 0) {
+                        CharSequence text = clip.getItemAt(0).coerceToText(MainActivity.this);
+                        return text == null ? "" : text.toString();
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "clipboard read failed", t);
+            }
+            return "";
+        }
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Sessions                                                           */
+    /* ------------------------------------------------------------------ */
+
+    /** Runs a command under a PTY via su and returns its combined output. */
+    private static String capturePty(String command, long timeoutMs) {
+        String[] envp = {
+                "PATH=/system/bin:/system/xbin:/sbin",
+                "HOME=" + Paths.ROOT,
+                "TERM=xterm-256color",
+                "LANG=C.UTF-8"
+        };
+        int[] r;
+        try {
+            r = Pty.fork(new String[]{"su", "-c", command}, envp, "/", 160, 48);
+        } catch (Throwable t) {
+            return "";
+        }
+        if (r == null || r.length < 2 || r[1] <= 0) {
+            return "";
+        }
+        int fd = r[0];
+        int pid = r[1];
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        try {
+            while (System.currentTimeMillis() < deadline) {
+                int n = Pty.read(fd, buf, 0, buf.length, 400);
+                if (n == -2) {
+                    continue;
+                }
+                if (n <= 0) {
+                    break;
+                }
+                out.write(buf, 0, n);
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            Pty.kill(pid);
+            Pty.waitFor(pid, 3000);
+            Pty.close(fd);
+        }
+        try {
+            return out.toString("UTF-8");
+        } catch (Exception e) {
+            return out.toString();
+        }
+    }
+
+    private static final class SessionCallback implements TerminalSession.Callback {
+        private final String id;
+        private volatile TerminalSession session;
+
+        SessionCallback(String id) {
+            this.id = id;
+        }
+
+        @Override
+        public void onData(byte[] data) {
+            if (!loggedFirstData) {
+                loggedFirstData = true;
+                Log.i(TAG, "first pty data: " + data.length + " bytes (" + id + ")");
+            }
+            appendBacklog(id, data);
+            MainActivity a = current;
+            if (a != null) {
+                a.queueOutput(id, data);
+            }
+        }
+
+        @Override
+        public void onExit(int code) {
+            TerminalSession s = session;
+            if (s != null) {
+                SESSIONS.remove(id, s);
+            }
+            long start = STARTS.getOrDefault(id, 0L);
+            boolean quick = System.currentTimeMillis() - start < 2000;
+            Log.i(TAG, "session " + id + " exited with " + code);
+            MainActivity a = current;
+            if (a != null) {
+                a.ui.post(() -> {
+                    a.flushOutput(id);
+                    a.js("window.reichUI&&reichUI.exit(" + json(id) + "," + code + "," + quick + ")");
+                    a.uiState();
+                });
+            }
+        }
+    }
+
+    private void startSession(String id, String cwd, String session) {
+        if (isFinishing() || isDestroyed() || installing) {
+            return;
+        }
+        if (!ID_SHELL.equals(id) && !Chroot.isCode(id)) {
+            return;
+        }
+        if (!installed) {
+            fail(id, "Arch Linux ARM is not installed yet.");
+            return;
+        }
+        TerminalSession existing = SESSIONS.get(id);
+        if (existing != null && existing.isAlive()) {
+            return;
+        }
+
+        int[] size = SIZES.get(id);
+        if (size == null) {
+            size = new int[]{80, 24};
+        }
+
+        SessionCallback cb = new SessionCallback(id);
+        TerminalSession s = new TerminalSession(cb);
+        cb.session = s;
+        SESSIONS.put(id, s);
+        STARTS.put(id, System.currentTimeMillis());
+        try {
+            Log.i(TAG, "starting " + id + " session " + size[0] + "x" + size[1]
+                    + " cwd=" + cwd + " session=" + session);
+            s.start(Chroot.sessionCommand(id, cwd, session), size[0], size[1]);
+            uiState();
+        } catch (Throwable t) {
+            SESSIONS.remove(id, s);
+            Log.e(TAG, "session start failed: " + id, t);
+            fail(id, "Unable to start " + id + " session: " + t);
+        }
+    }
+
+    static void closeAllSessions() {
+        for (TerminalSession s : SESSIONS.values()) {
+            s.close();
+        }
+        SESSIONS.clear();
+        STARTS.clear();
+        Thread t = new Thread(() -> RootShell.exec(Chroot.unmountScript(), 20_000), "reich-unmount");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static void appendBacklog(String id, byte[] data) {
+        ByteArrayOutputStream b = BACKLOG.computeIfAbsent(id, k -> new ByteArrayOutputStream());
+        synchronized (b) {
+            b.write(data, 0, data.length);
+            if (b.size() > BACKLOG_MAX) {
+                byte[] all = b.toByteArray();
+                int keep = BACKLOG_MAX / 2;
+                b.reset();
+                b.write(all, all.length - keep, keep);
+            }
+        }
+    }
+
+    private static byte[] tail(ByteArrayOutputStream b, int max) {
+        if (b == null) {
+            return null;
+        }
+        synchronized (b) {
+            byte[] all = b.toByteArray();
+            if (all.length == 0) {
+                return null;
+            }
+            if (all.length <= max) {
+                return all;
+            }
+            byte[] out = new byte[max];
+            System.arraycopy(all, all.length - max, out, 0, max);
+            return out;
+        }
+    }
+
+    private void replayBacklog() {
+        for (Map.Entry<String, ByteArrayOutputStream> entry : BACKLOG.entrySet()) {
+            String id = entry.getKey();
+            byte[] data = tail(entry.getValue(), REPLAY_MAX);
+            if (data != null && data.length > 0) {
+                Log.i(TAG, "replaying " + data.length + " bytes to " + id);
+                js("window.reichUI&&reichUI.write(" + json(id) + ",'"
+                        + Base64.encodeToString(data, Base64.NO_WRAP) + "')");
+                js("setTimeout(function(){window.reichUI&&reichUI.repaint(" + json(id) + ")},350)");
+            }
+        }
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Install / verify                                                   */
+    /* ------------------------------------------------------------------ */
+
+    private void verifyInstall() {
+        if (verifying) {
+            return;
+        }
+        verifying = true;
+        new Thread(() -> {
+            RootShell.Result r = RootShell.exec(
+                    "id; test -x " + Paths.ROOTFS + "/bin/bash && echo RA_INSTALLED", 180_000);
+            boolean root = r.output.contains("uid=0");
+            boolean inst = r.output.contains("RA_INSTALLED");
+            Log.i(TAG, "verify root=" + root + " installed=" + inst + " out=" + r.output);
+            prefs.edit().putBoolean("installed", inst).apply();
+            ui.post(() -> {
+                verified = true;
+                verifying = false;
+                rootOk = root;
+                installed = inst;
+                pushState();
+            });
+        }, "reich-verify").start();
+    }
+
+    private void install() {
+        if (installing) {
+            return;
+        }
+        installing = true;
+        uiState();
+
+        new Bootstrap(this, new Bootstrap.Listener() {
+            @Override
+            public void progress(int percent, String message) {
+                js("window.reichUI&&reichUI.progress(" + percent + "," + json(message) + ")");
+            }
+
+            @Override
+            public void error(String message) {
+                ui.post(() -> {
+                    installing = false;
+                    uiState();
+                    js("window.reichUI&&reichUI.fail(null," + json(message) + ")");
+                });
+            }
+
+            @Override
+            public void done() {
+                ui.post(() -> {
+                    installing = false;
+                    installed = true;
+                    verified = true;
+                    rootOk = true;
+                    prefs.edit().putBoolean("installed", true).apply();
+                    js("window.reichUI&&reichUI.progress(100," + json("Ready.") + ")");
+                    uiState();
+                    startSession(ID_SHELL, "/home/reich", "");
+                });
+            }
+        }).start();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* WebView plumbing                                                   */
+    /* ------------------------------------------------------------------ */
+
+    private boolean running(String id) {
+        TerminalSession s = SESSIONS.get(id);
+        return s != null && s.isAlive();
+    }
+
+    private String stateJson() {
+        StringBuilder sessions = new StringBuilder();
+        for (Map.Entry<String, TerminalSession> e : SESSIONS.entrySet()) {
+            if (sessions.length() > 0) {
+                sessions.append(',');
+            }
+            sessions.append(json(e.getKey()))
+                    .append(":{\"running\":")
+                    .append(e.getValue().isAlive())
+                    .append('}');
+        }
+        return "{\"installed\":" + installed
+                + ",\"verified\":" + verified
+                + ",\"root\":" + rootOk
+                + ",\"installing\":" + installing
+                + ",\"version\":\"" + Paths.VERSION + "\""
+                + ",\"sessions\":{" + sessions + "}}";
+    }
+
+    private void uiState() {
+        pushState();
+    }
+
+    /**
+     * PTY output is coalesced into ~30 ms batches. A TUI like opencode can
+     * emit thousands of small chunks per second, and one evaluateJavascript
+     * call per chunk saturates the WebView main thread.
+     */
+    private void queueOutput(String id, byte[] data) {
+        ByteArrayOutputStream buf = pending.computeIfAbsent(id, k -> new ByteArrayOutputStream());
+        synchronized (buf) {
+            buf.write(data, 0, data.length);
+        }
+        boolean immediate = buf.size() > 96 * 1024;
+        if (immediate || flushScheduled.putIfAbsent(id, Boolean.TRUE) == null) {
+            ui.postDelayed(() -> flushOutput(id), immediate ? 0 : 30);
+        }
+    }
+
+    private void flushOutput(String id) {
+        flushScheduled.remove(id);
+        ByteArrayOutputStream buf = pending.get(id);
+        if (buf == null) {
+            return;
+        }
+        byte[] data;
+        synchronized (buf) {
+            if (buf.size() == 0) {
+                return;
+            }
+            data = buf.toByteArray();
+            buf.reset();
+        }
+        js("window.reichUI&&reichUI.write(" + json(id) + ",'"
+                + Base64.encodeToString(data, Base64.NO_WRAP) + "')");
+    }
+
+    private void pushState() {
+        js("window.reichUI&&reichUI.state(" + stateJson() + ")");
+    }
+
+    private void fail(String id, String message) {
+        js("window.reichUI&&reichUI.fail(" + (id == null ? "null" : json(id)) + ","
+                + json(message) + ")");
+    }
+
+    private void js(String code) {
+        ui.post(() -> {
+            WebView w = web;
+            if (w != null) {
+                w.evaluateJavascript(code, null);
+            }
+        });
+    }
+
+    private static String json(String s) {
+        if (s == null) {
+            s = "";
+        }
+        StringBuilder b = new StringBuilder("\"");
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case '"':
+                    b.append("\\\"");
+                    break;
+                case '\\':
+                    b.append("\\\\");
+                    break;
+                case '\n':
+                    b.append("\\n");
+                    break;
+                case '\r':
+                    b.append("\\r");
+                    break;
+                case '\t':
+                    b.append("\\t");
+                    break;
+                default:
+                    if (c < 0x20) {
+                        b.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        b.append(c);
+                    }
+            }
+        }
+        return b.append('"').toString();
+    }
+
+    @Override
+    protected void onDestroy() {
+        // Sessions are owned by the process (kept alive by ReichService), not
+        // the Activity. Leaving and returning must not kill a running login.
+        if (current == this) {
+            current = null;
+        }
+        final WebView w = web;
+        web = null;
+        if (w != null) {
+            w.destroy();
+        }
+        super.onDestroy();
+    }
+}

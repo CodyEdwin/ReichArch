@@ -1,0 +1,11 @@
+# Gradle / Android
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+
+# Build outputs
+app/src/main/jniLibs/arm64-v8a/*.so
+app/reicharch-release.keystore

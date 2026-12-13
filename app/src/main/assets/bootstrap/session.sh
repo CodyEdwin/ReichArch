@@ -1,0 +1,73 @@
+#!/system/bin/sh
+# ReichArch session bootstrap.
+#   session.sh <shell|code|mounts> [directory] [opencode-session-id]
+R=/data/local/reicharch/rootfs
+if [ -z "$R" ] || [ ! -d "$R" ]; then
+    echo "session.sh: rootfs not found (R='$R')" >&2
+    exit 1
+fi
+MODE=${1:-shell}
+DIR=${2:-/home/reich}
+SESSION=${3:-}
+
+mkdir -p "$R/proc" "$R/sys" "$R/dev" "$R/dev/pts" "$R/dev/shm" "$R/mnt/sdcard" 2>/dev/null
+mount -t proc proc "$R/proc" 2>/dev/null
+mount -t sysfs sysfs "$R/sys" 2>/dev/null
+mount -o bind /dev "$R/dev" 2>/dev/null
+mount -o bind /dev/pts "$R/dev/pts" 2>/dev/null
+mount -t tmpfs tmpfs "$R/dev/shm" 2>/dev/null
+chmod 1777 "$R/dev/shm" 2>/dev/null
+mount -o bind /sdcard "$R/mnt/sdcard" 2>/dev/null
+
+# Host projects (Kali/NetHunter tree) for reference; writable workspace.
+HOST_PROJECTS=/data/local/nhsystem/kali-arm64/root/Projects
+mkdir -p "$R/home/reich/projects" "$R/home/reich/host-projects" 2>/dev/null
+if [ -d "$HOST_PROJECTS" ]; then
+    mount -o bind "$HOST_PROJECTS" "$R/home/reich/host-projects" 2>/dev/null
+fi
+
+rm -f "$R/etc/resolv.conf" 2>/dev/null
+printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' > "$R/etc/resolv.conf" 2>/dev/null
+
+if [ "$MODE" = "mounts" ]; then
+    exit 0
+fi
+
+# user + packages + prompt (idempotent)
+chroot "$R" /usr/local/bin/reich-init >/dev/null 2>&1 || true
+chroot "$R" /usr/bin/chown reich:reich /home/reich/projects 2>/dev/null || true
+
+# /data is nosuid: put a suid doas on a tmpfs.
+mkdir -p "$R/run/reich" 2>/dev/null
+mount -t tmpfs -o mode=755,suid tmpfs "$R/run/reich" 2>/dev/null \
+    || mount -t tmpfs -o suid tmpfs "$R/run/reich" 2>/dev/null
+if [ -x "$R/usr/bin/doas" ]; then
+    cp -f "$R/usr/bin/doas" "$R/run/reich/doas" 2>/dev/null
+    chmod 4755 "$R/run/reich/doas" 2>/dev/null
+fi
+
+U=$(grep '^reich:' "$R/etc/passwd" | cut -d: -f3)
+G=$(grep '^reich:' "$R/etc/passwd" | cut -d: -f4)
+
+if [ "$MODE" = "code" ]; then
+    if [ -n "$SESSION" ]; then
+        CMD="exec /usr/local/bin/opencode --session $SESSION"
+    else
+        CMD="exec /usr/local/bin/opencode"
+    fi
+else
+    CMD="exec /bin/bash -l"
+fi
+
+if [ -n "$U" ] && [ -x "$R/usr/bin/setpriv" ]; then
+    exec /system/bin/chroot "$R" /usr/bin/setpriv --reuid="$U" --regid="$G" --init-groups \
+        /usr/bin/env -i HOME=/home/reich USER=reich LOGNAME=reich SHELL=/bin/bash \
+        TERM=xterm-256color LANG=C.UTF-8 COLORTERM=truecolor \
+        PATH=/run/reich:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+        /bin/sh -c "cd '$DIR' 2>/dev/null || cd /home/reich; /usr/bin/script -qec '$CMD' /dev/null"
+fi
+
+exec /system/bin/chroot "$R" /usr/bin/env -i \
+    HOME=/root USER=root SHELL=/bin/bash TERM=xterm-256color LANG=C.UTF-8 COLORTERM=truecolor \
+    PATH=/run/reich:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    /bin/sh -c "cd '$DIR' 2>/dev/null || cd /root; /usr/bin/script -qec '$CMD' /dev/null"
