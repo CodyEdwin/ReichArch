@@ -9,7 +9,7 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
   UI and ANSI colour, custom theme save/delete, JSON import/export, cursor
   style/blink, persisted across restarts.
 - Shell prompt uses ANSI palette indexes, so it follows the selected theme.
-- rsh rc system: `/etc/rsh/rshrc`, `~/.rshrc`, `~/.rshrc`,
+- rsh rc system: `/etc/rsh/rshrc`, `~/.rshrc`,
   `rc.d/*.rsh`; `alias`/`unalias`, `export`/`unset`, `source`, and live
   `prompt` settings. Firstboot installs system aliases and a user rc template.
 - `scripts/gen-base16.py` regenerates the theme collection.

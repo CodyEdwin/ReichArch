@@ -183,7 +183,7 @@ recolours the shell prompt too.
 
 ## ADR-025 — rsh rc files, not bashrc
 rsh cannot execute bashrc (different language), so it has its own bash-like
-startup chain: `/etc/rsh/rshrc`, `~/.rshrc`, `~/.rshrc`, then
+startup chain: `/etc/rsh/rshrc`, `~/.rshrc`, then
 `~/.config/rsh/rc.d/*.rsh`, loaded only for interactive shells. rc files are
 rsh scripts. `alias`/`unalias`, `export`/`unset`, `source` and `prompt` are
 builtins; aliases expand before command dispatch. `prompt` updates a runtime

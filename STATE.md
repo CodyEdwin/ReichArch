@@ -70,7 +70,7 @@ clean rootfs was verified.
   clock and battery on the right, syntax highlighting, history suggestions,
   completion menu and a status toolbar. v0 uses bash as the execution backend;
   an own parser/job control is the next stage.
-- **Shell config (rc)**: `/etc/rsh/rshrc`, `~/.rshrc`, `~/.rshrc`
+- **Shell config (rc)**: `/etc/rsh/rshrc`, `~/.rshrc`
   and `~/.config/rsh/rc.d/*.rsh`; builtins `alias`/`unalias`, `export`/`unset`,
   `source`, and live `prompt` settings (segments, time/battery/duration,
   symbol). Firstboot installs system aliases (`ll`, `la`, `lt`).
