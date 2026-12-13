@@ -43,6 +43,10 @@ tab for coding inside the OS.
 - `sudo` compatibility shim → `doas`; `reich` helper (`info/update/install/
   search/clean/projects/code/login/root`).
 
+## Repository
+
+- Public: https://github.com/CodyEdwin/ReichArch (branch `main`).
+
 ## Version / artifacts
 
 - versionCode 201, versionName 0.0.1.

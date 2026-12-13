@@ -64,3 +64,4 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **02:30** — Added project memory: `AGENTS.md`, `STATE.md`, `LEDGER.md`,
   `docs/DECISIONS.md`, `scripts/note.sh`; seeded git history.
 - **2026-12-13 04:49** — Added project memory system (AGENTS/STATE/LEDGER/DECISIONS), README rewrite, MIT license, CHANGELOG, patch-only version policy (0.0.1), dynamic APK names + build ledger entries.
+- **2026-12-13 04:55** — Published the repository publicly at https://github.com/CodyEdwin/ReichArch (source, memory docs, scripts).
