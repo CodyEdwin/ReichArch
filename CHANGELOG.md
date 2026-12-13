@@ -2,6 +2,12 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.37
+
+- Synced reichdesk 0.16.1: layer-shell session menu and parentless-popup crash
+  guard; desktop context-menu popover removed.
+- Debug-only build.
+
 ## 0.0.36
 
 - Synced reichdesk 0.16.0: transparent desktop icon layer (`reich-desktop`)

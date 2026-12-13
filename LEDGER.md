@@ -181,3 +181,5 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 15:55** — reichdesk 0.15.0: compositor-rendered Alt+Tab switcher (switcher.c, cairo card, MRU list, target highlight, hide on Alt release/click). Verified with two windows over RFB; live session restarted on the new compositor. No app asset change (0.0.35 installed).
 - **2026-12-13 15:58** — Build: debug 0.0.36 195da37b1bd9
 - **2026-12-13 16:00** — reichdesk 0.16.0: transparent desktop icon layer (reich-desktop, BOTTOM layer, ~/Desktop icons, double-click launch, directory watch, config reload). Verified over RFB: icon over gradient, double-click opened pcmanfm below normal windows. App 0.0.36 debug 195da37b1bd9 built and installed.
+- **2026-12-13 16:10** — Build: debug 0.0.37 f6c1eb2637b4
+- **2026-12-13 16:12** — reichdesk 0.16.1: session menu converted to a layer-shell card (GTK popovers on layer surfaces create parentless xdg popups), NULL-parent popup crash guard, desktop right-click popover removed. App 0.0.37 debug f6c1eb2637b4 built and installed; live session restarted on the latest compositor/panel/desktop layer.
