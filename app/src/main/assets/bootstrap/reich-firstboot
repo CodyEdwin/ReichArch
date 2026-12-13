@@ -47,6 +47,13 @@ if [ -f /etc/pacman.conf ]; then
     sed -i -e 's/^DownloadUser/#DownloadUser/' -e 's/^CheckSpace/#CheckSpace/' /etc/pacman.conf
 fi
 
+# Called by `reich upgrade` after pacman -Syu rewrites packaged files.
+if [ "${1:-}" = "--branding" ] || [ "${1:-}" = "--identity" ]; then
+    echo "branding refreshed"
+    echo "=== done (branding only) ==="
+    exit 0
+fi
+
 # ---- packages ----------------------------------------------------------
 if [ ! -f /var/lib/reicharch-packages.done ]; then
     avail=$(df -Pk / 2>/dev/null | awk 'NR==2{print $4}')

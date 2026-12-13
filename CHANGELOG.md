@@ -2,6 +2,22 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.5
+
+- `reich doctor`: health checks for branding, user, `/dev` and `/dev/pts`, DNS,
+  pacman database/keyring/lock, disk space, opencode, and sshd.
+- `reich upgrade` (and alias `update`): snapshot `/etc` + package lists, run
+  `pacman -Syu`, re-apply ReichArch branding, restart services.
+- `reich snapshot|snapshots|restore`: `/etc` rollback points under
+  `/var/backups/reich` (5 kept), typed confirmation before restore.
+- `reich-services`: log rotation, `logs` command, uptime in status; status
+  works without root.
+- `reich info` shows pending update count; `reich doctor` and `reich upgrade`
+  report `.pacnew` files.
+- Deleted the old ALARM rootfs (`rootfs-old`) after the clean rootfs was
+  verified.
+- Fixed `reich projects` indentation and made root escalation consistent.
+
 ## 0.0.4
 
 - Service supervisor without systemd: `reich-services` + sshd on

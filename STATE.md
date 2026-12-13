@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-13 (after the 0.2.0 feature work).
+Last updated: 2026-12-13 (0.0.5 — services, doctor, upgrade/snapshot layer).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -16,15 +16,18 @@ tab for coding inside the OS.
 
 | Path | Meaning |
 | --- | --- |
-| `/data/local/reicharch/rootfs` | clean ReichArch rootfs (built from packages) |
-| `/data/local/reicharch/rootfs-old` | previous ALARM rootfs (rollback copy) |
+| `/data/local/reicharch/rootfs` | clean ReichArch rootfs (built from packages, ~1.4 GB) |
 | `/data/local/reicharch/session.sh` | hot-editable session bootstrap |
 | `/data/local/reicharch/cache` | downloads/scratch |
 | `/home/reich` (inside) | user home; `~/projects` writable; `~/host-projects` = Kali Projects bind |
 | `/usr/local/bin/opencode` | opencode binary (266 MB, provisioned) |
 | `/run/reich/doas` | suid `doas` on tmpfs (workaround for `/data` nosuid) |
+| `/var/backups/reich` (inside) | config snapshots (`etc.tar.gz` + package lists) |
 
-## App (com.reicharch, 0.2.0 debug installed)
+The previous ALARM rootfs (`rootfs-old`) was deleted on 2026-12-13 after the
+clean rootfs was verified.
+
+## App (com.reicharch, 0.0.5 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -40,9 +43,34 @@ tab for coding inside the OS.
 - Foreground service (`specialUse`) keeps sessions alive in background;
   scrollback replay on return; notification has Stop.
 - opencode provisioning at first install: local binary, else npm tarball
-  (`@opencode/cli-linux-arm64`) — implemented, **not yet tested end-to-end**.
-- `sudo` compatibility shim → `doas`; `reich` helper (`info/update/install/
-  search/clean/projects/code/login/root`).
+  (`@opencode/cli-linux-arm64`) — implemented, not yet tested on a fresh device.
+- `sudo` compatibility shim → `doas`; `reich` helper (see below).
+
+## OS layer
+
+- **Branding**: `/etc/os-release` = ReichArch (Arch Linux ARM), motd, issue,
+  `/etc/reicharch-version`, hostname `reicharch`. Re-applied by
+  `reich-firstboot --branding` after upgrades.
+- **User**: `reich` (uid 1000), `doas` + `sudo` shim.
+- **Packages**: base + git, vim, htop, tmux, python, openssh, rsync, unzip/zip,
+  man-db, ca-certificates (from `reich-firstboot`).
+- **Services** (`reich-services`, no systemd): sshd on `127.0.0.1:2222`,
+  started at each session; pidfile `/run/sshd.pid`, log
+  `/var/log/reich-services.log` with size-based rotation; `status` works
+  unprivileged (checks `/proc/<pid>`).
+- **Health**: `reich doctor` checks branding, user, `/dev`, `/dev/pts`, DNS,
+  pacman database/keyring/lock, disk, opencode, sshd.
+- **Updates**: `reich upgrade` = snapshot → `pacman -Syu` → re-apply branding →
+  restart services.
+- **Snapshots**: `reich snapshot [label]` saves `/etc` + explicit/all package
+  lists to `/var/backups/reich/<timestamp>-<label>` (keeps 5);
+  `reich snapshots`, `reich restore NAME` (typed confirmation).
+
+## `reich` commands
+
+`info`, `doctor`, `upgrade`/`update`, `install`, `search`, `clean`,
+`snapshot`/`snapshots`/`restore`, `setup`, `services`, `logs`, `ssh`,
+`ssh-passwd`, `projects`, `code`, `login`, `root`, `help`.
 
 ## Repository
 
@@ -50,18 +78,20 @@ tab for coding inside the OS.
 
 ## Version / artifacts
 
-- versionCode 201, versionName 0.0.1.
-- Debug APK: `/sdcard/Download/ReichArch-0.2.0-debug.apk` (when `/sdcard` is
-  healthy) and `app/build/outputs/apk/debug/app-debug.apk`.
-- Release APK built and verified: `app/build/outputs/apk/release/app-release.apk`
-  (sha256 1af613ca87b0…, signed CN=ReichArch). Debug: `app-debug.apk`
-  (sha256 34f69d64aa7b…). `/sdcard` copy fails while its FUSE mount is unhealthy.
+- versionCode 205, versionName 0.0.5.
+- Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
+  (sha256 `baaba8989e4e…`).
+- Release APK: `app/build/outputs/apk/release/app-release.apk`
+  (sha256 `cdd6d527f3ad…`, signed CN=ReichArch, verify=0).
+- Copying to `/sdcard/Download` fails while the Android FUSE mount is
+  unhealthy ("Transport endpoint is not connected"); APKs live in the build
+  tree and are installed via `pm install`.
 
 ## Verification status
 
 | Area | Status |
 | --- | --- |
-| Real chroot, pacman, user reich, doas | verified |
+| Real chroot, pacman, user reich, doas/sudo | verified |
 | tty via nested `script` | verified on a clean boot (`/dev/pts/N`) |
 | FGS background persistence | verified (same PID after Home/browser) |
 | Multi-tab create/rename/close/cwd | verified |
@@ -71,37 +101,45 @@ tab for coding inside the OS.
 | Resume list | verified — DB-backed via chroot `sqlite3` (`session_v2`), CLI fallback |
 | OS branding + base packages | verified — `/etc/os-release` = ReichArch, git/vim/htop/tmux/python/openssh installed |
 | Clean rootfs build | verified — built with `pacman -r` (base + packages), user `reich` (uid 1000), opencode port 49376 |
-| Service layer | verified — `reich-services` starts sshd on 127.0.0.1:2222; SSH key login tested |
+| Service layer | verified — sshd on 127.0.0.1:2222; SSH key login tested; `reich services status` unprivileged |
+| `reich doctor` | verified — all checks ok (incl. `.pacnew` scan) on device |
+| Snapshot / restore | verified — 3.2 MB `/etc` snapshot, restore kept sudo/branding functional |
+| `reich upgrade` | verified — snapshot → `pacman -Syu` → branding → service restart |
 | First-boot provisioning | implemented; run on this device; wired into Bootstrap for fresh installs |
-| Fresh-install opencode provisioning | not tested |
-| Release build | pending |
+| Fresh-install opencode provisioning | not tested on a blank device |
+| Release build | verified (apksigner verify=0) |
 
 ## Incidents
 
-- 2026-12-13: deleting `rootfs-old` traversed a bind of `/root/Projects` and
-  removed the local projects (mobilefps-*, copper-atlas, runelite-mobile).
-  ReichArch and runelite-mobile were restored from GitHub; the others were
-  local-only. See `AGENTS.md` for the rule.
+- 2026-12-13: deleting `rootfs-old` with `rm -rf` followed the
+  `home/reich/host-projects` bind mount and removed the Kali-side projects
+  (`mobilefps-*`, `copper-atlas`, `runelite-mobile`). ReichArch and
+  runelite-mobile were restored from GitHub; the others had no remote. Rule
+  added to `AGENTS.md` (never `rm -rf` across mounts; unmount children or use
+  `--one-file-system`). See `LEDGER.md`.
 
 ## Known issues / cautions
 
 - `opencode session list` can return `[]` while `session_v2` in
-  `~/.local/share/opencode/opencode.db` still holds sessions; the app now lists
-  the DB directly with the rootfs `sqlite3` and falls back to the CLI.
-- Do not touch global `/dev` mounts; see `AGENTS.md`. Binder loss requires a
-  reboot.
+  `~/.local/share/opencode/opencode.db` still holds sessions; the app lists the
+  DB directly with the rootfs `sqlite3` and falls back to the CLI.
+- Do not touch global `/dev`, `/dev/pts`, or `/dev/binderfs` mounts; see
+  `AGENTS.md`. Binder loss requires a reboot.
 - `/sdcard` can show "Transport endpoint is not connected" in the Kali view
   after mount churn; verify from the app/chroot.
-- Rootfs is a snapshot from the ALARM tarball; partial upgrades can conflict
-  (openssl/libcrypto). Prefer `pacman -Syu`.
+- The rootfs is rolling-release Arch; always use `reich upgrade`
+  (`pacman -Syu`), never partial installs of libc-linked packages.
+- `reich restore` overwrites `/etc`; it is a manual rollback tool, not a
+  full-system image restore.
 
 ## Next steps (planned)
 
-1. Finish resume: session picker backed by the DB (or a manual session-id field).
-2. Test fresh-install opencode + first-boot provisioning end-to-end.
-3. Userland/update strategy (services beyond sshd, cron, logging).
-4. Desktop (Xvfb/VNC) later.
-5. GUI (Xvfb/VNC) — explicitly deferred.
+1. Optional services: cron/at jobs, a small HTTP file-drop, log rotation beyond
+   size-based reich logs.
+2. Update strategy polish: surface pending update count in the app UI.
+3. Fresh-device end-to-end test of Bootstrap (tarball → firstboot → opencode).
+4. GUI (Xvfb/VNC/X11) — explicitly deferred until the CLI OS is stable.
+5. Package selection: decide the curated default set for releases.
 
 ## Build & dev commands
 

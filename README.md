@@ -19,13 +19,17 @@ small, self-contained "Termux for a full OS", with opencode built in.
 
 ## Status
 
-0.0.1 — working end-to-end on a rooted Android 16 device (KernelSU):
+0.0.5 — working end-to-end on a rooted Android 16 device (KernelSU):
 
-- Real PTY, chroot, pacman, user `reich`, working `sudo`/`doas`
+- Real PTY, chroot, pacman, unprivileged user `reich`, working `sudo`/`doas`
+- OS built from Arch packages (not the ALARM tarball), ReichArch-branded
 - Shell tab + any number of Code tabs (each its own PTY, directory, session)
 - opencode TUI, DeepSeek model, login persisted
 - Paste/Copy, clickable links, 🔗 sheet with full URL reconstruction
 - Foreground service keeps sessions alive when the app is backgrounded
+- Service layer without systemd: sshd on `127.0.0.1:2222`
+- `reich doctor` health checks, `reich upgrade` (snapshot → upgrade → rebrand),
+  `/etc` snapshots and restore
 - Workspace: `~/projects` (writable), `~/host-projects` (Kali bind)
 
 ## Project memory (read this first)
@@ -56,7 +60,8 @@ app/src/main/
                             Pty, Chroot, Bootstrap, RootShell
   jni/reichpty.c            forkpty/read/write/resize/wait
   assets/terminal/          xterm.js UI, fonts
-  assets/bootstrap/         reich-init, reich, session.sh, profile.sh
+  assets/bootstrap/         reich-init, reich, reich-services, reich-snapshot,
+                            reich-firstboot, session.sh, profile.sh
 scripts/
   build.sh                  native lib + debug APK
   release.sh                signed release APK
@@ -110,7 +115,8 @@ need `build.sh`.
   sessions still exist in `~/.local/share/opencode/opencode.db`.
 - Nested-PTY `tty` needs a clean mount namespace; polluted namespaces break it.
 - Fresh-install opencode provisioning is implemented but untested.
-- No systemd; partial upgrades of the ALARM snapshot can hit openssl conflicts.
+- No systemd; daemons are started per session by `reich-services`.
+- Always upgrade with `reich upgrade` (full `pacman -Syu`), never partial.
 - GUI/X11 is deferred.
 
 ## Safety

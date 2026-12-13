@@ -91,3 +91,9 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 06:03** — Build: debug 0.0.4 34f69d64aa7b
 - **2026-12-13 06:05** — Build: release 0.0.4 1af613ca87b0
 - **2026-12-13 06:05** — Service layer: reich-services supervisor + sshd on 127.0.0.1:2222, start-at-session, reich services/ssh/ssh-passwd; SSH key login verified. Release keystore regenerated after the incident. 0.0.4 built.
+- **2026-12-13 06:10** — Build: debug 0.0.5 739d10995c8e
+- **2026-12-13 06:11** — Build: release 0.0.5 dc0b5ad7edfd
+- **2026-12-13 06:12** — 0.0.5: reich doctor (health checks), reich upgrade (snapshot -> pacman -Syu -> rebrand -> restart services), reich snapshot/snapshots/restore (/etc rollback under /var/backups/reich), reich-services logs+rotation+unprivileged status. Deleted rootfs-old. Verified on device; debug 739d10995c8e, release dc0b5ad7edfd.
+- **2026-12-13 06:13** — Build: debug 0.0.5 baaba8989e4e
+- **2026-12-13 06:14** — Build: release 0.0.5 cdd6d527f3ad
+- **2026-12-13 06:14** — 0.0.5 addendum: pacnew detection in doctor/upgrade, pending update count in reich info; rebuilt debug baaba8989e4e, release cdd6d527f3ad.

@@ -1,0 +1,86 @@
+#!/bin/bash
+# ReichArch configuration snapshots — cheap rollback for upgrades.
+#   reich-snapshot create [label]   save /etc + package lists
+#   reich-snapshot list             show snapshots
+#   reich-snapshot restore NAME     restore /etc from a snapshot
+set -u
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+DEST=/var/backups/reich
+KEEP=5
+
+usage() {
+    cat <<'EOF'
+usage: reich-snapshot create [label]
+       reich-snapshot list
+       reich-snapshot restore <snapshot>
+EOF
+}
+
+create() {
+    label=${1:-manual}
+    ts=$(date +%Y%m%d-%H%M%S 2>/dev/null || echo "$(date +%s)")
+    dir="$DEST/$ts-$label"
+    mkdir -p "$dir" || { echo "cannot create $dir" >&2; exit 1; }
+    tar -czf "$dir/etc.tar.gz" -C / etc 2>/dev/null \
+        || { echo "snapshot failed" >&2; rmdir "$dir" 2>/dev/null; exit 1; }
+    pacman -Qqe > "$dir/packages-explicit.txt" 2>/dev/null || true
+    pacman -Q > "$dir/packages-all.txt" 2>/dev/null || true
+    cp /etc/os-release "$dir/os-release" 2>/dev/null || true
+    {
+        echo "created: $(date -Is 2>/dev/null || date)"
+        echo "label: $label"
+        echo "disk: $(df -h / | awk 'NR==2 {print $3" used, "$4" free"}')"
+    } > "$dir/META"
+    echo "snapshot: $dir"
+    # Prune old snapshots (plain directories, never mounts).
+    ls -1d "$DEST"/*/ 2>/dev/null | sort | head -n "-$KEEP" | while read -r old; do
+        case "$old" in "$DEST"/*) rm -rf "$old" ;; esac
+    done
+}
+
+list() {
+    [ -d "$DEST" ] || { echo "no snapshots"; return 0; }
+    for d in "$DEST"/*/; do
+        [ -d "$d" ] || continue
+        printf '%s  %s  %s\n' "$(basename "$d")" \
+            "$(du -sh "$d" 2>/dev/null | cut -f1)" \
+            "$(grep -m1 '^label:' "$d/META" 2>/dev/null | cut -d' ' -f2-)"
+    done
+}
+
+restore() {
+    name=${1:-}
+    [ -n "$name" ] || { usage; exit 1; }
+    dir="$DEST/$name"
+    [ -d "$dir" ] || dir=$(ls -1d "$DEST"/*"$name"*/ 2>/dev/null | tail -1)
+    [ -n "${dir:-}" ] && [ -f "$dir/etc.tar.gz" ] \
+        || { echo "snapshot not found: $name" >&2; exit 1; }
+    echo "This overwrites /etc from $dir."
+    printf 'Type yes to continue: '
+    read -r answer || answer=
+    [ "$answer" = "yes" ] || { echo "aborted"; exit 1; }
+    tar -xzf "$dir/etc.tar.gz" -C / || { echo "restore failed" >&2; exit 1; }
+    echo "restored /etc from $dir"
+}
+
+case "${1:-list}" in
+    create|snapshot)
+        shift
+        create "$@"
+        ;;
+    list|ls)
+        list
+        ;;
+    restore)
+        shift
+        restore "$@"
+        ;;
+    -h|--help|help)
+        usage
+        ;;
+    *)
+        usage
+        exit 1
+        ;;
+esac

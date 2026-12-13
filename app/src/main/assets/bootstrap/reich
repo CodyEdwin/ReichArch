@@ -15,25 +15,132 @@ run_pacman() {
     fi
 }
 
+as_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    elif command -v sudo >/dev/null 2>&1; then
+        sudo "$@"
+    elif command -v doas >/dev/null 2>&1; then
+        doas "$@"
+    else
+        echo "reich: need root, sudo or doas for this command" >&2
+        exit 1
+    fi
+}
+
 usage() {
     cat <<'EOF'
 ReichArch helper
 
-  reich info            show system information
-  reich update          full system upgrade (pacman -Syu)
-  reich install PKG...  install one or more packages
-  reich search TERM     search the repositories
-  reich clean           clean the package cache
-  reich setup           run first-boot branding + package provisioning
-  reich services [...]  start/stop/status services (sshd on 127.0.0.1:2222)
-  reich ssh             how to connect to the built-in sshd
-  reich ssh-passwd      set a password for user reich (for ssh)
-  reich projects        list the workspace and host projects
-  reich code [ARGS...]  launch opencode
-  reich login           log opencode in to a provider
-  reich root            open a root shell (doas)
-  reich help            this message
+  reich info              show system information
+  reich doctor            check system health (branding, /dev, DNS, pacman, services)
+  reich upgrade           snapshot, full upgrade, re-apply branding, restart services
+  reich update            alias for upgrade
+  reich install PKG...    install one or more packages
+  reich search TERM       search the repositories
+  reich clean             clean the package cache
+  reich snapshot [LABEL]  save /etc + package lists (rollback point)
+  reich snapshots         list saved snapshots
+  reich restore NAME      restore /etc from a snapshot
+  reich setup             run first-boot branding + package provisioning
+  reich services [...]    start/stop/status services (sshd on 127.0.0.1:2222)
+  reich logs [LINES]      show service logs
+  reich ssh               how to connect to the built-in sshd
+  reich ssh-passwd        set a password for user reich (for ssh)
+  reich projects          list the workspace and host projects
+  reich code [ARGS...]    launch opencode
+  reich login             log opencode in to a provider
+  reich root              open a root shell (doas)
+  reich help              this message
 EOF
+}
+
+doctor() {
+    fail=0
+    ok() { printf '  [ok]  %s\n' "$1"; }
+    warn() { printf '  [--]  %s\n' "$1"; }
+    bad() { printf '  [!!]  %s\n' "$1"; fail=$((fail + 1)); }
+
+    echo "ReichArch doctor"
+
+    if grep -q '^ID=reicharch' /etc/os-release 2>/dev/null; then
+        ok "branding: $(. /etc/os-release && echo "$PRETTY_NAME")"
+    else
+        bad "branding: /etc/os-release is not ReichArch"
+    fi
+
+    seat=reich
+    if id "$seat" >/dev/null 2>&1; then
+        ok "user: $seat (uid $(id -u "$seat"))"
+    else
+        bad "user: $seat is missing"
+    fi
+
+    if [ -c /dev/null ] && [ -w /dev/null ]; then
+        ok "devices: /dev/null usable"
+    else
+        bad "devices: /dev/null missing or not writable"
+    fi
+
+    if [ -d /dev/pts ] && [ -c /dev/pts/ptmx ]; then
+        ok "devices: /dev/pts mounted"
+    else
+        bad "devices: /dev/pts missing (pty will fail)"
+    fi
+
+    if [ -s /etc/resolv.conf ]; then
+        ok "dns: $(grep -m1 '^nameserver' /etc/resolv.conf | awk '{print $2}')"
+    else
+        warn "dns: /etc/resolv.conf is empty"
+    fi
+
+    if [ -e /var/lib/pacman/db.lck ]; then
+        bad "pacman: stale lock /var/lib/pacman/db.lck"
+    elif pacman -Q pacman >/dev/null 2>&1; then
+        ok "pacman: working ($(pacman -Q pacman | awk '{print $2}'))"
+    else
+        bad "pacman: database not readable"
+    fi
+
+    if [ -f /etc/pacman.d/gnupg/trustdb.gpg ]; then
+        ok "pacman: keyring present"
+    else
+        bad "pacman: keyring missing"
+    fi
+
+    avail=$(df -Pk / 2>/dev/null | awk 'NR==2 {print $4}')
+    if [ -n "$avail" ] && [ "$avail" -ge 524288 ]; then
+        ok "disk: $(df -h / | awk 'NR==2 {print $4}') free"
+    else
+        bad "disk: low free space (${avail:-?} KB)"
+    fi
+
+    if [ -x /usr/local/bin/opencode ]; then
+        ok "opencode: installed"
+    else
+        warn "opencode: not at /usr/local/bin/opencode"
+    fi
+
+    if /usr/local/bin/reich-services status 2>/dev/null | grep -q '^sshd: running'; then
+        ok "services: sshd running on 127.0.0.1:2222"
+    else
+        warn "services: sshd not running (reich services start)"
+    fi
+
+    pacnew=$(find /etc -name '*.pacnew' 2>/dev/null | wc -l)
+    if [ "$pacnew" -gt 0 ]; then
+        warn "config: $pacnew .pacnew file(s) need review (find /etc -name '*.pacnew')"
+    else
+        ok "config: no .pacnew files"
+    fi
+
+    echo
+    if [ "$fail" -eq 0 ]; then
+        echo "doctor: no problems found"
+    else
+        echo "doctor: $fail problem(s) found"
+        return 1
+    fi
 }
 
 case "${1:-help}" in
@@ -44,9 +151,34 @@ case "${1:-help}" in
         echo "  arch   : $(uname -m)"
         echo "  distro : $(. /etc/os-release && echo "$PRETTY_NAME")"
         echo "  space  : $(df -h / | awk 'NR==2 {print $4" free of "$2}')"
+        upd=$(pacman -Qu 2>/dev/null | wc -l)
+        if [ "$upd" -gt 0 ]; then
+            echo "  updates: $upd pending (reich upgrade)"
+        else
+            echo "  updates: system is current"
+        fi
         ;;
-    update)
-        run_pacman -Syu
+    doctor)
+        doctor
+        ;;
+    upgrade|update)
+        echo "== snapshot before upgrade =="
+        as_root /usr/local/bin/reich-snapshot create pre-upgrade || true
+        echo "== pacman -Syu =="
+        if ! run_pacman -Syu; then
+            echo "reich: upgrade did not complete" >&2
+            exit 1
+        fi
+        echo "== re-applying branding =="
+        as_root /usr/local/bin/reich-firstboot --branding || true
+        echo "== restarting services =="
+        as_root /usr/local/bin/reich-services restart || true
+        pacnew=$(find /etc -name '*.pacnew' 2>/dev/null)
+        if [ -n "$pacnew" ]; then
+            echo "== .pacnew files to review =="
+            echo "$pacnew"
+        fi
+        echo "reich: upgrade complete (snapshot kept under /var/backups/reich)"
         ;;
     install)
         shift
@@ -61,18 +193,30 @@ case "${1:-help}" in
     clean)
         run_pacman -Sc
         ;;
+    snapshot|snapshots|restore)
+        cmd=$1
+        shift || true
+        case "$cmd" in
+            snapshot) as_root /usr/local/bin/reich-snapshot create "$@" ;;
+            snapshots) /usr/local/bin/reich-snapshot list ;;
+            restore) as_root /usr/local/bin/reich-snapshot restore "$@" ;;
+        esac
+        ;;
     setup)
-        if [ "$(id -u)" -eq 0 ]; then
-            exec /usr/local/bin/reich-firstboot
-        fi
-        if command -v sudo >/dev/null 2>&1; then
-            exec sudo /usr/local/bin/reich-firstboot
-        fi
-        exec doas /usr/local/bin/reich-firstboot
+        as_root /usr/local/bin/reich-firstboot
         ;;
     services)
         shift
-        exec /usr/local/bin/reich-services "${1:-status}"
+        action=${1:-status}
+        case "$action" in
+            status) exec /usr/local/bin/reich-services status ;;
+            logs) exec /usr/local/bin/reich-services logs "${2:-20}" ;;
+            *) as_root /usr/local/bin/reich-services "$@" ;;
+        esac
+        ;;
+    logs)
+        shift
+        as_root /usr/local/bin/reich-services logs "${1:-20}"
         ;;
     ssh)
         echo "sshd listens on 127.0.0.1:2222 (phone only)."
@@ -82,13 +226,7 @@ case "${1:-help}" in
         echo "  status:     reich services status"
         ;;
     ssh-passwd)
-        if [ "$(id -u)" -eq 0 ]; then
-            exec passwd reich
-        fi
-        if command -v sudo >/dev/null 2>&1; then
-            exec sudo passwd reich
-        fi
-        exec doas passwd reich
+        as_root passwd reich
         ;;
     code)
         shift
@@ -108,16 +246,11 @@ case "${1:-help}" in
     root)
         if [ "$(id -u)" -eq 0 ]; then
             exec /bin/bash -l
-        elif command -v sudo >/dev/null 2>&1; then
-            exec sudo -i
-        elif command -v doas >/dev/null 2>&1; then
-            exec doas /bin/bash -l
         else
-            echo "reich: neither sudo nor doas is available" >&2
-            exit 1
+            exec sudo -i
         fi
         ;;
-  projects)
+    projects)
         echo "Writable workspace: ~/projects"
         ls -la "$HOME/projects" 2>/dev/null
         if [ -d "$HOME/host-projects" ]; then

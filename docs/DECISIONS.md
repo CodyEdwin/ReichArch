@@ -80,3 +80,13 @@ on **127.0.0.1:2222** (phone-local; no remote exposure by default), generates
 host/user keys on demand, and is invoked at each session start. Liveness is
 checked via `/proc/<pid>` so unprivileged `reich` can query status. New services
 should follow the same pattern (idempotent start, pidfile, log under /var/log).
+
+## ADR-015 — Upgrade safety: branding re-apply + /etc snapshots
+A rolling Arch rootfs is upgraded in place, so `pacman -Syu` can overwrite
+ReichArch-owned files (`/etc/os-release`, `issue`, `motd`) and pacman quirks
+(`DownloadUser`, `CheckSpace`). `reich upgrade` therefore always re-runs
+`reich-firstboot --branding` afterwards and restarts services. Because there is
+no init/systemd to provide atomic updates and full rootfs images are too large
+for `/data`, the rollback unit is `/etc` + package lists: `reich snapshot`
+writes `etc.tar.gz` and `pacman -Qqe` to `/var/backups/reich` (kept: 5).
+`reich restore` is deliberately manual and confirmation-gated.
