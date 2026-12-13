@@ -38,8 +38,6 @@ public final class DesktopActivity extends Activity implements DesktopView.Statu
 
         view = new DesktopView(this);
         view.setStatus(this);
-        view.setPointerIcon(android.view.PointerIcon.getSystemIcon(
-                this, android.view.PointerIcon.TYPE_NULL));
         root.addView(view, match());
 
         status = new TextView(this);

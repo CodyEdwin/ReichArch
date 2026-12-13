@@ -2,6 +2,12 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.20
+
+- The Android mouse pointer is visible again (removed the TYPE_NULL pointer
+  icon); wayvnc `-r` still composites the compositor cursor.
+- Verified `DesktopActivity` stays top-resumed with wayvnc `-r`.
+
 ## 0.0.19
 
 - Fixed the desktop force-close: RFB pointer/key messages now go through a

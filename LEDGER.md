@@ -145,3 +145,6 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 10:01** — Build: debug 0.0.19 364fc875d81c
 - **2026-12-13 10:02** — Build: release 0.0.19 458255273a68
 - **2026-12-13 10:03** — 0.0.19 hotfix: NetworkOnMainThreadException on desktop mouse hover; RFB pointer/key messages queued to a writer thread. Verified DesktopActivity top-resumed, touch/key accepted, 32fps; no fresh crash. debug 364fc875d81c, release 458255273a68.
+- **2026-12-13 10:06** — Build: debug 0.0.20 0c1f9db772dc
+- **2026-12-13 10:07** — Build: release 0.0.20 8929d6181706
+- **2026-12-13 10:07** — 0.0.20: visible mouse pointer (removed TYPE_NULL); wayvnc -r remote cursor confirmed; Activity top-resumed. debug 0c1f9db772dc, release 8929d6181706.
