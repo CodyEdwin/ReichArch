@@ -65,3 +65,6 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
   `docs/DECISIONS.md`, `scripts/note.sh`; seeded git history.
 - **2026-12-13 04:49** — Added project memory system (AGENTS/STATE/LEDGER/DECISIONS), README rewrite, MIT license, CHANGELOG, patch-only version policy (0.0.1), dynamic APK names + build ledger entries.
 - **2026-12-13 04:55** — Published the repository publicly at https://github.com/CodyEdwin/ReichArch (source, memory docs, scripts).
+- **2026-12-13 05:02** — Build: debug 0.0.1 a89419b33b05
+- **2026-12-13 05:03** — Build: release 0.0.1 84538f5881f5
+- **2026-12-13 05:03** — Installed debug 0.0.1 (versionCode 201); release 0.0.1 built and apksigner-verified; /sdcard copy blocked by FUSE state.

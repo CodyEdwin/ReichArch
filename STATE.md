@@ -52,8 +52,9 @@ tab for coding inside the OS.
 - versionCode 201, versionName 0.0.1.
 - Debug APK: `/sdcard/Download/ReichArch-0.2.0-debug.apk` (when `/sdcard` is
   healthy) and `app/build/outputs/apk/debug/app-debug.apk`.
-- Release keystore generated; `scripts/release.sh` exists. **Release APK still
-  needs a successful build+verify.**
+- Release APK built and verified: `app/build/outputs/apk/release/app-release.apk`
+  (sha256 84538f5881f5…, signed CN=ReichArch). Debug: `app-debug.apk`
+  (sha256 a89419b33b05…). `/sdcard` copy fails while its FUSE mount is unhealthy.
 
 ## Verification status
 
