@@ -31,7 +31,8 @@ small, self-contained "Termux for a full OS", with opencode built in.
 - `reich status` dashboard; `reich backup` for `/home/reich`; `/etc`
   snapshots + daily auto snapshot; weekly AUR DB refresh
 - Standard userland: `ip`/`ss`, `ping`, `dig`, `curl`, `en_US.UTF-8` locale
-- Native Wayland desktop (headless sway + wayvnc, Java viewer, 🖥 button)
+- Native Wayland desktop (headless sway + wayvnc, Java viewer, 🖥 button,
+  mouse/keyboard + soft keyboard, swaybar clock/battery panel)
 - Full terminal theming: 260 palettes (base16 included), editor, import/export
 - `reichsh` + `rsh`: our shell and structured language (rc files, aliases,
   prompt engine,

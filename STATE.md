@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-13 (0.0.17 — native Wayland desktop viewer).
+Last updated: 2026-12-13 (0.0.18 — desktop input + panel).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -27,7 +27,7 @@ tab for coding inside the OS.
 The previous ALARM rootfs (`rootfs-old`) was deleted on 2026-12-13 after the
 clean rootfs was verified.
 
-## App (com.reicharch, 0.0.17 installed)
+## App (com.reicharch, 0.0.18 built)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -60,7 +60,10 @@ clean rootfs was verified.
   `127.0.0.1:5900` (None auth, Raw). The app's `DesktopActivity` is a **Java**
   RFB client (`SurfaceView`) launched by the 🖥 button; pointer + hardware keys.
   `reichdesk start|stop|status` manages sway/wayvnc; `reichdesk-ws` + noVNC is a
-  browser fallback. No soft keyboard or native Android surface yet.
+  browser fallback. Input: touch + hardware mouse (hover, left/middle/right,
+  wheel) + hardware keyboard, plus a soft-keyboard bar (Esc/Tab/Ctrl/Alt/⌫/↵/
+  Send). The desktop panel is swaybar with `reichdesk-status` (clock/battery).
+  No native Android surface yet.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -125,7 +128,7 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 217, versionName 0.0.17.
+- versionCode 218, versionName 0.0.18.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
   (sha256 76d119293342).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
@@ -170,7 +173,8 @@ clean rootfs was verified.
 | Terminal themes | verified — 260 themes, search, editor (36 colors), save/import/export, persistence |
 | rsh rc system | verified — system aliases load, `prompt symbol` changes live, rc.d sourced |
 | Native desktop | verified — sway+wayvnc RFB frame shows foot; SurfaceView posts ~30 fps; `DesktopActivity` launches from 🖥 |
-| Desktop limits | `screencap` is broken on this ROM (missing libjpeg-alpha); soft keyboard not wired yet |
+| Desktop input | verified compile; hardware mouse/keyboard paths + soft-keyboard bar implemented |
+| Desktop limits | `screencap` is broken on this ROM (missing libjpeg-alpha); no native Android surface yet |
 | pacman colors / ILoveCandy | verified — `pacman-conf` reports both; search/info colored on a TTY |
 | `reich upgrade` | verified — snapshot → `pacman -Syu` → branding → service restart |
 | First-boot provisioning | implemented; run on this device; wired into Bootstrap for fresh installs |
@@ -205,8 +209,8 @@ clean rootfs was verified.
 
 ## Next steps (planned)
 
-1. Desktop: `reich-shell` panel/launcher/workspaces, then `reich-comp` (our
-   wlroots compositor), soft-keyboard input, and a native Android surface.
+1. Desktop: `reich-shell` (our own panel/launcher/workspaces) and
+   `reich-comp` (our wlroots compositor), then a native Android surface.
 2. Sync the modular `rsh` and `reich-aur` packages into ReichArch (install
    `lib/<pkg>` + launcher) instead of the vendored single files.
 2. rsh v1: own parser/executor (drop the bash delegation), job control, ble.sh

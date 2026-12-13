@@ -136,3 +136,8 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 09:32** — Build: debug 0.0.17 5c40b8f2262e
 - **2026-12-13 09:33** — Build: release 0.0.17 27149b02e7d8
 - **2026-12-13 09:34** — 0.0.17: native Java Wayland desktop viewer (DesktopActivity + RfbClient + SurfaceView), sway+wayvnc headless (None auth/Raw, 1280x800, foot), reichdesk start/stop/status, firstboot packages. Java-only policy recorded in all AGENTS. Verified DesktopActivity top-resumed and SurfaceView ~29fps; debug 5c40b8f2262e, release 27149b02e7d8.
+- **2026-12-13 09:37** — Build: debug 0.0.17 b8ebeea178ba
+- **2026-12-13 09:39** — Build: debug 0.0.17 1d68afdf5a59
+- **2026-12-13 09:45** — Build: debug 0.0.18 38f2c5e21744
+- **2026-12-13 09:46** — Build: release 0.0.18 3b2a2a4a0654
+- **2026-12-13 09:47** — 0.0.18: native desktop input (hardware mouse hover/buttons/wheel, keyboard), soft-keyboard bar (Esc/Tab/Ctrl/Alt/backspace/enter/send), wayvnc -r remote cursor, swaybar panel with reichdesk-status clock/battery; reichdesk-status provisioned. debug 38f2c5e21744, release 3b2a2a4a0654.

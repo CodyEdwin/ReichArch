@@ -6,6 +6,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
@@ -156,6 +157,40 @@ public final class DesktopView extends SurfaceView
         }
     }
 
+    public void sendKey(int keysym, boolean down) {
+        RfbClient c = client;
+        if (c != null) {
+            c.key(keysym, down);
+        }
+    }
+
+    /** RFB button mask: 1 left, 2 middle, 4 right (bit positions differ). */
+    private static int buttonMask(MotionEvent e) {
+        int state = e.getButtonState();
+        int mask = 0;
+        if ((state & MotionEvent.BUTTON_PRIMARY) != 0) {
+            mask |= 1;
+        }
+        if ((state & MotionEvent.BUTTON_TERTIARY) != 0) {
+            mask |= 2;
+        }
+        if ((state & MotionEvent.BUTTON_SECONDARY) != 0) {
+            mask |= 4;
+        }
+        return mask;
+    }
+
+    private int[] mapPoint(float vx, float vy) {
+        if (scale <= 0) {
+            return new int[]{0, 0};
+        }
+        int x = (int) ((vx - offX) / scale);
+        int y = (int) ((vy - offY) / scale);
+        x = Math.max(0, Math.min(fbW - 1, x));
+        y = Math.max(0, Math.min(fbH - 1, y));
+        return new int[]{x, y};
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         RfbClient c = client;
@@ -163,19 +198,51 @@ public final class DesktopView extends SurfaceView
             return true;
         }
         int action = e.getActionMasked();
-        int mask = 0;
-        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
-            mask = 1;
+        boolean mouse = (e.getSource() & InputDevice.SOURCE_MOUSE) == InputDevice.SOURCE_MOUSE;
+        int mask;
+        if (mouse) {
+            mask = buttonMask(e);
+        } else {
+            mask = (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) ? 1 : 0;
         }
-        if (scale <= 0) {
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            mask = 0;
+        }
+        int[] p = mapPoint(e.getX(), e.getY());
+        c.pointer(p[0], p[1], mask);
+        return true;
+    }
+
+    @Override
+    public boolean onGenericMotionEvent(MotionEvent e) {
+        RfbClient c = client;
+        if (c == null) {
+            return super.onGenericMotionEvent(e);
+        }
+        boolean mouse = (e.getSource() & InputDevice.SOURCE_MOUSE) == InputDevice.SOURCE_MOUSE;
+        if (!mouse) {
+            return super.onGenericMotionEvent(e);
+        }
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_HOVER_MOVE || action == MotionEvent.ACTION_HOVER_ENTER) {
+            int[] p = mapPoint(e.getX(), e.getY());
+            c.pointer(p[0], p[1], buttonMask(e));
             return true;
         }
-        int x = (int) ((e.getX() - offX) / scale);
-        int y = (int) ((e.getY() - offY) / scale);
-        x = Math.max(0, Math.min(fbW - 1, x));
-        y = Math.max(0, Math.min(fbH - 1, y));
-        c.pointer(x, y, mask);
-        return true;
+        if (action == MotionEvent.ACTION_SCROLL) {
+            float v = e.getAxisValue(MotionEvent.AXIS_VSCROLL);
+            if (v == 0) {
+                return true;
+            }
+            int wheel = v > 0 ? 8 : 16; // RFB wheel up / down
+            int[] p = mapPoint(e.getX(), e.getY());
+            int base = buttonMask(e);
+            c.pointer(p[0], p[1], base);
+            c.pointer(p[0], p[1], base | wheel);
+            c.pointer(p[0], p[1], base);
+            return true;
+        }
+        return super.onGenericMotionEvent(e);
     }
 
     @Override

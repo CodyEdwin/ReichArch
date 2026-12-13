@@ -2,6 +2,15 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.18
+
+- Native desktop input: hardware mouse hover/left/middle/right/wheel, hardware
+  keyboard, and a soft-keyboard bar (Esc, Tab, sticky Ctrl/Alt, Backspace,
+  Enter, Send).
+- wayvnc renders the remote cursor (`-r`).
+- Desktop panel: swaybar with a custom `reichdesk-status` (clock + battery).
+- `reichdesk-status` added to Bootstrap/rootfs provisioning.
+
 ## 0.0.17
 
 - Native Wayland desktop viewer in the app: `DesktopActivity`, a Java RFB

@@ -3,10 +3,17 @@ package com.reicharch.app;
 import android.app.Activity;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /** Full-screen native view of the Wayland desktop (RFB over localhost). */
@@ -14,6 +21,12 @@ public final class DesktopActivity extends Activity implements DesktopView.Statu
 
     private DesktopView view;
     private TextView status;
+    private LinearLayout keys;
+    private EditText input;
+    private Button ctrlBtn;
+    private Button altBtn;
+    private boolean ctrl;
+    private boolean alt;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -25,36 +38,198 @@ public final class DesktopActivity extends Activity implements DesktopView.Statu
 
         view = new DesktopView(this);
         view.setStatus(this);
-        root.addView(view, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT));
+        view.setPointerIcon(android.view.PointerIcon.getSystemIcon(
+                this, android.view.PointerIcon.TYPE_NULL));
+        root.addView(view, match());
 
         status = new TextView(this);
         status.setTextColor(0xff9aa7b4);
-        status.setTextSize(12);
+        status.setTextSize(11);
         status.setText("Connecting to desktop…");
-        status.setPadding(24, 12, 24, 12);
+        status.setPadding(20, 8, 20, 8);
         FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT);
         sp.gravity = Gravity.BOTTOM | Gravity.START;
+        sp.bottomMargin = 64;
         root.addView(status, sp);
 
-        TextView close = new TextView(this);
-        close.setText("✕");
-        close.setTextColor(0xffd7dde5);
-        close.setTextSize(18);
-        close.setPadding(28, 10, 28, 10);
-        close.setBackgroundColor(0x88000000);
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.END);
+        TextView keyboard = iconButton("⌨");
+        keyboard.setOnClickListener(v -> toggleKeys());
+        TextView close = iconButton("✕");
         close.setOnClickListener(v -> finish());
-        FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(
+        top.addView(keyboard);
+        top.addView(close);
+        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT);
-        cp.gravity = Gravity.TOP | Gravity.END;
-        root.addView(close, cp);
+        tp.gravity = Gravity.TOP | Gravity.END;
+        root.addView(top, tp);
 
+        root.addView(buildKeys(), bottomParams());
         setContentView(root);
         hideSystemUi();
+    }
+
+    private FrameLayout.LayoutParams match() {
+        return new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT);
+    }
+
+    private FrameLayout.LayoutParams bottomParams() {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.BOTTOM;
+        return lp;
+    }
+
+    private TextView iconButton(String text) {
+        TextView v = new TextView(this);
+        v.setText(text);
+        v.setTextColor(0xffd7dde5);
+        v.setTextSize(17);
+        v.setPadding(24, 8, 24, 8);
+        v.setBackgroundColor(0x88000000);
+        return v;
+    }
+
+    private LinearLayout buildKeys() {
+        keys = new LinearLayout(this);
+        keys.setOrientation(LinearLayout.HORIZONTAL);
+        keys.setGravity(Gravity.CENTER_VERTICAL);
+        keys.setBackgroundColor(0xcc0b0f14);
+        keys.setPadding(6, 4, 6, 4);
+        keys.setVisibility(View.GONE);
+
+        input = new EditText(this);
+        input.setSingleLine(true);
+        input.setHint("Type to desktop…");
+        input.setTextColor(0xffd7dde5);
+        input.setHintTextColor(0xff6b7785);
+        input.setTextSize(13);
+        input.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setImeOptions(EditorInfo.IME_ACTION_SEND);
+        input.setOnEditorActionListener((v, action, ev) -> {
+            sendText(input.getText().toString());
+            input.setText("");
+            return true;
+        });
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        keys.addView(input, ip);
+
+        keys.addView(key("Esc", () -> sendSym(0xff1b)));
+        keys.addView(key("Tab", () -> sendSym(0xff09)));
+        ctrlBtn = key("Ctrl", () -> {
+            ctrl = !ctrl;
+            ctrlBtn.setSelected(ctrl);
+            ctrlBtn.setTextColor(ctrl ? 0xff04121c : 0xffd7dde5);
+            ctrlBtn.setBackgroundColor(ctrl ? 0xff1793d1 : 0x00000000);
+        });
+        keys.addView(ctrlBtn);
+        altBtn = key("Alt", () -> {
+            alt = !alt;
+            altBtn.setSelected(alt);
+            altBtn.setTextColor(alt ? 0xff04121c : 0xffd7dde5);
+            altBtn.setBackgroundColor(alt ? 0xff1793d1 : 0x00000000);
+        });
+        keys.addView(altBtn);
+        keys.addView(key("⌫", () -> sendSym(0xff08)));
+        keys.addView(key("↵", () -> sendSym(0xff0d)));
+        keys.addView(key("Send", () -> {
+            sendText(input.getText().toString());
+            input.setText("");
+        }));
+        return keys;
+    }
+
+    private Button key(String label, Runnable action) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextSize(11);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setPadding(10, 0, 10, 0);
+        b.setBackgroundColor(0x00000000);
+        b.setTextColor(0xffd7dde5);
+        b.setAllCaps(false);
+        b.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, 44);
+        lp.setMargins(2, 0, 2, 0);
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    private void toggleKeys() {
+        if (keys.getVisibility() == View.VISIBLE) {
+            keys.setVisibility(View.GONE);
+            InputMethodManager imm = getSystemService(InputMethodManager.class);
+            if (imm != null) {
+                imm.hideSoftInputFromWindow(input.getWindowToken(), 0);
+            }
+        } else {
+            keys.setVisibility(View.VISIBLE);
+            input.requestFocus();
+            input.postDelayed(() -> {
+                InputMethodManager imm = getSystemService(InputMethodManager.class);
+                if (imm != null) {
+                    imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT);
+                }
+            }, 100);
+        }
+    }
+
+    private void sendSym(int keysym) {
+        view.sendKey(keysym, true);
+        view.sendKey(keysym, false);
+    }
+
+    private void sendText(String text) {
+        if (text == null) {
+            return;
+        }
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            i += Character.charCount(cp);
+            if (cp == '\n' || cp == '\r') {
+                sendSym(0xff0d);
+                continue;
+            }
+            int keysym = cp < 0x100 ? cp : (0x01000000 | cp);
+            if (ctrl) {
+                view.sendKey(0xffe3, true);
+            }
+            if (alt) {
+                view.sendKey(0xffe9, true);
+            }
+            view.sendKey(keysym, true);
+            view.sendKey(keysym, false);
+            if (alt) {
+                view.sendKey(0xffe9, false);
+            }
+            if (ctrl) {
+                view.sendKey(0xffe3, false);
+            }
+        }
+        ctrl = false;
+        alt = false;
+        if (ctrlBtn != null) {
+            ctrlBtn.setSelected(false);
+            ctrlBtn.setTextColor(0xffd7dde5);
+            ctrlBtn.setBackgroundColor(0x00000000);
+        }
+        if (altBtn != null) {
+            altBtn.setSelected(false);
+            altBtn.setTextColor(0xffd7dde5);
+            altBtn.setBackgroundColor(0x00000000);
+        }
     }
 
     private void hideSystemUi() {
@@ -90,6 +265,10 @@ public final class DesktopActivity extends Activity implements DesktopView.Statu
 
     @Override
     public void onBackPressed() {
-        finish();
+        if (keys != null && keys.getVisibility() == View.VISIBLE) {
+            toggleKeys();
+        } else {
+            finish();
+        }
     }
 }

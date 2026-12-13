@@ -202,3 +202,13 @@ minimal RFB client), launched from the 🖥 button; this is the first piece of
 "our own app". A stdlib websocket proxy + noVNC remains as a browser fallback.
 Next: `reich-shell` on wlr-layer-shell, then `reich-comp` to replace sway, then
 an optional Android-surface backend.
+
+## ADR-027 — Desktop input: native viewer owns touch, mouse, keys
+The viewer is intentionally input-agnostic at the RFB layer: touch maps to a
+left-button pointer, hardware mice send hover motion, button state (left,
+middle, right) and wheel buttons 4/5, and hardware keys map to X11 keysyms.
+wayvnc is started with `--render-cursor` so the remote cursor is part of the
+framebuffer (the compositor draws it). A soft-keyboard bar (Esc, Tab, sticky
+Ctrl/Alt, Backspace, Enter, Send) types Unicode keysyms over RFB. Pointer
+capture/relative mouse and a custom on-screen cursor are future work, as is
+replacing RFB with our compositor's native damage stream.
