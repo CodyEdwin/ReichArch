@@ -68,6 +68,8 @@ tab for coding inside the OS.
 | Links sheet + full device URL | verified |
 | opencode TUI + DeepSeek model | verified |
 | Resume list | verified — DB-backed via chroot `sqlite3` (`session_v2`), CLI fallback |
+| OS branding + base packages | verified — `/etc/os-release` = ReichArch, git/vim/htop/tmux/python/openssh installed |
+| First-boot provisioning | implemented; run on this device; wired into Bootstrap for fresh installs |
 | Fresh-install opencode provisioning | not tested |
 | Release build | pending |
 
@@ -86,10 +88,10 @@ tab for coding inside the OS.
 ## Next steps (planned)
 
 1. Finish resume: session picker backed by the DB (or a manual session-id field).
-2. Build + verify the 0.2.0 release APK (`scripts/release.sh`).
-3. Test fresh-install opencode provisioning.
-4. Then build the actual OS: base packages, services/userland, defaults,
+2. Test fresh-install opencode + first-boot provisioning end-to-end.
+3. OS next: from-scratch package selection (pacstrap-style), services/userland,
    update strategy.
+4. Desktop (Xvfb/VNC) later.
 5. GUI (Xvfb/VNC) — explicitly deferred.
 
 ## Build & dev commands

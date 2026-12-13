@@ -1,0 +1,74 @@
+#!/bin/bash
+# ReichArch first-boot provisioning. Idempotent; run as root inside the chroot.
+set -u
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+LOG=/var/log/reich-firstboot.log
+mkdir -p /var/log /var/lib
+exec >>"$LOG" 2>&1
+echo "=== $(date -Is 2>/dev/null || date) reich-firstboot ==="
+
+# ---- identity ----------------------------------------------------------
+cat > /etc/os-release <<'EOF'
+NAME="ReichArch"
+PRETTY_NAME="ReichArch (Arch Linux ARM)"
+ID=reicharch
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;23;147;209"
+HOME_URL="https://github.com/CodyEdwin/ReichArch"
+DOCUMENTATION_URL="https://github.com/CodyEdwin/ReichArch#readme"
+LOGO=reicharch
+EOF
+
+cat > /etc/issue <<'EOF'
+ReichArch \r (\l)
+EOF
+
+cat > /etc/motd <<'EOF'
+
+  ██████╗ ███████╗██╗ ██████╗██╗  ██╗
+  ██╔══██╗██╔════╝██║██╔════╝██║  ██║
+  ██████╔╝█████╗  ██║██║     ███████║
+  ██╔══██╗██╔══╝  ██║██║     ██╔══██║
+  ██║  ██║███████╗██║╚██████╗██║  ██║
+  ╚═╝  ╚═╝╚══════╝╚═╝ ╚═════╝╚═╝  ╚═╝
+
+  Arch Linux ARM • "reich help" for commands
+
+EOF
+
+echo "rolling" > /etc/reicharch-version
+echo reicharch > /etc/hostname
+grep -q '^127.0.0.1' /etc/hosts || printf '127.0.0.1 localhost reicharch\n' >> /etc/hosts
+
+# ---- pacman quirks (idempotent, upgrade may add .pacnew) ---------------
+if [ -f /etc/pacman.conf ]; then
+    sed -i -e 's/^DownloadUser/#DownloadUser/' -e 's/^CheckSpace/#CheckSpace/' /etc/pacman.conf
+fi
+
+# ---- packages ----------------------------------------------------------
+if [ ! -f /var/lib/reicharch-packages.done ]; then
+    avail=$(df -Pk / 2>/dev/null | awk 'NR==2{print $4}')
+    if [ -z "${avail:-}" ] || [ "${avail:-0}" -lt 3000000 ]; then
+        echo "not enough free space for packages (${avail:-?} KB)"
+    else
+        echo "--- full upgrade ---"
+        pacman -Syu --noconfirm || echo "upgrade failed (continuing)"
+        # upgrade can restore commented-out values; re-apply
+        sed -i -e 's/^DownloadUser/#DownloadUser/' -e 's/^CheckSpace/#CheckSpace/' /etc/pacman.conf 2>/dev/null || true
+        echo "--- base packages ---"
+        pacman -S --needed --noconfirm \
+            git wget vim less man-db htop tmux rsync unzip zip \
+            python ca-certificates openssh bash-completion || echo "package install failed"
+        pacman -Sc --noconfirm >/dev/null 2>&1 || true
+        touch /var/lib/reicharch-packages.done
+    fi
+fi
+
+# ---- user environment --------------------------------------------------
+mkdir -p /home/reich/projects
+chown reich:reich /home/reich/projects 2>/dev/null || true
+
+touch /var/lib/reicharch-firstboot.done
+echo "=== done ==="

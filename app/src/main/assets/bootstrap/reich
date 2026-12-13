@@ -24,6 +24,7 @@ ReichArch helper
   reich install PKG...  install one or more packages
   reich search TERM     search the repositories
   reich clean           clean the package cache
+  reich setup           run first-boot branding + package provisioning
   reich projects        list the workspace and host projects
   reich code [ARGS...]  launch opencode
   reich login           log opencode in to a provider
@@ -56,6 +57,15 @@ case "${1:-help}" in
         ;;
     clean)
         run_pacman -Sc
+        ;;
+    setup)
+        if [ "$(id -u)" -eq 0 ]; then
+            exec /usr/local/bin/reich-firstboot
+        fi
+        if command -v sudo >/dev/null 2>&1; then
+            exec sudo /usr/local/bin/reich-firstboot
+        fi
+        exec doas /usr/local/bin/reich-firstboot
         ;;
     code)
         shift

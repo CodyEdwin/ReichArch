@@ -285,6 +285,14 @@ Java_com_reicharch_app_Pty_hangup(JNIEnv *env, jclass cls, jint fd) {
 }
 
 JNIEXPORT void JNICALL
+Java_com_reicharch_app_Pty_kill9(JNIEnv *env, jclass cls, jint pid) {
+    (void) env;
+    (void) cls;
+    kill(-(pid_t) pid, SIGKILL);
+    kill((pid_t) pid, SIGKILL);
+}
+
+JNIEXPORT void JNICALL
 Java_com_reicharch_app_Pty_kill(JNIEnv *env, jclass cls, jint pid) {
     (void) env;
     (void) cls;

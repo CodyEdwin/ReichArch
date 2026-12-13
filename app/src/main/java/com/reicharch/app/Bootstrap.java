@@ -101,6 +101,16 @@ final class Bootstrap {
                 listener.progress(97, "opencode not provisioned: " + t.getMessage());
             }
 
+            try {
+                installAsset("bootstrap/reich-firstboot",
+                        Paths.ROOTFS + "/usr/local/bin/reich-firstboot", "755");
+                listener.progress(99, "First boot setup (branding + packages, may take a while)\u2026");
+                RootShell.exec("chroot " + Paths.ROOTFS + " /usr/local/bin/reich-firstboot",
+                        30L * 60_000);
+            } catch (Throwable t) {
+                listener.progress(99, "first boot setup skipped: " + t.getMessage());
+            }
+
             // The tarball is no longer needed once the rootfs is unpacked.
             RootShell.exec("rm -f " + Paths.TARBALL, 30_000);
 

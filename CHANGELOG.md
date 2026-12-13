@@ -2,6 +2,16 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.2
+
+- First-boot OS provisioning: ReichArch branding (`/etc/os-release`, motd,
+  issue), full system upgrade, curated packages (git, vim, htop, tmux, python,
+  openssh, rsync, …), `reich setup` to re-run.
+- DB-backed opencode session resume (chroot `sqlite3`, CLI fallback).
+- Fixed fdsan double-close crash in `TerminalSession`.
+- Fixed `ForegroundServiceStartNotAllowedException`: service starts from
+  `onResume` and failures can no longer kill the process.
+
 ## 0.0.1
 
 - Real Arch Linux ARM chroot on Android (KernelSU root), rootfs at

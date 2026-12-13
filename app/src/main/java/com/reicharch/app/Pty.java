@@ -29,5 +29,8 @@ final class Pty {
 
     static native void kill(int pid);
 
+    /** SIGKILL to the session and its process group. */
+    static native void kill9(int pid);
+
     static native void close(int fd);
 }

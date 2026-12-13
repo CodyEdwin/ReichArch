@@ -78,14 +78,7 @@ public final class MainActivity extends Activity {
             WebView.setWebContentsDebuggingEnabled(true);
         }
 
-        try {
-            ReichService.start(this);
-        } catch (Throwable t) {
-            Log.w(TAG, "could not start foreground service", t);
-        }
-
-        if (Build.VERSION.SDK_INT >= 33) {
-            try {
+        if (Build.VERSION.SDK_INT >= 33) {            try {
                 if (checkSelfPermission("android.permission.POST_NOTIFICATIONS")
                         != PackageManager.PERMISSION_GRANTED) {
                     requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
@@ -142,6 +135,18 @@ public final class MainActivity extends Activity {
         } catch (Throwable ignored) {
         }
         web.loadUrl(url);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Starting the FGS from onCreate can be refused before the activity is
+        // visible; onResume is always allowed.
+        try {
+            ReichService.start(this);
+        } catch (Throwable t) {
+            Log.w(TAG, "could not start foreground service", t);
+        }
     }
 
     /* ------------------------------------------------------------------ */

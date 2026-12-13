@@ -72,3 +72,8 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 05:15** — Build: debug 0.0.1 3558d0531bdf
 - **2026-12-13 05:16** — Resume picker fixed: query opencode session_v2 via chroot sqlite3 (no Bun/PTY), CLI fallback; verified resuming ses_d92d… into a Code tab.
 - **2026-12-13 05:17** — Build: release 0.0.1 727e54d82268
+- **2026-12-13 05:24** — Build: debug 0.0.1 73ffae9fa7dc
+- **2026-12-13 05:29** — Build: debug 0.0.1 616aeac20d51
+- **2026-12-13 05:33** — Build: debug 0.0.1 df28bc4e9b3c
+- **2026-12-13 05:37** — Build: debug 0.0.2 e6ba3d12fa87
+- **2026-12-13 05:38** — OS milestone: brand ReichArch (os-release/motd/issue), full pacman upgrade + packages (git,vim,htop,tmux,python,openssh,…) via reich-firstboot; wired into Bootstrap; reich setup. Fixed fdsan double-close and FGS start crash. 0.0.2 built.

@@ -56,3 +56,11 @@ update state when behaviour changes.
 in `session_v2`. The app queries the SQLite DB directly inside the chroot and
 falls back to the CLI (PTY) only if that fails. No extra dependency: Arch's
 `sqlite3` is already in the rootfs.
+
+
+## ADR-012 — First-boot OS provisioning
+`/usr/local/bin/reich-firstboot` brands the OS (`/etc/os-release`, motd, issue),
+runs a full `pacman -Syu` (avoids partial-upgrade conflicts), installs a curated
+package set, cleans the cache, and is idempotent via `/var/lib/*.done` markers.
+It runs from `Bootstrap` after a fresh install and can be re-run with
+`reich setup`.

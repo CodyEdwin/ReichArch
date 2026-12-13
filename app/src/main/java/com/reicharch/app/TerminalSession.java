@@ -16,6 +16,8 @@ final class TerminalSession {
 
     private final Callback callback;
     private final AtomicBoolean finished = new AtomicBoolean();
+    private final Object fdLock = new Object();
+
     private int fd = -1;
     private int pid = -1;
     private volatile boolean alive;
@@ -43,7 +45,9 @@ final class TerminalSession {
         if (r == null || r.length < 2 || r[1] <= 0) {
             throw new IllegalStateException("forkpty failed");
         }
-        fd = r[0];
+        synchronized (fdLock) {
+            fd = r[0];
+        }
         pid = r[1];
         alive = true;
 
@@ -56,12 +60,28 @@ final class TerminalSession {
         monitor.start();
     }
 
+    /** Takes ownership of the fd exactly once, preventing double-close (fdsan). */
+    private int takeFd() {
+        synchronized (fdLock) {
+            int f = fd;
+            fd = -1;
+            return f;
+        }
+    }
+
     private void readLoop() {
         byte[] buf = new byte[8192];
         int code = 0;
         try {
             while (alive) {
-                int n = Pty.read(fd, buf, 0, buf.length, READ_TIMEOUT_MS);
+                int local;
+                synchronized (fdLock) {
+                    local = fd;
+                }
+                if (local < 0) {
+                    break;
+                }
+                int n = Pty.read(local, buf, 0, buf.length, READ_TIMEOUT_MS);
                 if (n == -2) {
                     continue;
                 }
@@ -82,10 +102,6 @@ final class TerminalSession {
         }
     }
 
-    /**
-     * The master fd can stay open (and the reader blocked) if the root wrapper
-     * leaks the slave fd, so also watch the child pid explicitly.
-     */
     private void monitorLoop() {
         while (alive) {
             try {
@@ -113,8 +129,7 @@ final class TerminalSession {
             return;
         }
         alive = false;
-        int f = fd;
-        fd = -1;
+        int f = takeFd();
         if (f >= 0) {
             try {
                 Pty.close(f);
@@ -125,29 +140,39 @@ final class TerminalSession {
     }
 
     int write(byte[] data) {
-        int f = fd;
-        if (f < 0 || !alive) {
-            return -1;
+        int local;
+        synchronized (fdLock) {
+            local = fd;
         }
-        return Pty.write(f, data, 0, data.length);
+        if (local >= 0 && alive) {
+            return Pty.write(local, data, 0, data.length);
+        }
+        return -1;
     }
 
     void resize(int cols, int rows) {
-        int f = fd;
-        if (f >= 0 && alive) {
-            Pty.resize(f, cols, rows);
+        int local;
+        synchronized (fdLock) {
+            local = fd;
+        }
+        if (local >= 0 && alive) {
+            Pty.resize(local, cols, rows);
         }
     }
 
     void close() {
         alive = false;
+        int f = takeFd();
         if (pid > 0) {
             try {
                 Pty.kill(pid);
             } catch (Throwable ignored) {
             }
+            try {
+                Pty.kill9(pid);
+            } catch (Throwable ignored) {
+            }
         }
-        int f = fd;
         if (f >= 0) {
             try {
                 Pty.hangup(f);
