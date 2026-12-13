@@ -256,3 +256,20 @@ It is opt-in (`REICHDESK_COMPOSITOR=reich-comp`) until window management
 text-input/IME exist; sway remains the default so the shipped desktop does not
 regress. `comp-harness.sh` runs it on port 5901 with `input-test` to verify
 input without touching the live session.
+
+## ADR-031 — Replace wayvnc/RFB with an in-chroot bridge and shared memory
+VNC was the fastest way to prove the desktop, but it is not the product: RFB
+adds a handshake, per-rect encoding and a ~30 fps cap, and the Java client only
+decodes Raw. The replacement keeps the same headless compositor but changes
+the transport: `reich-bridge` (inside the chroot) captures on damage with
+wlr-screencopy, writes the pixels into a shared-memory buffer, and sends small
+damage/input messages over a Unix socket. The app creates the shared buffer
+(Android `MemoryFile`) and passes its fd once; frames cost no socket traffic,
+and input events go back over the same channel using wlr virtual pointer and
+keyboard (the path already verified with wayvnc).
+
+This avoids SurfaceFlinger/DRM entirely, needs no bionic wlroots port, and
+keeps the compositor in its own process. VNC stays available for development
+and for clients on other devices, but `DesktopActivity` will talk to the
+bridge. A native Android Surface/EGL path is deferred until a compositor can
+run in-process; it is not required for a responsive desktop.

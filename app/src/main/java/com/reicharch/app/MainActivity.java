@@ -147,6 +147,12 @@ public final class MainActivity extends Activity {
         } catch (Throwable t) {
             Log.w(TAG, "could not start foreground service", t);
         }
+        // Returning from the desktop (or any other activity) restores focus to
+        // the last focused button in the WebView; Enter would then never reach
+        // xterm. Re-focus the active terminal once the page is alive.
+        if (web != null) {
+            web.evaluateJavascript("window.reichFocus&&window.reichFocus()", null);
+        }
     }
 
     /* ------------------------------------------------------------------ */

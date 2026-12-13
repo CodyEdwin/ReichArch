@@ -2,6 +2,20 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.28
+
+- **Hardware Enter/Tab/Esc/Backspace fixed on the desktop**: control keys are
+  mapped before Android's Unicode fallback. `getUnicodeChar()` returns LF for
+  Enter, 0x09 for Tab and 0x08 for Backspace; wayvnc drops those as invalid
+  keysyms, so only printable characters worked. They now send 0xff0d/0xff09/
+  0xff08/0xff1b (plus keypad Enter and forward-delete).
+- **No more green focus stroke**: `DesktopView` disables Android's default
+  focus highlight, which wrapped the whole desktop screen.
+- **Terminal focus restored on resume**: returning from the desktop no longer
+  leaves focus on the toolbar button (which swallowed Enter in the app's
+  terminal); the active terminal is re-focused via `window.reichFocus`.
+- Debug-only build.
+
 ## 0.0.27
 
 - Synced the reichdesk 0.5.0 session script: `REICHDESK_COMPOSITOR=reich-comp`

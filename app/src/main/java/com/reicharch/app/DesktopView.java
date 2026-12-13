@@ -37,6 +37,9 @@ public final class DesktopView extends View implements RfbClient.Listener {
         super(context);
         setFocusable(true);
         setFocusableInTouchMode(true);
+        // The view is the keyboard target; Android's default focus highlight
+        // draws a bright outline around the whole screen on this ROM.
+        setDefaultFocusHighlightEnabled(false);
         setBackgroundColor(Color.BLACK);
     }
 
@@ -248,23 +251,16 @@ public final class DesktopView extends View implements RfbClient.Listener {
 
     /** Map Android key events to X11 keysyms understood by the compositor. */
     private static int keysym(int code, KeyEvent e) {
-        if (code >= KeyEvent.KEYCODE_A && code <= KeyEvent.KEYCODE_Z) {
-            return 'a' + (code - KeyEvent.KEYCODE_A);
-        }
-        if (code >= KeyEvent.KEYCODE_0 && code <= KeyEvent.KEYCODE_9) {
-            return '0' + (code - KeyEvent.KEYCODE_0);
-        }
-        int u = e.getUnicodeChar();
-        if (u > 0 && u < 0x100) {
-            return u;
-        }
+        // Control keys must be handled before getUnicodeChar(): Android maps
+        // Enter to LF (0x0a), Tab to 0x09 and Backspace to 0x08, but X11 uses
+        // the 0xffxx keysyms for them, and wayvnc drops the invalid values.
         switch (code) {
-            case KeyEvent.KEYCODE_ENTER: return 0xff0d;
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER: return 0xff0d;
             case KeyEvent.KEYCODE_DEL: return 0xff08;
             case KeyEvent.KEYCODE_FORWARD_DEL: return 0xffff;
             case KeyEvent.KEYCODE_ESCAPE: return 0xff1b;
             case KeyEvent.KEYCODE_TAB: return 0xff09;
-            case KeyEvent.KEYCODE_SPACE: return 0x20;
             case KeyEvent.KEYCODE_DPAD_UP: return 0xff52;
             case KeyEvent.KEYCODE_DPAD_DOWN: return 0xff54;
             case KeyEvent.KEYCODE_DPAD_LEFT: return 0xff51;
@@ -279,7 +275,20 @@ public final class DesktopView extends View implements RfbClient.Listener {
             case KeyEvent.KEYCODE_CTRL_RIGHT: return 0xffe3;
             case KeyEvent.KEYCODE_ALT_LEFT:
             case KeyEvent.KEYCODE_ALT_RIGHT: return 0xffe9;
-            default: return 0;
+            default: break;
         }
+        if (code >= KeyEvent.KEYCODE_A && code <= KeyEvent.KEYCODE_Z) {
+            return 'a' + (code - KeyEvent.KEYCODE_A);
+        }
+        if (code >= KeyEvent.KEYCODE_0 && code <= KeyEvent.KEYCODE_9) {
+            return '0' + (code - KeyEvent.KEYCODE_0);
+        }
+        // Printable punctuation and letters with modifiers fall back to the
+        // character Android produced (ASCII == X11 keysym for 0x20..0x7e).
+        int u = e.getUnicodeChar();
+        if (u > 0 && u < 0x100) {
+            return u;
+        }
+        return 0;
     }
 }

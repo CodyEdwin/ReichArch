@@ -363,6 +363,20 @@
 
   window.__terms = T;
 
+  /* Restore keyboard focus to the active terminal. The toolbar buttons are
+   * focusable, and the WebView restores focus to them after the app resumes
+   * (e.g. returning from the desktop), which silently swallows Enter. Sheets
+   * and dialogs keep their own focus. */
+  window.reichFocus = function () {
+    if (document.querySelector('.modal:not([hidden])')) return;
+    var t = T[active];
+    if (t) t.term.focus();
+  };
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) window.reichFocus();
+  });
+
   /* ---------------- basics ---------------- */
 
   function b64(bytes) {
@@ -680,6 +694,7 @@
   var desktopFrame = document.getElementById('desktopFrame');
   document.getElementById('desktopBtn').addEventListener('click', function () {
     N.desktop();
+    this.blur();
   });
   document.getElementById('desktopClose').addEventListener('click', function () {
     desktopOverlay.hidden = true;

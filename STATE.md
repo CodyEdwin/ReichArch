@@ -137,10 +137,10 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 227, versionName 0.0.27.
+- versionCode 228, versionName 0.0.28.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 a1fd741d1930). Installed debug remains 0.0.26
-  (11cd00d51249); 0.0.27 changes only the bootstrap `reichdesk` asset.
+  (sha256 f90c3514e620). Installed debug remains 0.0.26 (11cd00d51249);
+  0.0.28 fixes desktop hardware keys and the focus stroke.
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
   (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
@@ -190,6 +190,8 @@ clean rootfs was verified.
 | Compositor harness | verified — `comp-harness.sh` + wayvnc `127.0.0.1:5901` isolates reich-comp from the shipped session |
 | Native viewer presentation | fixed — plain hardware-accelerated View (TextureView/SurfaceView layers were blank); panel+foot visible |
 | Desktop input | verified — Activity top-resumed; queued RFB input; Android pointer visible (TYPE_NULL removed); wayvnc -r remote cursor |
+| Hardware Enter/Tab/Esc | fixed in 0.0.28 — control keys were sent as Android unicode (LF/0x09/0x08) and dropped by wayvnc; now 0xff0d/0xff09/0xff08/0xff1b (harness-confirmed keycode 28 for Return) |
+| Focus stroke | fixed in 0.0.28 — `DesktopView` disables Android's default focus highlight |
 | Desktop limits | `screencap` is broken on this ROM (missing libjpeg-alpha); no native Android surface yet |
 | pacman colors / ILoveCandy | verified — `pacman-conf` reports both; search/info colored on a TTY |
 | `reich upgrade` | verified — snapshot → `pacman -Syu` → branding → service restart |
@@ -225,14 +227,17 @@ clean rootfs was verified.
 
 ## Next steps (planned)
 
-1. Desktop: finish `reich-comp` window management (raise/focus stacking, move,
-   close), xdg-popups, text-input/IME; then flip the session default from sway
-   and add a native Android surface.
-2. Sync the modular `rsh` and `reich-aur` packages into ReichArch (install
+1. Desktop transport: replace wayvnc + RFB with `reich-bridge` (in-chroot
+   screencopy → shared memory, damage rects, virtual input back-channel) and a
+   Java frame client; keep wayvnc only for dev/tests. Then finish `reich-comp`
+   window management, popups and text-input and flip the default from sway.
+2. Native surface (long term): Android Surface/EGL only if a bionic wlroots
+   port becomes practical; never touch DRM master/SurfaceFlinger.
+3. Sync the modular `rsh` and `reich-aur` packages into ReichArch (install
    `lib/<pkg>` + launcher) instead of the vendored single files.
-3. rsh v1: own parser/executor (drop the bash delegation), job control, ble.sh
+4. rsh v1: own parser/executor (drop the bash delegation), job control, ble.sh
    parity (region ops, menus).
-4. Fresh-device end-to-end test of Bootstrap (tarball → firstboot → opencode).
+5. Fresh-device end-to-end test of Bootstrap (tarball → firstboot → opencode).
 3. GUI (Xvfb/VNC/X11) — explicitly deferred until the CLI OS is stable.
 4. Package selection: decide the curated default set for releases.
 5. AUR: an ARM-compatibility index (which PKGBUILDs build on aarch64) and
