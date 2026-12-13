@@ -86,13 +86,14 @@ clean rootfs was verified.
   geometry. **Settings** (`reich-settings`, Apps/gear) edits a shared
   `~/.config/reichdesk/ui.conf` (font, panel colors, wallpaper); panel/
   background/titlebars reload live. `reichdesk` starts a private session bus;
-  `reich-shell` hosts `org.freedesktop.Notifications` with layer-shell cards
-  and provides show-desktop and session-menu actions. Bootstrap installs the
+  `reich-shell` hosts `org.freedesktop.Notifications` with layer-shell cards,
+  a **StatusNotifier (SNI) system tray** (icons, Activate/ContextMenu), and
+  show-desktop/session-menu actions. Bootstrap installs the
   JetBrains Mono TTFs + `fc-cache`. Select with
   `REICHDESK_COMPOSITOR=reich-comp reichdesk restart`; sway stays the default
-  until the tray lands. Remaining gaps: tray, lock screen, IME composition,
-  audio/volume, popup grabs, multi-output, Alt+Tab switcher overlay, fixed
-  30 px panel height.
+  Remaining gaps: lock screen, IME composition, audio/volume, popup grabs,
+  multi-output, Alt+Tab switcher overlay, SNI dbusmenu popups, fixed 30 px
+  panel height.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -157,11 +158,11 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 234, versionName 0.0.34.
+- versionCode 235, versionName 0.0.35.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 cb791ada7e3c). Installed debug is 0.0.34; 0.0.29–0.0.34 add
+  (sha256 4220d0ae8cf8). Installed debug is 0.0.35; 0.0.29–0.0.35 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
-  reich-comp default session, user-owned session logs).
+  reich-comp default session, user logs, SNI tray).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
   (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
@@ -229,6 +230,7 @@ clean rootfs was verified.
 | Fullscreen | verified — Super+F covers the panel above the overlay layer, content fills the output, exit restores geometry/maximized state |
 | Session bus/notifications | verified — private dbus-daemon, org.freedesktop.Notifications host renders/ closes cards over D-Bus (GetCapabilities/Notify/CloseNotification) |
 | Show desktop/session menu | verified — panel toggle minimizes/restores all windows via IPC; session menu exposes Settings/Restart/Close |
+| System tray (SNI) | verified — watcher owns org.kde.StatusNotifierWatcher; a test SNI item rendered its IconPixmap and received Activate + ContextMenu; items are removed on bus-name vanish |
 | Lifecycle regressions | fixed — unmap-before-destroy view removed on destroy (registered flag); xdg toplevel listeners removed on toplevel destroy (no wlroots assertion) |
 | Desktop limits | `screencap` is broken on this ROM (missing libjpeg-alpha); no native Android surface yet |
 | pacman colors / ILoveCandy | verified — `pacman-conf` reports both; search/info colored on a TTY |

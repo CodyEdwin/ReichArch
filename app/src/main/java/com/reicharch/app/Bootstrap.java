@@ -132,6 +132,9 @@ final class Bootstrap {
                 installAsset("bootstrap/reich_ui.py",
                         Paths.ROOTFS + "/usr/local/lib/reichdesk/reich_ui.py",
                         "644");
+                installAsset("bootstrap/reich_tray.py",
+                        Paths.ROOTFS + "/usr/local/lib/reichdesk/reich_tray.py",
+                        "644");
                 installAsset("bootstrap/reich-settings",
                         Paths.ROOTFS + "/usr/local/bin/reich-settings", "755");
                 installAsset("bootstrap/reich-settings.desktop",

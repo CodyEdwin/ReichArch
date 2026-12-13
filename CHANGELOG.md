@@ -2,6 +2,12 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.35
+
+- Synced reichdesk 0.14.0: StatusNotifier (SNI) system tray module and panel
+  tray box. Bootstrap installs `reich_tray.py` with the shared config library.
+- Debug-only build.
+
 ## 0.0.34
 
 - Synced reichdesk 0.13.1: session client logs live in the user runtime dir

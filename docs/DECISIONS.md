@@ -346,3 +346,14 @@ layer-shell overlay (body/markup; CloseNotification/GetCapabilities). The bus
 is stopped last so clients shut down cleanly. System tray (StatusNotifier),
 lock screen, IME composition and audio remain explicit future work rather than
 half-implemented services.
+
+## ADR-036 — StatusNotifier tray as a separate module
+The tray is a separate `lib/reich_tray.py` module: the panel only provides a
+Gtk.Box, while the module owns `org.kde.StatusNotifierWatcher`, proxies items,
+converts SNI IconPixmap (ARGB32 network order) to GdkPixbuf, and forwards
+Activate/ContextMenu. Registration is deferred to an idle callback: building
+the item proxy synchronously inside the Register method deadlocks clients that
+are still blocked in their Register call and cannot answer property reads.
+Items are watched by bus name and removed when they vanish. A full dbusmenu
+popup renderer is deliberately future work; right click still asks the item to
+show its own menu via ContextMenu.
