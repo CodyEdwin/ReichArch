@@ -70,6 +70,13 @@ public final class DesktopActivity extends Activity implements DesktopView.Statu
         root.addView(buildKeys(), bottomParams());
         setContentView(root);
         hideSystemUi();
+        // Bring up the session if it is not already running; the RFB view
+        // retries while the compositor and wayvnc start.
+        DesktopLauncher.ensure(text -> runOnUiThread(() -> {
+            if (!isDestroyed()) {
+                status.setText(text);
+            }
+        }));
     }
 
     private FrameLayout.LayoutParams match() {
@@ -258,7 +265,7 @@ public final class DesktopActivity extends Activity implements DesktopView.Statu
 
     @Override
     public void onError(String text) {
-        runOnUiThread(() -> status.setText(text + "\nRun: reichdesk start"));
+        runOnUiThread(() -> status.setText(text));
     }
 
     @Override

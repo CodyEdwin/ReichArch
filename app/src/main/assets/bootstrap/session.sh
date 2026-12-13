@@ -15,6 +15,13 @@ mount -t proc proc "$R/proc" 2>/dev/null
 mount -t sysfs sysfs "$R/sys" 2>/dev/null
 mount -o bind /dev "$R/dev" 2>/dev/null
 mount -o bind /dev/pts "$R/dev/pts" 2>/dev/null
+# A host tmpfs or Android's ptmxmode=000 devpts leaves the chroot without a
+# usable /dev/pts/ptmx, so PTY allocation fails with ENODEV (foot, script).
+# Mount a private devpts on the rootfs path only; never touch global /dev/pts.
+if [ ! -e "$R/dev/pts/ptmx" ]; then
+    mount -t devpts devpts "$R/dev/pts" \
+        -o rw,nosuid,noexec,relatime,mode=0620,ptmxmode=0666,gid=5 2>/dev/null
+fi
 mount -t tmpfs tmpfs "$R/dev/shm" 2>/dev/null
 chmod 1777 "$R/dev/shm" 2>/dev/null
 mount -o bind /sdcard "$R/mnt/sdcard" 2>/dev/null

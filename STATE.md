@@ -87,16 +87,19 @@ clean rootfs was verified.
   `~/.config/reichdesk/ui.conf` (font, panel colors, wallpaper); panel/
   background/titlebars reload live. `reichdesk` starts a private session bus;
   `reich-shell` hosts `org.freedesktop.Notifications` with layer-shell cards,
-  a **StatusNotifier (SNI) system tray** (icons, Activate/ContextMenu),
-  show-desktop action, a **layer-shell session menu** (Settings/Restart/Close),
-  a **compositor-rendered Alt+Tab switcher** (MRU list with target highlight),
-  a **desktop icon layer** (`reich-desktop`, transparent BOTTOM layer;
-  double-click launches, right-click menu), and a **configurable panel height**
-  (ui.conf/panel-height spin; shell and workarea reload live). Bootstrap installs the
+  a **StatusNotifier (SNI) system tray** (icons, Activate/ContextMenu and
+  com.canonical.dbusmenu popups), show-desktop action, a **layer-shell session
+  menu** (Settings/Restart/Close), a **compositor-rendered Alt+Tab switcher**
+  (MRU list with target highlight), a **desktop icon layer** (`reich-desktop`,
+  transparent BOTTOM layer; persisted grid with drag/swap, per-icon
+  Open/Rename/Trash menu, desktop Arrange/terminal/file-manager settings menu),
+  and a **configurable panel height** (ui.conf/panel-height spin; shell and
+  workarea reload live). Bootstrap installs the
   JetBrains Mono TTFs + `fc-cache`. Select with
   `REICHDESK_COMPOSITOR=reich-comp reichdesk restart`; sway stays the default
   Remaining gaps: lock screen, IME composition, audio/volume, popup grabs,
-  multi-output, SNI dbusmenu popups, desktop icon drag/rename/per-icon menus.
+  multi-output, desktop icon properties/multi-select/rubber-band and
+  drag-to-folder.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -161,12 +164,13 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 239, versionName 0.0.39.
+- versionCode 242, versionName 0.0.42.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 576483c425c0). Installed debug is 0.0.39; 0.0.29–0.0.39 add
+  (sha256 a63f6da1cd50). Installed debug is 0.0.42; 0.0.29–0.0.42 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
-  reich-comp default session, user logs, SNI tray, desktop icons, layer
-  menus, Alt+Tab switcher, panel height).
+  reich-comp default session + binary, desktop auto-start, user logs, SNI tray
+  and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
+  Alt+Tab switcher, panel height, desktop model module).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
   (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
@@ -236,9 +240,17 @@ clean rootfs was verified.
 | Show desktop/session menu | verified — panel toggle minimizes/restores all windows via IPC; session menu exposes Settings/Restart/Close |
 | System tray (SNI) | verified — watcher owns org.kde.StatusNotifierWatcher; a test SNI item rendered its IconPixmap and received Activate + ContextMenu; items are removed on bus-name vanish |
 | Alt+Tab switcher | verified — compositor cairo card lists MRU windows, highlights the target, hides on Alt release/click; works above windows/fullscreen |
-| Desktop icons | verified — transparent bottom layer shows ~/Desktop with themed icons over the gradient; double-click opens pcmanfm; right-click layer menu (terminal/file manager/settings/reload); stays below normal windows |
+| Desktop icons | verified — transparent bottom layer shows ~/Desktop on a persisted grid (desktop-icons.json); drag moves, dropping on an occupied cell swaps; per-icon Open/Rename/Trash menu; desktop menu with Arrange by Name/terminal/file manager/settings; double-click opens pcmanfm; stays below normal windows |
+| Desktop rename | verified — modal layer card, Enter applies, Escape cancels; empty/slash/hidden/existing names rejected with an inline error; directory watcher still reloads after external changes |
+| Tray menus | verified — SNI dbusmenu rendered as layer cards (icons, toggles, separators, disabled rows, nested submenus); Event("clicked") delivered; items without a menu fall back to ContextMenu |
+| Implicit pointer grab | verified — dragging a desktop icon across the terminal keeps motion/release on the desktop surface; fixes dropped drags. Layer unmap now clears keyboard focus and returns it to the previous window |
+| Panel height | verified — panel 30↔38 px live via ui.conf/SIGHUP; compositor workarea follows on SIGUSR1; Settings spin 24–48 |
+| App desktop auto-start | verified — `reichdesk stop`, then starting `DesktopActivity` brought up reich-comp + panel + desktop + foot + wayvnc in ~4.5 s with no manual command; RFB retries cover the startup window |
+| Chroot devpts repair | verified — app-side start previously hit `foot: failed to open PTY (ENODEV)` when /dev/pts was a host tmpfs; session.sh now mounts a private devpts on the rootfs path only |
 | Session menu | verified — layer-shell card below the power button (Settings/Restart/Close), hides on leave/action; no parentless-popup crash |
 | Panel height | verified — panel 30↔38 px live via ui.conf/SIGHUP; compositor workarea follows on SIGUSR1; Settings spin 24–48 |
+| App desktop auto-start | verified — `reichdesk stop`, then starting `DesktopActivity` brought up reich-comp + panel + desktop + foot + wayvnc in ~4.5 s with no manual command; RFB retries cover the startup window |
+| Chroot devpts repair | verified — app-side start previously hit `foot: failed to open PTY (ENODEV)` when /dev/pts was a host tmpfs; session.sh now mounts a private devpts on the rootfs path only |
 | Popup safety | parentless xdg popups (GTK layer-surface popovers) are ignored with a log instead of crashing; own menus use layer surfaces |
 | Lifecycle regressions | fixed — unmap-before-destroy view removed on destroy (registered flag); xdg toplevel listeners removed on toplevel destroy (no wlroots assertion) |
 | Desktop limits | `screencap` is broken on this ROM (missing libjpeg-alpha); no native Android surface yet |

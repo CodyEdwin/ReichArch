@@ -367,3 +367,45 @@ single-click selection and double-click launch (directories via pcmanfm, files
 via the default handler), watches the directory, and reloads on SIGHUP with the
 shared font/color config. Desktop right-click menus, drag/rename and grid
 persistence are explicit future work.
+
+## ADR-038 — Tray menus are layer cards, rebuilt per open
+StatusNotifier items that expose `com.canonical.dbusmenu` are rendered by
+`lib/reich_tray.py` as OVERLAY layer cards; Gtk.Popover is unusable on a layer
+surface (parentless xdg popup). Each open calls AboutToShow then GetLayout and
+rebuilds the card rows; nested submenus are separate cards positioned from the
+parent row, and Event("clicked") is sent asynchronously before closing. Items
+without a menu fall back to the SNI ContextMenu request. LayoutUpdated,
+keyboard navigation and an outside-click grab remain future work (ADR-036 is
+extended, not replaced).
+
+## ADR-039 — Desktop icon grid is a pure model plus layer UI
+Icon positions live in `lib/reich_desktop_model.py` (stdlib only) and persist in
+`~/.config/reichdesk/desktop-icons.json`; the GTK layer only renders cells.
+Dropping on an occupied cell swaps icons, matching xfdesktop's mental model.
+Tiles are plain Gtk.Box widgets with explicit click/drag/right-click
+controllers because a Gtk.Button claims the press and swallows the drag. Menus
+and the rename box are layer cards; the rename card is constructed per use
+because GTK does not reliably re-establish the entry focus chain on a
+remapped layer window. Keys typed before that card is focused are ignored
+rather than buffered, to avoid corrupted names. One placement map is used for
+all outputs; multi-select, rubber-band and properties are future work.
+
+## ADR-040 — Compositor implements implicit pointer grab and layer unmap focus
+Wayland requires pointer motion/release to stay on the surface that received a
+button press until release. `reich-comp` now tracks client-visible button state
+and keeps delivering motion to the pressed surface (surface-local coordinates)
+even when the cursor crosses a window; otherwise desktop icon drags were
+cancelled by the terminal. After the final release it refreshes hover. Layer
+surfaces also clear keyboard/pointer focus on unmap and return keyboard focus to
+the top window: hiding a re-shown EXCLUSIVE card (launcher, rename) previously
+left clients without a fresh wl_keyboard enter. Pointer grabs are only for
+client-visible presses; compositor moves/resizes still use the separate grab.
+
+## ADR-041 — Desktop auto-start from the app, with devpts repair
+DesktopActivity probes 127.0.0.1:5900 and, when down, runs the session mounts,
+then `reichdesk start` detached as user `reich` through `su`; the RFB view
+retries instead of failing fast. A host tmpfs on /dev/pts (or Android's
+ptmxmode=000 devpts) made foot fail with "failed to open PTY"; `session.sh`
+mounts a private devpts on the rootfs path only (never the global /dev/pts)
+when the ptmx node is missing. Bootstrap now installs `reich-comp` and the
+desktop model module so app upgrades carry the compositor fixes.

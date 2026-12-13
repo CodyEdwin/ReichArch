@@ -187,3 +187,14 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 22:40** — reichdesk 0.17.0: desktop right-click menu as a layer-shell card (Open Terminal/File Manager/Settings/Reload). App 0.0.38 debug 6a8c0130263c built and installed; live session refreshed with the latest compositor/panel/desktop layer.
 - **2026-12-13 22:42** — Build: debug 0.0.39 576483c425c0
 - **2026-12-13 22:44** — reichdesk 0.18.0: configurable panel height (ui.conf, Settings spin, shell live resize on SIGHUP, compositor workarea on SIGUSR1). Verified 38↔30 px live. App 0.0.39 debug 576483c425c0 built and installed.
+- **2026-12-13 22:48** — Build: debug 0.0.40 606e883d9b44
+- **2026-12-13 22:52** — Build: debug 0.0.40 3bbfebe95823
+- **2026-12-13 23:15** — Build: debug 0.0.41 b1b01ceb1cfa
+- **2026-12-13 23:20** — reichdesk 0.19.0: SNI dbusmenu context menus as layer-shell cards (labels/icons/toggles/separators/disabled/nested submenus, Event clicks, ContextMenu fallback; rebuilt per open). Verified with a fake SNI+dbusmenu provider. App 0.0.41 debug b1b01ceb1cfa built and installed.
+- **2026-12-13 23:46** — reichdesk 0.20.0: desktop icon grid model (`lib/reich_desktop_model.py`, persisted placements, column-major fill, swap on collision, atomic save), drag via plain tiles, per-icon Open/Rename/Trash menu, Arrange by Name, modal rename card with validation. Compositor: implicit pointer grab (drags no longer cancelled when crossing windows), hover refresh after release, layer-unmap focus clearing (re-shown EXCLUSIVE cards get fresh keyboard enter). Verified drag/swap persistence, rename success + duplicate error, trash, watcher, arrange, double-click pcmanfm, terminal focus after cards.
+- **2026-12-13 23:47** — INCIDENT: GitHub pushes fail on this network: TLS is intercepted by a Ubiquiti UDR certificate (`CN=UDR`), so `git push` cannot verify github.com; SSH also fails. Local commits/tags exist (reichdesk v0.20.0) and must be pushed when the network path is fixed. No data loss.
+- **2026-12-13 23:49** — Build: debug 0.0.42 a63f6da1cd50
+- **2026-12-13 23:50** — Build: debug 0.0.42 a63f6da1cd50
+- **2026-12-13 23:50** — App 0.0.42 debug a63f6da1cd50 built and installed. 0.0.42 ships reichdesk 0.20.0 assets plus the reich-comp binary and reich_desktop_model.py; Bootstrap installs both. Added tests/desktop_model_test.py and extended tests/syntax.sh (passes).
+- **2026-12-13 23:52** — Verified app-side desktop auto-start end-to-end: stopped the session, launched `com.reicharch/.app.DesktopActivity` via root `am`, and reich-comp/panel/desktop/foot/wayvnc came up in ~4.5 s with no manual command; desktop grid position persisted.
+- **2026-12-13 23:53** — Note: reichdesk v0.20.0 + tests commits and all ReichArch commits are local; GitHub pushes remain blocked by the UDR TLS interception on this network.

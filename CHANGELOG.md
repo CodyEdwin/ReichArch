@@ -2,6 +2,33 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.42
+
+- Synced reichdesk 0.20.0: desktop icon grid with persisted drag/swap,
+  per-icon Open/Rename/Trash menu, Arrange by Name, and a grid model module.
+- Bootstrap now installs `reich_desktop_model.py` and the `reich-comp` binary,
+  so upgrades carry the compositor's implicit pointer grab and layer-unmap
+  focus fixes.
+- Debug-only build.
+
+## 0.0.41
+
+- Synced reichdesk 0.19.0: tray right-click dbusmenu popups as layer cards
+  (icons, toggles, separators, nested submenus, action events; rebuilt per
+  open).
+- Debug-only build.
+
+## 0.0.40
+
+- Desktop auto-start: opening the desktop probes 127.0.0.1:5900 and, when it
+  is down, applies the chroot mounts and runs `reichdesk start` detached as the
+  `reich` user; the RFB view retries (1.5 s, up to 20 attempts) while the
+  compositor and wayvnc come up.
+- Synced reichdesk 0.18.1: terminal starts in `$HOME`; `session.sh` mounts a
+  private devpts when the chroot's `ptmx` is missing, fixing `foot: failed to
+  open PTY` after an app-side start.
+- Debug-only build.
+
 ## 0.0.39
 
 - Synced reichdesk 0.18.0: configurable panel height (Settings spin, live shell

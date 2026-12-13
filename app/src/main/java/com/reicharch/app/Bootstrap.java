@@ -135,6 +135,10 @@ final class Bootstrap {
                 installAsset("bootstrap/reich_tray.py",
                         Paths.ROOTFS + "/usr/local/lib/reichdesk/reich_tray.py",
                         "644");
+                installAsset("bootstrap/reich_desktop_model.py",
+                        Paths.ROOTFS
+                                + "/usr/local/lib/reichdesk/reich_desktop_model.py",
+                        "644");
                 installAsset("bootstrap/reich-settings",
                         Paths.ROOTFS + "/usr/local/bin/reich-settings", "755");
                 installAsset("bootstrap/reich-settings.desktop",
@@ -143,6 +147,8 @@ final class Bootstrap {
                         "644");
                 installAsset("bootstrap/reich-desktop",
                         Paths.ROOTFS + "/usr/local/bin/reich-desktop", "755");
+                installAsset("bootstrap/reich-comp",
+                        Paths.ROOTFS + "/usr/local/bin/reich-comp", "755");
                 // Desktop UI font: GTK/cairo clients cannot read the WebView's
                 // bundled @font-face, so install the same JetBrains Mono Nerd
                 // Font into the rootfs and refresh fontconfig.

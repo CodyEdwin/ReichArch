@@ -32,6 +32,11 @@ public final class DesktopView extends View implements RfbClient.Listener {
     private float offX;
     private float offY;
     private int draws;
+    /** Connection attempts since the last success; bounds the auto-retry. */
+    private int attempts;
+    private static final int MAX_ATTEMPTS = 20;
+    private static final long RETRY_MS = 1500L;
+    private final Runnable reconnect = this::connect;
 
     public DesktopView(Context context) {
         super(context);
@@ -50,15 +55,26 @@ public final class DesktopView extends View implements RfbClient.Listener {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        removeCallbacks(reconnect);
         if (client == null) {
-            client = new RfbClient("127.0.0.1", 5900, this);
-            client.start();
+            attempts = 0;
+            connect();
         }
         requestFocus();
     }
 
+    /** Open a fresh RFB connection; safe to call from the UI thread. */
+    private void connect() {
+        if (client != null || !isAttachedToWindow()) {
+            return;
+        }
+        client = new RfbClient("127.0.0.1", 5900, this);
+        client.start();
+    }
+
     @Override
     protected void onDetachedFromWindow() {
+        removeCallbacks(reconnect);
         if (client != null) {
             client.close();
             client = null;
@@ -109,6 +125,7 @@ public final class DesktopView extends View implements RfbClient.Listener {
     @Override
     public void onConnected(String name) {
         android.util.Log.i("ReichDesktop", "onConnected " + name);
+        attempts = 0;
         if (status != null) {
             status.onStatus("Connected: " + name);
         }
@@ -137,9 +154,27 @@ public final class DesktopView extends View implements RfbClient.Listener {
     @Override
     public void onError(String message) {
         android.util.Log.e("ReichDesktop", "onError " + message);
-        if (status != null) {
-            status.onError("Desktop unavailable: " + message);
-        }
+        // The session may still be starting (the launcher runs in parallel),
+        // so retry briefly instead of showing a hard failure on the first
+        // refused connection. Attempts reset on every successful handshake.
+        post(() -> {
+            if (client != null) {
+                client.close();
+                client = null;
+            }
+            if (!isAttachedToWindow()) {
+                return;
+            }
+            if (attempts < MAX_ATTEMPTS) {
+                attempts++;
+                if (status != null && attempts == 1) {
+                    status.onStatus("Waiting for desktop…");
+                }
+                postDelayed(reconnect, RETRY_MS);
+            } else if (status != null) {
+                status.onError("Desktop unavailable: " + message);
+            }
+        });
     }
 
     private static int buttonMask(MotionEvent e) {
