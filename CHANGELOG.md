@@ -2,6 +2,12 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.34
+
+- Synced reichdesk 0.13.1: session client logs live in the user runtime dir
+  (no stale `/tmp` permission failures).
+- Debug-only build (bootstrap session script).
+
 ## 0.0.33
 
 - Synced reichdesk 0.13.0: `reichdesk start|restart` now runs our `reich-comp`
