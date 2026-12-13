@@ -12,6 +12,7 @@ Run a script:   rsh file.rsh      rsh -c 'print("hi")'
 Interactive:    reichsh
 """
 import argparse
+import glob
 import json
 import os
 import re
@@ -21,9 +22,10 @@ import subprocess
 import sys
 import time
 
-VERSION = "0.1.0"
+VERSION = "0.2.2"
 INTERACTIVE = False
 ALIASES = {"ls": "rls", "ll": "rls -l", "la": "rls -la", "lt": "rls --tree"}
+PROMPT = {}
 try:
     HOSTNAME = open("/etc/hostname", encoding="utf-8").read().strip() or socket.gethostname()
 except Exception:
@@ -805,12 +807,97 @@ def bi_help(args, blocks, inp, env):
     return None
 
 
+
+def bi_alias(args, blocks, inp, env):
+    """alias name='command' — define an interactive alias."""
+    if not args:
+        for k in sorted(ALIASES):
+            print("alias %s='%s'" % (k, ALIASES[k]))
+        return None
+    for item in args:
+        if "=" not in item:
+            continue
+        name, value = item.split("=", 1)
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+            value = value[1:-1]
+        ALIASES[name.strip()] = value
+    return None
+
+
+def bi_unalias(args, blocks, inp, env):
+    for name in args:
+        ALIASES.pop(name, None)
+    return None
+
+
+def bi_export(args, blocks, inp, env):
+    """export NAME=value — persist in the process environment."""
+    for item in args:
+        if "=" not in item:
+            continue
+        name, value = item.split("=", 1)
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+            value = value[1:-1]
+        os.environ[name.strip()] = value
+        env.let(name.strip(), value)
+    return None
+
+
+def bi_unset(args, blocks, inp, env):
+    for name in args:
+        os.environ.pop(name, None)
+        env.vars.pop(name, None)
+    return None
+
+
+def bi_source(args, blocks, inp, env):
+    """source FILE — evaluate another rsh file in the current environment."""
+    for name in args:
+        path = os.path.expanduser(name)
+        try:
+            with open(path, encoding="utf-8") as f:
+                run_source(f.read(), env)
+        except OSError as exc:
+            raise RaError("source: %s" % exc)
+    return None
+
+
+def bi_prompt(args, blocks, inp, env):
+    """prompt [show|segments ...|time on|off|battery on|off|duration on|off|symbol TEXT]"""
+    if not args or args[0] == "show":
+        print(json.dumps(PROMPT, indent=2))
+        return None
+    what = args[0]
+    if what == "segments":
+        if len(args) > 1:
+            PROMPT["segments"] = list(args[1:])
+        else:
+            print(" ".join(PROMPT.get("segments", [])))
+    elif what in ("time", "battery", "duration"):
+        key = "show_" + what
+        if len(args) > 1:
+            PROMPT[key] = args[1].lower() not in ("0", "off", "false", "no")
+        else:
+            print("%s: %s" % (what, "on" if PROMPT.get(key, True) else "off"))
+    elif what == "symbol":
+        if len(args) > 1:
+            PROMPT["symbol"] = " ".join(args[1:])
+        else:
+            print(PROMPT.get("symbol", "\u00bb"))
+    else:
+        raise RaError("prompt: unknown setting %r" % what)
+    return None
+
 BUILTINS = {
     "print": bi_print, "echo": bi_print, "cd": bi_cd, "pwd": bi_pwd,
     "env": bi_env, "len": bi_len, "first": bi_first, "last": bi_last,
     "take": bi_take, "skip": bi_skip, "where": bi_where, "each": bi_each,
     "map": bi_map, "sort": bi_sort, "json": bi_json, "open": bi_open,
-    "save": bi_save, "help": bi_help,
+    "save": bi_save, "help": bi_help, "alias": bi_alias, "unalias": bi_unalias,
+    "export": bi_export, "unset": bi_unset, "source": bi_source,
+    "prompt": bi_prompt,
 }
 
 HELP_TEXT = """rsh quick reference
@@ -828,7 +915,10 @@ Builtins: """ + ", ".join(sorted(BUILTINS))
 def parse_segment(seg):
     seg, blocks = extract_blocks(seg)
     try:
-        words = shlex.split(seg, posix=False)
+        first = seg.strip().split(None, 1)[0] if seg.strip() else ""
+        # alias/export values may contain spaces inside quotes; let shlex group
+        # and unquote them. Other commands keep quotes for interpolation.
+        words = shlex.split(seg, posix=(first in ("alias", "export")))
     except ValueError as exc:
         raise RaError("parse error: %s" % exc)
     redir = {}
@@ -953,6 +1043,38 @@ def balanced(src):
     return depth <= 0
 
 
+
+# ---- rc system ---------------------------------------------------------
+RC_LOADED = False
+
+
+def load_rc(env):
+    """Source the rsh rc files once, in bash-like order."""
+    global RC_LOADED
+    if RC_LOADED:
+        return
+    RC_LOADED = True
+    home = os.path.expanduser("~")
+    files = [
+        "/etc/rsh/rshrc",
+        os.path.join(home, ".rshrc"),
+        # legacy names
+        "/etc/rsh/rc.rsh",
+        os.path.join(home, ".config/rsh/rc.rsh"),
+        "/etc/rsh/reichrc.rsh",
+        os.path.join(home, ".config/rsh/reichrc.rsh"),
+        os.path.join(home, ".reichrc.rsh"),
+    ]
+    files += sorted(glob.glob(os.path.join(home, ".config/rsh/rc.d", "*.rsh")))
+    for path in files:
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, encoding="utf-8") as f:
+                run_source(f.read(), env)
+        except (OSError, RaError) as exc:
+            print("rsh: %s: %s" % (path, exc), file=sys.stderr)
+
 def run_source(src, env):
     result = None
     lines = src.splitlines()
@@ -999,12 +1121,13 @@ def run_source(src, env):
 def load_config():
     cfg = {"segments": ["status", "user", "path", "git"],
            "show_time": True, "show_battery": True, "show_duration": True,
-           "editing_mode": "emacs"}
+           "symbol": "»", "editing_mode": "emacs"}
     try:
         import tomllib
         with open(CONFIG_FILE, "rb") as f:
             data = tomllib.load(f).get("prompt", {})
         cfg.update({k: v for k, v in data.items() if k in cfg or k == "segments"})
+        cfg.update(PROMPT)
     except Exception:
         pass
     return cfg
@@ -1070,6 +1193,7 @@ def short_path(p):
 
 def build_prompt(cfg):
     from prompt_toolkit.formatted_text import FormattedText
+    cfg = dict(cfg); cfg.update(PROMPT)
     parts = []
     st = globals().get("LAST_STATUS", 0)
     if "status" in cfg["segments"] and st not in (0, None):
@@ -1091,12 +1215,13 @@ def build_prompt(cfg):
             parts.append(("class:sep", "  "))
     if cfg.get("show_duration") and globals().get("LAST_DURATION", 0) > 0.4:
         parts.append(("class:dur", "%.2fs  " % globals()["LAST_DURATION"]))
-    parts.append(("class:prompt", " » "))
+    parts.append(("class:prompt", " " + cfg.get("symbol", "»") + " "))
     return FormattedText(parts)
 
 
 def build_rprompt(cfg):
     from prompt_toolkit.formatted_text import FormattedText
+    cfg = dict(cfg); cfg.update(PROMPT)
     parts = []
     if cfg.get("show_time"):
         parts.append(("class:time", time.strftime("%H:%M")))
@@ -1113,15 +1238,19 @@ def build_rprompt(cfg):
 
 def make_style():
     from prompt_toolkit.styles import Style
+    # ANSI indexes, not fixed hex: the prompt follows the terminal palette,
+    # including every base16 theme selected in the app.
     return Style.from_dict({
-        "user": "bold #7aa2f7", "host": "#565f89", "path": "bold #9ece6a",
-        "git-clean": "#9ece6a", "git-dirty": "#e0af68", "err": "bold #f7768e",
-        "dur": "#bb9af7", "time": "#565f89", "battery": "#9ece6a",
-        "battery-low": "bold #f7768e", "sep": "#3b4261", "prompt": "bold #bb9af7",
-        "toolbar": "#565f89", "bottom-toolbar": "bg:#16161e #565f89",
-        "command": "bold #7aa2f7", "keyword": "bold #bb9af7",
-        "string": "#9ece6a", "number": "#ff9e64", "comment": "#565f89",
-        "var": "#7dcfff", "op": "#89ddff",
+        "user": "bold ansibrightblue", "host": "ansibrightblack",
+        "path": "bold ansigreen", "git-clean": "ansigreen",
+        "git-dirty": "ansiyellow", "err": "bold ansired", "dur": "ansimagenta",
+        "time": "ansibrightblack", "battery": "ansigreen",
+        "battery-low": "bold ansired", "sep": "ansibrightblack",
+        "prompt": "bold ansimagenta", "toolbar": "ansibrightblack",
+        "bottom-toolbar": "noreverse ansibrightblack",
+        "command": "bold ansiblue", "keyword": "bold ansimagenta",
+        "string": "ansigreen", "number": "ansiyellow",
+        "comment": "ansibrightblack", "var": "ansicyan", "op": "ansicyan",
     })
 
 
@@ -1245,6 +1374,8 @@ def repl():
 
     globals()["INTERACTIVE"] = True
     env = make_global_env()
+    load_rc(env)
+    cfg.update(PROMPT)
     buffer = ""
     while True:
         try:

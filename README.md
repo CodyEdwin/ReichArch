@@ -31,7 +31,9 @@ small, self-contained "Termux for a full OS", with opencode built in.
 - `reich status` dashboard; `reich backup` for `/home/reich`; `/etc`
   snapshots + daily auto snapshot; weekly AUR DB refresh
 - Standard userland: `ip`/`ss`, `ping`, `dig`, `curl`, `en_US.UTF-8` locale
-- `reichsh` + `rsh`: our shell and structured language (prompt engine,
+- Full terminal theming: 260 palettes (base16 included), editor, import/export
+- `reichsh` + `rsh`: our shell and structured language (rc files, aliases,
+  prompt engine,
   highlighting, suggestions) — bash-backed execution for now
 - `reich aur`: paru-like AUR helper with a local 130k-package database
   (`search/info/get/install/check/upgrade`), colored output

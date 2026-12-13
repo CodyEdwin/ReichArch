@@ -69,7 +69,7 @@ if [ "$MODE" = "code" ]; then
         CMD="exec /usr/local/bin/opencode"
     fi
 else
-    if [ -x /usr/local/bin/reichsh ]; then
+    if [ -x "$R/usr/local/bin/reichsh" ]; then
         CMD="exec /usr/local/bin/reichsh"
     else
         CMD="exec /bin/bash -l"

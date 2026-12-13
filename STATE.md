@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-13 (0.0.15 — rls + component repos).
+Last updated: 2026-12-13 (0.0.16 — full theming + rsh rc system).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -27,7 +27,7 @@ tab for coding inside the OS.
 The previous ALARM rootfs (`rootfs-old`) was deleted on 2026-12-13 after the
 clean rootfs was verified.
 
-## App (com.reicharch, 0.0.12 installed; 0.0.15 built)
+## App (com.reicharch, 0.0.16 installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -58,6 +58,10 @@ clean rootfs was verified.
 - **Locale**: `en_US.UTF-8` generated; sessions export `LANG=en_US.UTF-8`.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
+- **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
+  picker, full editor (UI chrome + all ANSI colors), custom theme save/delete,
+  JSON import/export, cursor style/blink, persisted in `localStorage`. The shell
+  prompt uses ANSI palette indexes, so it recolors with every theme.
 - **Shell**: `reichsh` (interactive) implements the **rsh** language (`.rsh`):
   `let`, `fn`, `if`/`for`/`while`, closures, interpolation, structured pipelines
   (`ls("/etc") | where { |f| ... } | each { |f| ... }`). Builtins include
@@ -66,6 +70,10 @@ clean rootfs was verified.
   clock and battery on the right, syntax highlighting, history suggestions,
   completion menu and a status toolbar. v0 uses bash as the execution backend;
   an own parser/job control is the next stage.
+- **Shell config (rc)**: `/etc/rsh/rshrc`, `~/.rshrc`, `~/.rshrc`
+  and `~/.config/rsh/rc.d/*.rsh`; builtins `alias`/`unalias`, `export`/`unset`,
+  `source`, and live `prompt` settings (segments, time/battery/duration,
+  symbol). Firstboot installs system aliases (`ll`, `la`, `lt`).
 - **ls**: `rls` (Nerd Font icons, colors, grid/long/tree); `ls`, `ll`, `la`,
   `lt` are aliased in interactive shells. The Shell tab now runs `reichsh`.
 - **AUR**: `reich-aur` (paru-like) with a local metadata DB of 130,105 packages
@@ -112,7 +120,7 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 215, versionName 0.0.15.
+- versionCode 216, versionName 0.0.16.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
   (sha256 76d119293342).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
@@ -154,6 +162,8 @@ clean rootfs was verified.
 | reichsh interactive | verified — colored prompt, git/status, battery, right prompt, toolbar |
 | rls | verified — icons/colors/grid/long/tree/symlinks; aliased in profile |
 | Component repos | published: rls, rsh, reich-aur, reich-os (each AGENTS+CHANGELOG) |
+| Terminal themes | verified — 260 themes, search, editor (36 colors), save/import/export, persistence |
+| rsh rc system | verified — system aliases load, `prompt symbol` changes live, rc.d sourced |
 | pacman colors / ILoveCandy | verified — `pacman-conf` reports both; search/info colored on a TTY |
 | `reich upgrade` | verified — snapshot → `pacman -Syu` → branding → service restart |
 | First-boot provisioning | implemented; run on this device; wired into Bootstrap for fresh installs |

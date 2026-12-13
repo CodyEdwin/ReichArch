@@ -125,3 +125,10 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-13 08:34** — Build: debug 0.0.15 76d119293342
 - **2026-12-13 08:35** — Build: release 0.0.15 ecfcbaecd084
 - **2026-12-13 08:35** — 0.0.15: rls (icons/colors/grid/long/tree, ls/ll/la/lt aliases), Shell tab now reichsh; split into component repos rls/rsh/reich-aur/reich-os (each AGENTS+CHANGELOG); vendored reich-aur .SRCINFO/vercmp fixes. debug 76d119293342, release ecfcbaecd084.
+- **2026-12-13 08:59** — Build: debug 0.0.16 760c41996b0d
+- **2026-12-13 09:00** — Build: release 0.0.16 8ec1164f10e8
+- **2026-12-13 09:01** — Build: debug 0.0.16 940c907dd440
+- **2026-12-13 09:02** — Build: release 0.0.16 ae3c5ccf1eb3
+- **2026-12-13 09:04** — Build: debug 0.0.16 ff4599862058
+- **2026-12-13 09:04** — Build: release 0.0.16 3189bf6195b2
+- **2026-12-13 09:05** — 0.0.16: full terminal theming (9 presets + 251 generated base16 schemes, searchable picker, 36-color live editor, custom save/delete, JSON import/export, cursor style/blink, persistence); prompt follows palette via ANSI; rsh rc system with canonical ~/.rshrc + /etc/rsh/rshrc + rc.d, alias/unalias/export/unset/source/prompt. Installed debug 0.0.16 (ff4599862058), release 3189bf6195b2; verified bundled UI (android_asset), 251 base16, rc aliases.

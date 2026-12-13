@@ -90,6 +90,26 @@ echo 'LANG=en_US.UTF-8' > /etc/locale.conf
 mkdir -p /home/reich/projects
 chown reich:reich /home/reich/projects 2>/dev/null || true
 
+# ---- rsh shell configuration -------------------------------------------
+mkdir -p /etc/rsh /home/reich/.config/rsh/rc.d
+cat > /etc/rsh/rshrc <<'EOF'
+# rsh system configuration (managed by ReichArch)
+alias ll='rls -l'
+alias la='rls -la'
+alias lt='rls --tree'
+prompt symbol '»'
+EOF
+if [ ! -f /home/reich/.rshrc ]; then
+    cat > /home/reich/.rshrc <<'EOF'
+# ~/.rshrc — personal rsh configuration
+# alias gs='git status'
+# export EDITOR=vim
+# prompt segments status user path git
+# prompt battery off
+EOF
+    chown -R reich:reich /home/reich/.config/rsh
+fi
+
 # ---- scheduled maintenance ---------------------------------------------
 mkdir -p /etc/cron.d
 cat > /etc/cron.d/reich-snapshot <<'EOF'

@@ -39,13 +39,13 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
 
 | Component | Status | Notes |
 | --- | --- | --- |
-| Shell & coreutils | done | bash, coreutils, util-linux, procps, grep/sed/awk, plus **reichsh/rsh** (our shell + language, v0). |
+| Shell & coreutils | done | bash, coreutils, util-linux, procps, grep/sed/awk, plus **reichsh/rsh** (our shell + language, v0) with bash-style rc files, aliases and a themed prompt. |
 | Editors / tools | done | vim, less, htop, tmux, git, rsync, unzip/zip, man-db, python, openssh, bash-completion, curl/wget. |
 | Networking tools | done | `iproute2` (`ip`, `ss`), `iputils` (`ping`), `bind` (`dig`) installed and verified. |
 | Man pages / docs | done | man-db installed. |
 | AUR helper | done (MVP) | `reich-aur`: local 130k-package DB refreshed weekly by cron, search/info/get/install/check/upgrade, paru-style colors. Unprivileged builds via a locally built fakeroot-tcp; root patched-makepkg fallback; ARM-incompatible recipes fail. |
 | Terminfo | done | `xterm-256color` via ncurses. |
-| Console | done | PTY driven by the app (xterm.js), with the reichsh prompt engine; no physical TTY/framebuffer console. |
+| Console | done | PTY driven by the app (xterm.js) with full theming (260 palettes, editor, import/export) and the reichsh prompt engine; no physical TTY/framebuffer console. |
 
 ## Security
 

@@ -2,6 +2,18 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.16
+
+- Full terminal theming: 9 built-in themes + **251 base16 schemes** (generated
+  from tinted-theming/base16-schemes), searchable picker, live editor for every
+  UI and ANSI colour, custom theme save/delete, JSON import/export, cursor
+  style/blink, persisted across restarts.
+- Shell prompt uses ANSI palette indexes, so it follows the selected theme.
+- rsh rc system: `/etc/rsh/rshrc`, `~/.rshrc`, `~/.rshrc`,
+  `rc.d/*.rsh`; `alias`/`unalias`, `export`/`unset`, `source`, and live
+  `prompt` settings. Firstboot installs system aliases and a user rc template.
+- `scripts/gen-base16.py` regenerates the theme collection.
+
 ## 0.0.15
 
 - `rls`: own ls with Nerd Font icons, colors, grid/long/tree; `ls`, `ll`, `la`,

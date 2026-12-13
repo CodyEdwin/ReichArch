@@ -168,3 +168,24 @@ history autosuggestions, a completion menu, a status toolbar, and a prompt
 engine with status/user/path/git/duration and a right prompt (clock, battery).
 Stage 2 replaces the bash backend with an own parser/executor and job control,
 at which point reichsh can become the default Shell tab.
+
+## ADR-024 — Terminal theming: presets + base16 + editor
+The terminal UI keeps a single theme object per theme: an `ui` map for app
+chrome (CSS variables) and a `term` map for xterm's 16 ANSI colours, cursor and
+selection. Nine curated themes ship in `index.html`; 251 base16 schemes are
+generated into `themes-base16.js` from a pinned checkout of
+`tinted-theming/base16-schemes` (`scripts/gen-base16.py`). The picker is
+searchable, the editor exposes every colour with live preview, custom themes
+are stored in `localStorage`, and JSON import/export allows sharing. Persisting
+only a theme id/object keeps the WebView stateless across app restarts.
+Prompt styles use ANSI palette indexes (not fixed hex), so selecting a theme
+recolours the shell prompt too.
+
+## ADR-025 — rsh rc files, not bashrc
+rsh cannot execute bashrc (different language), so it has its own bash-like
+startup chain: `/etc/rsh/rshrc`, `~/.rshrc`, `~/.rshrc`, then
+`~/.config/rsh/rc.d/*.rsh`, loaded only for interactive shells. rc files are
+rsh scripts. `alias`/`unalias`, `export`/`unset`, `source` and `prompt` are
+builtins; aliases expand before command dispatch. `prompt` updates a runtime
+map read on every prompt, so changes are live. Firstboot seeds the system file
+with `ll`/`la`/`lt` and creates a commented user rc without overwriting it.
