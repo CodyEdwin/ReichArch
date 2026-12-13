@@ -68,14 +68,16 @@ clean rootfs was verified.
   Sway is configured with Super+Return/D/Q/F and workspaces 1–5. `WLR_SCENE_DISABLE_DIRECT_SCANOUT=1`
   is required for wayvnc captures (otherwise grey). No native Android surface yet.
   **Our compositor (preview)**: `reich-comp` (wlroots 0.20 scene graph) renders
-  our panel/background/windows, accepts wayvnc virtual pointer/keyboard input
-  (focus routing, absolute cursor, clean detach), and runs **XWayland** for
-  X11 apps; clicking a window raises and focuses it. Verified with **pcmanfm**
-  (X11 file manager). Select it with
+  our panel/background/windows, accepts wayvnc virtual pointer/keyboard input,
+  runs **XWayland** (verified with **pcmanfm**), and implements the window
+  manager: click-to-focus/raise, Alt+Tab, four workspaces, maximize/snap/
+  minimize/close, Alt+drag move and Alt+right-drag resize. It exposes a panel
+  IPC socket (`$XDG_RUNTIME_DIR/reich-comp.sock`); `reich-shell` renders a real
+  taskbar (left-click activate, middle-click close) and workspace buttons from
+  it, falling back to swaymsg under sway. Select it with
   `REICHDESK_COMPOSITOR=reich-comp reichdesk restart`; sway stays the default
-  until window management/popups/text-input land. No interactive move/resize,
-  maximize, alt-tab, taskbar, workspaces, popups, server-side decorations,
-  multi-output or IME yet.
+  until popups/text-input/tray land. Remaining gaps: xdg-popups, server-side
+  titlebars, fullscreen, tray/notifications, multi-output, IME.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -140,11 +142,11 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 229, versionName 0.0.29.
+- versionCode 230, versionName 0.0.30.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 f2eb6281800b). Installed debug is 0.0.28 (f90c3514e620, desktop
-  key mapping + focus fixes); 0.0.29 changes only the bootstrap session asset
-  (XWayland DISPLAY export).
+  (sha256 1d6cef34d1df). Installed debug is 0.0.28 (f90c3514e620, desktop
+  key mapping + focus fixes); 0.0.29/0.0.30 change only bootstrap assets
+  (XWayland DISPLAY export; taskbar/IPC panel).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
   (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
@@ -198,6 +200,8 @@ clean rootfs was verified.
 | Focus stroke | fixed in 0.0.28 — `DesktopView` disables Android's default focus highlight |
 | XWayland + pcmanfm | verified — pcmanfm (X11) maps over XWayland in reich-comp, accepts keyboard focus/typing, click raises/focuses |
 | X11 focus/raise | verified — clicking an X11 window activates it (X focus) and raises its scene tree; Wayland windows share the same path |
+| Window management | verified — Super+Left snap, Super+2/3 workspaces, Super+M maximize/restore, Super+Q close, Alt+Tab MRU cycle, Alt+drag move, Alt+right-drag resize (foot + pcmanfm over RFB) |
+| Panel IPC + taskbar | verified — reich-shell shows real workspace buttons and task buttons; clicking a task raises/focuses the window; workspace click switches and clears the taskbar; sway fallback retained |
 | Desktop limits | `screencap` is broken on this ROM (missing libjpeg-alpha); no native Android surface yet |
 | pacman colors / ILoveCandy | verified — `pacman-conf` reports both; search/info colored on a TTY |
 | `reich upgrade` | verified — snapshot → `pacman -Syu` → branding → service restart |

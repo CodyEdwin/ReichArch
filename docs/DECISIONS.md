@@ -289,3 +289,23 @@ Wayland and X11 windows. This is the first window-management behaviour and is
 required to use pcmanfm with a terminal open. A full XFCE-like WM (interactive
 move/resize, maximize/minimize, alt-tab, workspaces, taskbar) is a separate
 milestone and needs explicit approval before implementation.
+
+## ADR-033 — Window management belongs in reich-comp; the panel talks over IPC
+The window manager is the compositor: focus, stacking, workspaces, geometry and
+grabs are state of the same wlroots scene, so splitting them into a separate
+process would duplicate ownership and add a protocol between two things that
+must stay in lockstep. `reich-comp` therefore implements the xfwm4 role:
+unified Wayland/X11 view model, MRU focus stack, four workspaces, maximize,
+directional snap, minimize/close, Alt+Tab, Alt+drag move and Alt+right-drag
+resize, and fixed Super shortcuts. Click hit-testing walks a scene node to the
+toplevel tree so CSD shadows and subsurfaces resolve to the window.
+
+The panel is a separate process (one concern per process) and receives state
+over a line-based Unix socket instead of a Wayland protocol. On every change
+the compositor pushes a complete snapshot (`state`, `window`, `end`) and the
+panel sends `activate`, `close` or `workspace` commands. Snapshots are small
+(few windows), eliminate incremental-state bugs, and let the panel be written
+in GTK/Python without a Wayland client library. The listener is nonblocking:
+accepting in a loop on a blocking socket froze the compositor's event loop.
+`reich-shell` keeps a swaymsg fallback so the same binary works under both
+compositors, and retries the socket after a compositor restart.

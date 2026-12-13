@@ -2,6 +2,14 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.30
+
+- Synced the reichdesk 0.8.0 panel: `reich-shell` now reads window/workspace
+  state from `reich-comp` over its Unix socket and renders a taskbar (activate
+  with left click, close with middle click) plus real workspace buttons, with
+  a sway fallback. Full-width panel. App code unchanged.
+- Debug-only build.
+
 ## 0.0.29
 
 - Synced the reichdesk 0.6.0 session script: `reich-comp` now runs XWayland
