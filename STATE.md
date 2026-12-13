@@ -74,10 +74,12 @@ clean rootfs was verified.
   minimize/close, Alt+drag move and Alt+right-drag resize. It exposes a panel
   IPC socket (`$XDG_RUNTIME_DIR/reich-comp.sock`); `reich-shell` renders a real
   taskbar (left-click activate, middle-click close) and workspace buttons from
-  it, falling back to swaymsg under sway. Select it with
+  it, falling back to swaymsg under sway. **xdg-popups** are supported
+  (menus/tooltips; nested, workarea-constrained), and X11 override-redirect
+  menus work (pcmanfm File menu verified). Select it with
   `REICHDESK_COMPOSITOR=reich-comp reichdesk restart`; sway stays the default
-  until popups/text-input/tray land. Remaining gaps: xdg-popups, server-side
-  titlebars, fullscreen, tray/notifications, multi-output, IME.
+  until text-input/tray land. Remaining gaps: server-side titlebars, fullscreen,
+  tray/notifications, popup grabs, multi-output, IME.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -202,6 +204,8 @@ clean rootfs was verified.
 | X11 focus/raise | verified — clicking an X11 window activates it (X focus) and raises its scene tree; Wayland windows share the same path |
 | Window management | verified — Super+Left snap, Super+2/3 workspaces, Super+M maximize/restore, Super+Q close, Alt+Tab MRU cycle, Alt+drag move, Alt+right-drag resize (foot + pcmanfm over RFB) |
 | Panel IPC + taskbar | verified — reich-shell shows real workspace buttons and task buttons; clicking a task raises/focuses the window; workspace click switches and clears the taskbar; sway fallback retained |
+| X11 menus | verified — pcmanfm's File menu maps as an override-redirect window at the correct position; clicking "New Window" opened a second managed window |
+| xdg-popups | implemented — popup scene trees, commit/reposition, workarea unconstrain, nested popups; no Wayland app with menus in the rootfs yet, so the path is compile-verified only |
 | Desktop limits | `screencap` is broken on this ROM (missing libjpeg-alpha); no native Android surface yet |
 | pacman colors / ILoveCandy | verified — `pacman-conf` reports both; search/info colored on a TTY |
 | `reich upgrade` | verified — snapshot → `pacman -Syu` → branding → service restart |
