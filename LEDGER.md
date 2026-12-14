@@ -220,3 +220,5 @@ Format: `- **YYYY-MM-DD HH:MM** — what changed; files/commands; result.`
 - **2026-12-14 02:25** — Build: debug 0.0.52 47954e8565be
 - **2026-12-14 02:45** — Build: debug 0.0.53 0e2a2f6035a1
 - **2026-12-14 02:45** — reichdesk 0.28.0 milestone: xdg popups fixed. The compositor previously aborted on the first real popup (unconstrain before `xdg_surface.initialized`); positioning now happens on map/reposition, grab popups take keyboard focus on map and restore the parent on destroy, and wlroots pointer grabs are honoured (clicking the panel dismisses without activating it). Verified with a GTK4 MenuButton/Popover: render, item selection, Escape, outside click. App 0.0.53 debug 0e2a2f6035a1 built and installed; repos pushed. Also fixed notification cards (`self.app` missing) and added persisted Do Not Disturb earlier in the session.
+- **2026-12-14 02:48** — Build: debug 0.0.54 e9bce496c1f6
+- **2026-12-14 02:48** — reichdesk 0.28.1: configurable desktop icon size (ui.conf 28–56, Settings spin 32–52) applied live on SIGHUP; verified 56/32. App 0.0.54 debug e9bce496c1f6 built and installed; repos pushed.

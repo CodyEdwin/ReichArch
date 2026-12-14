@@ -254,6 +254,7 @@ clean rootfs was verified.
 | WM/IPC hardening | 0.10.x — panel-aligned 30 px workarea, stable creation-order taskbar, nonblocking IPC clients, xdg unmap/X11 dissociate lifecycle, client move/resize/max/min requests |
 | X11 titlebars | verified — cairo/JetBrains Mono title, minimize/maximize/close buttons, titlebar drag, double-click maximize/restore, ≥120 px on-screen clamp |
 | Desktop font | verified — JetBrains Mono Nerd Font installed in the rootfs and used by titlebars/panel/launcher; Bootstrap provisions the TTFs + fc-cache for fresh installs |
+| Icon size | verified — `icon_size` 28–56 (Settings 32–52) re-renders desktop icons live at 56 and 32 px without moving cells |
 | Settings/theme | verified — reich-settings opens from the panel, writes ui.conf, panel/background/titlebar fonts and accent colors reload live; open/apply/reopen without crashes |
 | Fullscreen | verified — Super+F covers the panel above the overlay layer, content fills the output, exit restores geometry/maximized state |
 | Session bus/notifications | verified — private dbus-daemon, org.freedesktop.Notifications host renders/ closes cards over D-Bus (GetCapabilities/Notify/CloseNotification) |

@@ -2,6 +2,11 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.54
+
+- Synced reichdesk 0.28.1: configurable desktop icon size with live SIGHUP.
+- Debug-only build.
+
 ## 0.0.53
 
 - Synced reichdesk 0.28.0: working xdg popups (no pre-init configure crash),
