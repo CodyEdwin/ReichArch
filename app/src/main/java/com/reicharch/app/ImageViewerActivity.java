@@ -2,6 +2,7 @@ package com.reicharch.app;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
@@ -24,6 +25,7 @@ import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import java.io.File;
@@ -67,6 +69,8 @@ public final class ImageViewerActivity extends Activity {
 
     private GridView grid;
     private TextView empty;
+    private LinearLayout loading;
+    private boolean loaded;
     private ImageAdapter adapter;
     private File cacheDir;
     private LruCache<String, Bitmap> thumbs;
@@ -153,11 +157,36 @@ public final class ImageViewerActivity extends Activity {
         empty.setTextColor(0xFF7B8794);
         empty.setTextSize(16);
         empty.setGravity(Gravity.CENTER);
+        empty.setVisibility(View.GONE);
         FrameLayout.LayoutParams emptyParams = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         emptyParams.gravity = Gravity.CENTER;
         content.addView(empty, emptyParams);
+
+        loading = new LinearLayout(this);
+        loading.setOrientation(LinearLayout.VERTICAL);
+        loading.setGravity(Gravity.CENTER);
+        loading.setClickable(false);
+        ProgressBar spinner = new ProgressBar(
+                this, null, android.R.attr.progressBarStyleLarge);
+        spinner.setIndeterminate(true);
+        spinner.setIndeterminateTintList(
+                ColorStateList.valueOf(0xFF1793D1));
+        TextView loadingText = new TextView(this);
+        loadingText.setText("Loading images\u2026");
+        loadingText.setTextColor(0xFF7B8794);
+        loadingText.setTextSize(15);
+        loadingText.setGravity(Gravity.CENTER);
+        loadingText.setPadding(0, dp(10), 0, 0);
+        loading.addView(spinner);
+        loading.addView(loadingText);
+        FrameLayout.LayoutParams loadingParams =
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        loadingParams.gravity = Gravity.CENTER;
+        content.addView(loading, loadingParams);
 
         root.addView(bar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -200,11 +229,26 @@ public final class ImageViewerActivity extends Activity {
         super.onBackPressed();
     }
 
+    private void showInitialLoading() {
+        if (loaded || !images.isEmpty()) {
+            return;
+        }
+        loading.setVisibility(View.VISIBLE);
+        empty.setVisibility(View.GONE);
+    }
+
+    private void finishLoading(boolean hasImages) {
+        loaded = true;
+        loading.setVisibility(View.GONE);
+        empty.setVisibility(hasImages ? View.GONE : View.VISIBLE);
+    }
+
     private void refresh() {
         if (refreshing) {
             return;
         }
         refreshing = true;
+        showInitialLoading();
         final String cachePath = cacheDir.getAbsolutePath();
         new Thread(() -> {
             int found = 0;
@@ -258,12 +302,12 @@ public final class ImageViewerActivity extends Activity {
                     images.clear();
                     images.addAll(shown);
                     adapter.notifyDataSetChanged();
-                    empty.setVisibility(images.isEmpty()
-                            ? View.VISIBLE : View.GONE);
+                    finishLoading(!images.isEmpty());
                 });
                 Log.i(TAG, "gallery refresh: " + found + " images");
             } catch (Throwable t) {
                 Log.w(TAG, "gallery refresh failed", t);
+                runOnUiThread(() -> finishLoading(!images.isEmpty()));
             } finally {
                 refreshing = false;
             }

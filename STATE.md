@@ -46,7 +46,7 @@ rootfs. The Kali host no longer bind-mounts its own projects into the chroot:
 symlink. The host keeps `/root/Projects` and `/root/opencode-discord` as
 symlinks back into the rootfs so older commands still resolve.
 
-## App (com.reicharch, 0.0.64 debug installed)
+## App (com.reicharch, 0.0.66 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -197,9 +197,9 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Version / artifacts
 
-- versionCode 264, versionName 0.0.64 (debug, debuggable).
+- versionCode 266, versionName 0.0.66 (debug, debuggable).
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 427a544df76169c4). Installed is 0.0.64 debug (in-place over 0.0.63; app data preserved); 0.0.29–0.0.64 add
+  (sha256 b9d13ac09d851eab). Installed is 0.0.66 debug (in-place over 0.0.65; app data preserved); 0.0.29–0.0.66 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -212,7 +212,7 @@ symlinks back into the rootfs so older commands still resolve.
   the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
   in-place updates; the properly signed release requires uninstalling the
   debug-key build first.
-- Live rootfs and the installed 0.0.64 APK assets carry reichdesk 0.28.14
+- Live rootfs and the installed 0.0.66 APK assets carry reichdesk 0.28.15
   (`reich-shell`/`reich-comp`), 0.28.13 (UI/history) and 0.28.12
   (`reich-desktop`).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
@@ -295,13 +295,14 @@ symlinks back into the rootfs so older commands still resolve.
 | XDG popup parent move | verified — GTK4 popover clamps at the right edge and follows the parent through an Alt+drag with the popover open; unconstrain box translated to toplevel space; reichdesk 0.28.4 |
 | Always on Top | verified — two pcmanfm windows; the on-top window stayed above the focused window; toggling off let the focused window come forward; reichdesk 0.28.5 |
 | Sticky windows | verified — sticky window stayed visible on Workspace 2 and in the taskbar; unstickying removed it from Workspace 2/taskbar and it returned on Workspace 1; reichdesk 0.28.14 |
+| Taskbar on-top/sticky | verified — the taskbar menu shows Always on Top/Remove from Top and Always on Visible Workspace/Only on This Workspace with state-aware labels; on-top raises, sticky keeps the window/taskbar across workspaces; reichdesk 0.28.15 |
 | Move to Workspace | verified — pcmanfm moved to Workspace 2 via the menu, switched with the panel, saw `* Workspace 2`, then moved back to Workspace 1; reichdesk 0.28.6 |
 | Notification history | verified — bell count, persisted 50-entry history card, Clear, DND suppresses the card but records history, normal cards after DND off; reichdesk 0.28.13 |
 | Window edge snapping | verified — Desktop snapped to Projects' right edge (x=600), workarea right (x=680), left (x=0) and bottom (y=400) via compositor IPC geometry; reichdesk 0.28.7 |
 | Resize edge snapping | verified — IPC geometry: resize to workarea 1280x770, right edge to the foot window right (1090), bottom to its bottom (695); reichdesk 0.28.8 |
 | Edge-drag resize | verified — plain left drag on the bottom-right edge gave 603x403, the left edge snapped to the foot window (x=190, w=413), the bottom edge gave h=573; reichdesk 0.28.9 |
 | Terminal scroll/repaint | implemented — OpenCode scrolls the transcript with PageUp/PageDown, and the accessory bar sends those sequences; TUI raw backlog replay is skipped and a SIGWINCH toggle forces a clean repaint on attach; app 0.0.61 |
-| In-app image viewer | verified — 🖼 opens a 3-column gallery; newest 30 per source, sorted by capture mtime; tap opens a contain-fit pinch/pan viewer (fit log: 1280x800 in 1468x581, scale 0.726) with horizontal swipe, ‹ › buttons and an n/total counter; app 0.0.63 |
+| In-app image viewer | verified — 🖼 opens a 3-column gallery; newest 30 per source, sorted by capture mtime; a spinner shows during the first scan; tap opens a contain-fit pinch/pan viewer (fit log: 1280x800 in 1468x581, scale 0.726) with horizontal swipe, ‹ › buttons and an n/total counter; app 0.0.65/66 |
 | Desktop multi-select | verified — rubber band selects intersecting icons; group drag shifts the selection (collision with outsiders falls back to the dragged tile); right-click trashes N selected items; Select All/Arrange work |
 | Desktop rename | verified — modal layer card, Enter applies, Escape cancels; empty/slash/hidden/existing names rejected with an inline error; directory watcher still reloads after external changes |
 | Tray menus | verified — SNI dbusmenu rendered as layer cards (icons, toggles, separators, disabled rows, nested submenus); Event("clicked") delivered; items without a menu fall back to ContextMenu |

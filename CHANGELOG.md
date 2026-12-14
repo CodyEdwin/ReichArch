@@ -2,6 +2,18 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.66
+
+- Bundles reichdesk 0.28.15: taskbar right-click on-top/sticky entries with
+  state-aware labels and IPC commands.
+- Debug-only build.
+
+## 0.0.65
+
+- Image viewer: an indeterminate spinner with "Loading images…" shows during the
+  first gallery scan/copy instead of a blank, seemingly stuck screen.
+- Debug-only build.
+
 ## 0.0.64
 
 - Bundles reichdesk 0.28.14: sticky windows ("Always on Visible Workspace")
@@ -105,6 +117,8 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
   Clear, and DND synchronization.
 - Synced reichdesk 0.28.14: sticky windows (Always on Visible Workspace) and
   the taskbar workspace/sticky refresh fix.
+- Synced reichdesk 0.28.15: taskbar on-top/sticky entries, state-aware labels,
+  and the `ontop`/`sticky` IPC commands.
 - Terminal input hardening: disable Android IME autocorrect/spellcheck/
   autocomplete composition on the hidden textarea, dedupe PTY resize
   notifications (one per actual grid change), debounce keyboard resize, and add
