@@ -2,6 +2,14 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.89
+
+- Portrait/landscape rotations now relayout the desktop: the panel moves to
+  the bottom and the background/icon layer resize with the output instead of
+  keeping the previous geometry.
+- Bootstrap compositor synced with reichdesk 0.31.4.
+- Debug-only build.
+
 ## 0.0.88
 
 - **Drag and drop onto the desktop**: the compositor now accepts client drags,
