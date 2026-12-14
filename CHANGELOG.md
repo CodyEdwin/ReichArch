@@ -2,6 +2,21 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.80
+
+- **Consistent dark windows.** GTK apps are now dark with the ReichArch
+  purple/green icons (GTK reads theme/font from dconf; the desktop seeds
+  Adwaita + prefer-dark + the UI font at session start). The terminal
+  (foot) gets a dark theme-matched CSD titlebar instead of the white default,
+  a larger font, and a green prompt.
+- **No glitchy wallpaper banding**: the 1px/3px scanline overlay and the teal
+  horizon line are gone; smooth purple gradient.
+- **No stray titlebar**: unmapped X11 helper windows no longer paint a
+  duplicate titlebar strip across the top of the screen.
+- Larger default desktop font (15px) and panel (40px) for phone readability.
+- Bootstrap assets synced with reichdesk 0.30.8 (compositor, reich-bg,
+  reichdesk, reich_ui, foot.ini, icon index, gtk settings, profile/bashrc).
+
 ## 0.0.79
 
 - Dynamic desktop resolution: the viewer sends its surface size to the

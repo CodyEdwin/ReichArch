@@ -92,6 +92,14 @@ final class Bootstrap {
             installAsset("bootstrap/session.sh", Paths.SESSION_SCRIPT, "755");
             installAsset("bootstrap/reich", Paths.ROOTFS + "/usr/local/bin/reich", "755");
             installAsset("bootstrap/profile.sh", Paths.ROOTFS + "/etc/profile.d/reicharch.sh", "644");
+            // Green themed prompt for interactive shells (never clobber an
+            // existing user .bashrc).
+            if (!new java.io.File(Paths.ROOTFS + "/home/reich/.bashrc").exists()) {
+                installAsset("bootstrap/bashrc",
+                        Paths.ROOTFS + "/home/reich/.bashrc", "644");
+                RootShell.exec("chown 1000:1000 " + Paths.ROOTFS
+                        + "/home/reich/.bashrc", 10_000);
+            }
 
             try {
                 listener.progress(94, "Provisioning opencode\u2026");
@@ -203,6 +211,16 @@ final class Bootstrap {
                         Paths.ROOTFS + "/usr/local/bin/reich-display", "755");
                 // Force pcmanfm onto XWayland so our server-side titlebar (and
                 // its window menu) applies instead of GTK's CSD headerbar.
+                // Terminal theme: dark palette + theme-matched CSD titlebar
+                // (foot falls back to light CSDs when no server decoration
+                // manager is available).
+                RootShell.exec("mkdir -p " + Paths.ROOTFS
+                        + "/home/reich/.config/foot", 10_000);
+                installAsset("bootstrap/foot.ini",
+                        Paths.ROOTFS + "/home/reich/.config/foot/foot.ini",
+                        "644");
+                RootShell.exec("chown -R 1000:1000 " + Paths.ROOTFS
+                        + "/home/reich/.config/foot", 10_000);
                 installAsset("bootstrap/pcmanfm.desktop",
                         Paths.ROOTFS + "/usr/share/applications/pcmanfm.desktop",
                         "644");
