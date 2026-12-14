@@ -116,7 +116,7 @@ symlinks back into the rootfs so older commands still resolve.
   multi-select, group drag, drag-to-folder, multi-item trash, keyboard
   operations (arrow focus, Home/End, type-ahead, Shift+arrow range,
   Ctrl+click/Ctrl+A/Space/Enter/Delete/F2/Escape via ON_DEMAND focus), per-icon
-  Open/Rename/Properties/Trash menu, desktop Arrange/Select All/terminal/
+  Open/Rename/Properties/Trash menu, desktop Arrange/Select All/New Folder/terminal/
   file-manager settings menu; Shift+arrow selects a rectangular block),
   and a **configurable panel height** (ui.conf/panel-height spin; shell and
   workarea reload live). Bootstrap installs the
@@ -212,9 +212,9 @@ symlinks back into the rootfs so older commands still resolve.
   the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
   in-place updates; the properly signed release requires uninstalling the
   debug-key build first.
-- Live rootfs has reichdesk 0.28.10 (`reich-comp` + `reich-desktop`); the
+- Live rootfs has reichdesk 0.28.11 (`reich-comp` + `reich-desktop`); the
   installed 0.0.61 APK asset carries 0.28.5 — the next debug build bundles
-  0.28.10.
+  0.28.11.
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
   unhealthy ("Transport endpoint is not connected"); APKs live in the build
   tree and are installed via `pm install`.
@@ -287,6 +287,7 @@ symlinks back into the rootfs so older commands still resolve.
 | Modifier state | verified — compositor now forwards live modifiers and includes them on keyboard enter (was passing the keyboard pointer as modifiers). Uppercase typing in foot and Ctrl+click work; previously garbage/no Ctrl |
 | Desktop keyboard | verified — ON_DEMAND focus on click but not at startup; Ctrl+click additive, Ctrl+A, Delete trashes selection, F2 opens rename, Escape clears; clicking foot restores typing |
 | Desktop Home/End/type-ahead | verified — Home→Projects, End→charlie, `b`→bravo, `c`→charlie; the missing visible focus-ring CSS was restored; reichdesk 0.28.10 |
+| Desktop new folder | verified — created/renamed `demo` through the menu, auto-selected rename text, icon at (0,1), JSON persisted; removing it pruned the placement; reichdesk 0.28.11 |
 | Desktop drag-to-folder | verified — dropping one or several icons on a directory moves the files, drops their grid entries and reloads; dropping on files still swaps |
 | Icon properties | verified — per-icon card shows name/type/symlink target/location/size(+item count)/modified/permissions/owner; Close/Escape; rebuilt per open |
 | Desktop range selection | verified — Shift+Down twice selected aaa–ccc, Shift+Up shrank the block to aaa–bbb; `rect_range()` is unit-tested; reichdesk 0.28.3 |
