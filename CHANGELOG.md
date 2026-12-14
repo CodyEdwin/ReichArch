@@ -12,6 +12,9 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
 - Moved the Android SDK/NDK, JDK and Gradle caches into the rootfs and verified
   a full debug APK build there (`./gradlew :app:assembleDebug`, BUILD
   SUCCESSFUL). Host paths are symlinks; build inside the chroot.
+- `scripts/build.sh` and `scripts/release.sh` now use `scripts/paths.sh` to
+  find the SD card (`/sdcard` or `/mnt/sdcard`), so in-chroot builds land where
+  the app can install them.
 
 ## 0.0.55
 
