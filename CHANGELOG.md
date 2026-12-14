@@ -2,6 +2,13 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.49
+
+- Synced reichdesk 0.27.0: compositor modifier-state fix (Ctrl/Shift now reach
+  clients; modifiers sent on keyboard enter), desktop ON_DEMAND keyboard focus
+  with Ctrl+click/Ctrl+A/Delete/F2/Escape.
+- Debug-only build.
+
 ## 0.0.48
 
 - Synced reichdesk 0.26.0: desktop drag-to-folder for single and multi
