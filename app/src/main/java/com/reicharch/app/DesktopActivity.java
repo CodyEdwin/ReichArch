@@ -25,6 +25,7 @@ public final class DesktopActivity extends Activity implements NativeDesktopView
     private EditText input;
     private Button ctrlBtn;
     private Button altBtn;
+    private TextView mouseBtn;
     private boolean ctrl;
     private boolean alt;
 
@@ -55,16 +56,25 @@ public final class DesktopActivity extends Activity implements NativeDesktopView
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.END);
-        TextView keyboard = iconButton("⌨");
+        mouseBtn = iconButton("M");
+        mouseBtn.setContentDescription("Mouse capture");
+        mouseBtn.setOnClickListener(v -> toggleCursorMode());
+        TextView keyboard = iconButton("KB");
+        keyboard.setContentDescription("Keyboard");
         keyboard.setOnClickListener(v -> toggleKeys());
         TextView close = iconButton("✕");
+        close.setContentDescription("Close desktop");
         close.setOnClickListener(v -> finish());
+        top.addView(mouseBtn);
         top.addView(keyboard);
         top.addView(close);
         FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT);
-        tp.gravity = Gravity.TOP | Gravity.END;
+        /* Bottom-right: the desktop panel occupies the top-right, so the
+         * Android overlay must not cover it. */
+        tp.gravity = Gravity.BOTTOM | Gravity.END;
+        tp.bottomMargin = 64;
         root.addView(top, tp);
 
         root.addView(buildKeys(), bottomParams());
@@ -97,8 +107,8 @@ public final class DesktopActivity extends Activity implements NativeDesktopView
         TextView v = new TextView(this);
         v.setText(text);
         v.setTextColor(0xffd7dde5);
-        v.setTextSize(17);
-        v.setPadding(24, 8, 24, 8);
+        v.setTextSize(14);
+        v.setPadding(18, 8, 18, 8);
         v.setBackgroundColor(0x88000000);
         return v;
     }
@@ -170,6 +180,15 @@ public final class DesktopActivity extends Activity implements NativeDesktopView
         lp.setMargins(2, 0, 2, 0);
         b.setLayoutParams(lp);
         return b;
+    }
+
+    private void toggleCursorMode() {
+        boolean on = !view.isCursorMode();
+        view.setCursorMode(on);
+        mouseBtn.setBackgroundColor(on ? 0xff7b2cbf : 0x88000000);
+        mouseBtn.setTextColor(on ? 0xff04121c : 0xffd7dde5);
+        status.setText(on ? "Mouse capture on — touch M to release" : "");
+        status.postDelayed(() -> status.setText(""), 4000);
     }
 
     private void toggleKeys() {

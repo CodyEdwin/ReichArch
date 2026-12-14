@@ -74,6 +74,7 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
     private float cursorY;
     private boolean pointerCaptured;
     private boolean captureRequested;
+    private boolean cursorMode;
     private float mouseX;
     private float mouseY;
 
@@ -133,6 +134,31 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
         client.start();
     }
 
+    boolean isCursorMode() {
+        return cursorMode;
+    }
+
+    /** Opt-in immersive cursor mode: hides Android's pointer and shows the
+     * compositor's real cursor. Off by default so the mouse can leave the
+     * viewer normally. */
+    void setCursorMode(boolean on) {
+        cursorMode = on;
+        NativeDesktopClient c = client;
+        if (c != null) {
+            c.cursorOverlay(on);
+        }
+        if (on) {
+            requestFocus();
+        } else {
+            if (hasPointerCapture()) {
+                releasePointerCapture();
+            }
+            pointerCaptured = false;
+            captureRequested = false;
+            hideLocalCursor();
+        }
+    }
+
     @Override
     protected void onDetachedFromWindow() {
         if (hasPointerCapture()) {
@@ -158,6 +184,9 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
                 return;
             }
             attempts = 0;
+            if (cursorMode) {
+                c.cursorOverlay(true);
+            }
             fbW = width;
             fbH = height;
             layout();
@@ -260,7 +289,8 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
     private void maybeCapturePointer(float x, float y) {
         mouseX = x;
         mouseY = y;
-        if (pointerCaptured || captureRequested || !isAttachedToWindow()) {
+        if (!cursorMode || pointerCaptured || captureRequested ||
+                !isAttachedToWindow()) {
             return;
         }
         captureRequested = true;

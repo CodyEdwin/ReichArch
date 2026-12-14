@@ -2,6 +2,20 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.77
+
+- Phone-sized desktop: the compositor output is 1534x720, so the viewer shows
+  the full desktop with no letterbox.
+- Mouse freedom by default: cursor/pointer capture is opt-in via the compact
+  **M** button at the bottom-right (touch to toggle). Off = Android's pointer
+  behaves normally and can leave the viewer; on = Android's pointer is hidden
+  (when capture is granted) and the composited desktop cursor with real shapes
+  is shown.
+- The Android overlay (M / KB / ✕) moved to the bottom-right and compacted so
+  it no longer covers the desktop panel.
+- Fixed scroll forwarding while pointer capture is active; relative motion,
+  buttons and wheel share one path. Debug-only build.
+
 ## 0.0.75
 
 - Full desktop cursors: the compositor renders the real cursor (Adwaita theme,

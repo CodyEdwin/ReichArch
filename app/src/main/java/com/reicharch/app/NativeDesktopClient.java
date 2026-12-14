@@ -283,4 +283,8 @@ final class NativeDesktopClient {
     boolean modifiers(int mask) {
         return send(6, mask, 0);
     }
+
+    boolean cursorOverlay(boolean on) {
+        return send(8, on ? 1 : 0, 0);
+    }
 }
