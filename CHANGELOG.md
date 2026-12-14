@@ -95,6 +95,8 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
   select-all.
 - Synced reichdesk 0.28.12: .desktop launcher icons on the desktop with
   NoDisplay filtering and Terminal/Exec handling.
+- Synced reichdesk 0.28.13: panel notification history bell with persistence,
+  Clear, and DND synchronization.
 - Terminal input hardening: disable Android IME autocorrect/spellcheck/
   autocomplete composition on the hidden textarea, dedupe PTY resize
   notifications (one per actual grid change), debounce keyboard resize, and add
