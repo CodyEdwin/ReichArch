@@ -2,6 +2,12 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.48
+
+- Synced reichdesk 0.26.0: desktop drag-to-folder for single and multi
+  selections, plus a read-only per-icon Properties card.
+- Debug-only build.
+
 ## 0.0.47
 
 - Synced reichdesk 0.25.0: configurable top/bottom panel (Settings dropdown,

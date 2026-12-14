@@ -94,8 +94,9 @@ clean rootfs was verified.
   Alt+Tab switcher**
   (MRU list with target highlight), a **desktop icon layer** (`reich-desktop`,
   transparent BOTTOM layer; persisted grid with drag/swap, rubber-band
-  multi-select, group drag, multi-item trash, per-icon Open/Rename/Trash menu,
-  desktop Arrange/Select All/terminal/file-manager settings menu),
+  multi-select, group drag, drag-to-folder, multi-item trash, per-icon
+  Open/Rename/Properties/Trash menu, desktop Arrange/Select All/terminal/
+  file-manager settings menu),
   and a **configurable panel height** (ui.conf/panel-height spin; shell and
   workarea reload live). Bootstrap installs the
   JetBrains Mono TTFs + `fc-cache`. Select with
@@ -172,15 +173,15 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 247, versionName 0.0.47.
+- versionCode 248, versionName 0.0.48.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 be4a6453c5b7). Installed debug is 0.0.47; 0.0.29–0.0.47 add
+  (sha256 ca947b5401f1). Installed debug is 0.0.48; 0.0.29–0.0.48 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
   Alt+Tab switcher, panel height, desktop model module, clock calendar, taskbar
   window menu, compositor window menu, XWayland pcmanfm override, XDG
-  autostart, desktop multi-select, panel position).
+  autostart, desktop multi-select, panel position, drag-to-folder).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
   (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
@@ -251,6 +252,8 @@ clean rootfs was verified.
 | System tray (SNI) | verified — watcher owns org.kde.StatusNotifierWatcher; a test SNI item rendered its IconPixmap and received Activate + ContextMenu; items are removed on bus-name vanish |
 | Alt+Tab switcher | verified — compositor cairo card lists MRU windows, highlights the target, hides on Alt release/click; works above windows/fullscreen |
 | Desktop icons | verified — transparent bottom layer shows ~/Desktop on a persisted grid (desktop-icons.json); drag moves, dropping on an occupied cell swaps; per-icon Open/Rename/Trash menu; desktop menu with Arrange by Name/terminal/file manager/settings; double-click opens pcmanfm; stays below normal windows |
+| Desktop drag-to-folder | verified — dropping one or several icons on a directory moves the files, drops their grid entries and reloads; dropping on files still swaps |
+| Icon properties | verified — per-icon card shows name/type/symlink target/location/size(+item count)/modified/permissions/owner; Close/Escape; rebuilt per open |
 | Desktop multi-select | verified — rubber band selects intersecting icons; group drag shifts the selection (collision with outsiders falls back to the dragged tile); right-click trashes N selected items; Select All/Arrange work |
 | Desktop rename | verified — modal layer card, Enter applies, Escape cancels; empty/slash/hidden/existing names rejected with an inline error; directory watcher still reloads after external changes |
 | Tray menus | verified — SNI dbusmenu rendered as layer cards (icons, toggles, separators, disabled rows, nested submenus); Event("clicked") delivered; items without a menu fall back to ContextMenu |
