@@ -2,6 +2,15 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.73
+
+- Bundles reichdesk 0.30.4: fixes the global pointer freeze after dragging a
+  client-side-decorated window (Settings/GTK headerbar, foot CSD titlebar).
+  The compositor now delivers the grab's release, decrements `pointer_down`,
+  and has a physical-button guard/watchdog. Verified direct and through the
+  app.
+- Debug-only build.
+
 ## 0.0.72
 
 - Bootstrap installs the ReichArch purple/green icon theme (index + ten SVG
