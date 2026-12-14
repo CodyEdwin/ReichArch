@@ -175,6 +175,11 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void images() {
+            runOnUiThread(() -> startActivity(new Intent(MainActivity.this, ImageViewerActivity.class)));
+        }
+
+        @JavascriptInterface
         public String state() {
             return stateJson();
         }

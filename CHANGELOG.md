@@ -2,6 +2,14 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.58
+
+- **In-app image viewer**: a 🖼 button in the terminal bar opens a 3-column
+  gallery of recent screenshots from `~/Pictures/ReichArch`, `/tmp/opencode`
+  and `/data/local/reicharch`. It refreshes every 2.5 s via a short root-shell
+  copy, samples thumbnails, and opens a pinch/pan/double-tap full-screen view.
+- Debug-only build.
+
 ## 0.0.57
 
 - Debug build with the terminal input hardening baked into the APK: IME
@@ -32,6 +40,8 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
   the app can install them.
 - Synced reichdesk 0.28.3: Shift+arrow rectangular range selection on the
   desktop (unit-tested model helper; grow/shrink verified live).
+- Synced reichdesk 0.28.4: xdg popups re-constrain when their parent window
+  moves or resizes (translated toplevel-space box, coalesced idle).
 - Terminal input hardening: disable Android IME autocorrect/spellcheck/
   autocomplete composition on the hidden textarea, dedupe PTY resize
   notifications (one per actual grid change), debounce keyboard resize, and add

@@ -196,6 +196,7 @@
     <button class="primary" id="installBtn" hidden>Install</button>
     <button id="restartBtn" hidden>Restart</button>
     <button class="icon" id="desktopBtn" title="Desktop">🖥</button>
+    <button class="icon" id="imagesBtn" title="Images">🖼</button>
     <button class="icon" id="themeBtn" title="Theme">🎨</button>
     <button class="icon" id="linksBtn" title="Links">🔗</button>
     <button class="icon" id="reloadBtn" title="Reload UI">↻</button>
@@ -700,6 +701,11 @@
   document.getElementById('desktopClose').addEventListener('click', function () {
     desktopOverlay.hidden = true;
     desktopFrame.src = 'about:blank';
+  });
+
+  document.getElementById('imagesBtn').addEventListener('click', function () {
+    try { N.images(); } catch (e) { N.toast('Image viewer unavailable'); }
+    this.blur();
   });
 
   document.getElementById('themeBtn').addEventListener('click', openThemeSheet);

@@ -35,6 +35,13 @@
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|density"
             android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />
 
+        <activity
+            android:name=".ImageViewerActivity"
+            android:exported="false"
+            android:label="Images"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|density"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+
         <service
             android:name=".ReichService"
             android:exported="false"
