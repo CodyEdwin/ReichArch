@@ -2,6 +2,12 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.55
+
+- Synced reichdesk 0.28.2: keyboard navigation for the X11 window menu
+  (arrows/Enter/Escape, first-row selection).
+- Debug-only build.
+
 ## 0.0.54
 
 - Synced reichdesk 0.28.1: configurable desktop icon size with live SIGHUP.

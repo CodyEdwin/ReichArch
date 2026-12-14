@@ -190,7 +190,7 @@ clean rootfs was verified.
   Alt+Tab switcher, panel height, desktop model module, clock calendar, taskbar
   window menu, compositor window menu, XWayland pcmanfm override, XDG
   autostart, desktop multi-select, panel position, drag-to-folder, desktop
-  keyboard focus, window-menu move/resize, xdg popups).
+  keyboard focus, window-menu move/resize + keyboard, xdg popups).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
   (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
@@ -274,7 +274,7 @@ clean rootfs was verified.
 | Panel height | verified — panel 30↔38 px live via ui.conf/SIGHUP; compositor workarea follows on SIGUSR1; Settings spin 24–48 |
 | Clock calendar | verified — clock is a flat button; click opens a layer card under it with Gtk.Calendar month/year navigation, today highlighted; hides on leave/before the session menu |
 | XDG autostart | verified — a visible `~/.config/autostart` entry executed at session start and a `Hidden=true` entry was skipped; user entries override system ones by file name |
-| Window menu | verified — right-click on an X11 titlebar shows Maximize/Restore, Minimize, Move, Resize, Close; Move/Resize are sticky (follow without a button, click commits, Escape restores); actions, outside/Escape dismissal and hover work; right/middle no longer drag. pcmanfm is forced to XWayland for server-side decor |
+| Window menu | verified — right-click on an X11 titlebar shows Maximize/Restore, Minimize, Move, Resize, Close; Move/Resize are sticky (follow without a button, click commits, Escape restores); Up/Down navigate with wrap, Enter/Space activate, Escape closes, first row selected on open; actions, outside/Escape dismissal and hover work; right/middle no longer drag. pcmanfm is forced to XWayland for server-side decor |
 | Workarea clamp | verified — moves keep the titlebar inside the top/bottom panel workarea; resizes stop at the workarea edge |
 | Taskbar window menu | verified — right-click task shows Activate/Maximize·Restore/Minimize/Close; minimize dims the task and restores from the taskbar; max/restore fills the workarea |
 | Audio | blocked — `/dev/snd` exists and `aplay -l` sees the card, but Android's audio HAL holds the PCM (`Device or resource busy`); PipeWire/WirePlumber were installed and reverted from the session startup. No desktop volume control is shipped. |
@@ -285,7 +285,7 @@ clean rootfs was verified.
 | Panel height | verified — panel 30↔38 px live via ui.conf/SIGHUP; compositor workarea follows on SIGUSR1; Settings spin 24–48 |
 | Clock calendar | verified — clock is a flat button; click opens a layer card under it with Gtk.Calendar month/year navigation, today highlighted; hides on leave/before the session menu |
 | XDG autostart | verified — a visible `~/.config/autostart` entry executed at session start and a `Hidden=true` entry was skipped; user entries override system ones by file name |
-| Window menu | verified — right-click on an X11 titlebar shows Maximize/Restore, Minimize, Move, Resize, Close; Move/Resize are sticky (follow without a button, click commits, Escape restores); actions, outside/Escape dismissal and hover work; right/middle no longer drag. pcmanfm is forced to XWayland for server-side decor |
+| Window menu | verified — right-click on an X11 titlebar shows Maximize/Restore, Minimize, Move, Resize, Close; Move/Resize are sticky (follow without a button, click commits, Escape restores); Up/Down navigate with wrap, Enter/Space activate, Escape closes, first row selected on open; actions, outside/Escape dismissal and hover work; right/middle no longer drag. pcmanfm is forced to XWayland for server-side decor |
 | Workarea clamp | verified — moves keep the titlebar inside the top/bottom panel workarea; resizes stop at the workarea edge |
 | Taskbar window menu | verified — right-click task shows Activate/Maximize·Restore/Minimize/Close; minimize dims the task and restores from the taskbar; max/restore fills the workarea |
 | Audio | blocked — `/dev/snd` exists and `aplay -l` sees the card, but Android's audio HAL holds the PCM (`Device or resource busy`); PipeWire/WirePlumber were installed and reverted from the session startup. No desktop volume control is shipped. |
