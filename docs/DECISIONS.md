@@ -409,3 +409,19 @@ ptmxmode=000 devpts) made foot fail with "failed to open PTY"; `session.sh`
 mounts a private devpts on the rootfs path only (never the global /dev/pts)
 when the ptmx node is missing. Bootstrap now installs `reich-comp` and the
 desktop model module so app upgrades carry the compositor fixes.
+
+## ADR-042 — Projects and OpenCode data live in the rootfs (no host bind)
+The Kali host tree is disposable and a previous `rm -rf` already followed the
+`home/reich/host-projects` bind and destroyed host projects. The canonical
+workspace is therefore `/home/reich/projects` **inside** the rootfs, and the
+opencode database/history is `/home/reich/.local/share/opencode`. `session.sh`
+removes any stale bind and creates `host-projects` as a symlink instead.
+Because pre-migration sessions reference `/root/Projects` and
+`/root/.local/share/opencode`, the rootfs keeps those as symlinks (with `/root`
+mode 711) so old chats can still open the files they cite. The host keeps
+`/root/Projects` and `/root/opencode-discord` symlinked back into the rootfs
+only for compatibility. All 20 historical chats were migrated by copying a
+consistent sqlite snapshot, remapping `session_v2.directory` to
+`/home/reich/projects`, and verifying each with `opencode session export`.
+Consequence: a rootfs reinstall loses history unless it is backed up; the host
+tree is no longer a source of truth.

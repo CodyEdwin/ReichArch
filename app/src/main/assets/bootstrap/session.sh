@@ -26,12 +26,30 @@ mount -t tmpfs tmpfs "$R/dev/shm" 2>/dev/null
 chmod 1777 "$R/dev/shm" 2>/dev/null
 mount -o bind /sdcard "$R/mnt/sdcard" 2>/dev/null
 
-# Host projects (Kali/NetHunter tree) for reference; writable workspace.
-HOST_PROJECTS=/data/local/nhsystem/kali-arm64/root/Projects
-mkdir -p "$R/home/reich/projects" "$R/home/reich/host-projects" 2>/dev/null
-if [ -d "$HOST_PROJECTS" ]; then
-    mount -o bind "$HOST_PROJECTS" "$R/home/reich/host-projects" 2>/dev/null
+# Projects live inside the rootfs. Keep the legacy "host-projects" name as an
+# alias, but never bind a host tree into the chroot: on 2026-12-13 an rm on a
+# disposable root followed such a bind and wiped the host project tree.
+mkdir -p "$R/home/reich/projects" 2>/dev/null
+if [ -d "$R/home/reich/host-projects" ] && [ ! -L "$R/home/reich/host-projects" ]; then
+    umount -l "$R/home/reich/host-projects" 2>/dev/null
+    rmdir "$R/home/reich/host-projects" 2>/dev/null
 fi
+[ -e "$R/home/reich/host-projects" ] || ln -sfn projects "$R/home/reich/host-projects" 2>/dev/null
+
+# Absolute paths recorded by pre-migration sessions (/root was the old home and
+# /root/Projects held the Kali project tree). Point them at the in-rootfs data
+# so old chats can still open the files they reference.
+alias_link() { # alias_link TARGET LINK
+    if [ -d "$2" ] && [ ! -L "$2" ]; then
+        mv "$2" "$2.root-backup-$(date +%s)" 2>/dev/null || return 0
+    fi
+    ln -sfn "$1" "$2" 2>/dev/null
+}
+mkdir -p "$R/root/.local/share" 2>/dev/null
+alias_link /home/reich/projects "$R/root/Projects"
+alias_link /home/reich/.local/share/opencode "$R/root/.local/share/opencode"
+alias_link /home/reich/projects/opencode-discord "$R/root/opencode-discord"
+chmod 711 "$R/root" 2>/dev/null
 
 rm -f "$R/etc/resolv.conf" 2>/dev/null
 printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' > "$R/etc/resolv.conf" 2>/dev/null

@@ -2,6 +2,14 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## Unreleased
+
+- Moved all project trees and the complete OpenCode history into the rootfs.
+  `session.sh` no longer bind-mounts the Kali `Projects` tree; `host-projects`
+  is a symlink, and `/root/Projects` / `/root/opencode-discord` are compatibility
+  symlinks. All 20 chats were remapped to `/home/reich/projects` and verified
+  with `opencode session export`.
+
 ## 0.0.55
 
 - Signed **release** APK cut on request: `app-release.apk`

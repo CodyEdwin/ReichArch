@@ -84,6 +84,14 @@ roadmap, and must stay modular (small modules, comments where the why matters).
 - `pm`/`am` need binder. If binder nodes are missing (`/dev/binderfs` empty),
   stop and ask for a reboot; do not attempt to recreate binder devices.
 - The rootfs is `/data/local/reicharch/rootfs`; do not delete it.
+- **Everything now lives in the rootfs.** Project trees are
+  `/home/reich/projects` and opencode history is
+  `/home/reich/.local/share/opencode`. Never re-introduce a host bind for
+  `/home/reich/host-projects` (it is a symlink alias). The Kali host keeps
+  `/root/Projects` and `/root/opencode-discord` as symlinks into the rootfs for
+  compatibility.
+- On the Kali host, `/data` is a symlink to `/proc/1/root/data`; `getcwd()`
+  fails there for git/Python even after `cd`. Run git from inside the chroot.
 - The release keystore (`app/reicharch-release.keystore`) is gitignored and
   must never be committed.
 

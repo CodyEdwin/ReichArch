@@ -19,7 +19,10 @@ tab for coding inside the OS.
 | `/data/local/reicharch/rootfs` | clean ReichArch rootfs (built from packages, ~1.4 GB) |
 | `/data/local/reicharch/session.sh` | hot-editable session bootstrap |
 | `/data/local/reicharch/cache` | downloads/scratch |
-| `/home/reich` (inside) | user home; `~/projects` writable; `~/host-projects` = Kali Projects bind |
+| `/home/reich` (inside) | user home; `~/projects` is the canonical project tree |
+| `~/host-projects` (inside) | symlink to `~/projects` (legacy alias; no bind mount) |
+| `~/.local/share/opencode` (inside) | opencode DB, shell output and logs; all host chats migrated |
+| `/root/Projects`, `/root/.local/share/opencode`, `/root/opencode-discord` (inside) | compatibility symlinks for pre-migration session paths (`/root` is mode 711) |
 | `/usr/local/bin/opencode` | opencode binary (266 MB, provisioned) |
 | `/run/reich/doas` | suid `doas` on tmpfs (workaround for `/data` nosuid) |
 | `/var/backups/reich` (inside) | config snapshots (`etc.tar.gz` + package lists) |
@@ -27,7 +30,13 @@ tab for coding inside the OS.
 The previous ALARM rootfs (`rootfs-old`) was deleted on 2026-12-13 after the
 clean rootfs was verified.
 
-## App (com.reicharch, 0.0.28 installed)
+Since 2026-12-14 the project trees and the opencode history live **inside** the
+rootfs. The Kali host no longer bind-mounts its own projects into the chroot:
+`session.sh` removes any stale `host-projects` mount and recreates it as a
+symlink. The host keeps `/root/Projects` and `/root/opencode-discord` as
+symlinks back into the rootfs so older commands still resolve.
+
+## App (com.reicharch, 0.0.55 release installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -181,9 +190,9 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 250, versionName 0.0.50.
+- versionCode 255, versionName 0.0.55.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 2ced5b63c6cd). Installed debug is 0.0.50; 0.0.29–0.0.50 add
+  (sha256 1bea8d42e8db). Installed (dev-key release compat) is 0.0.55; 0.0.29–0.0.55 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -306,6 +315,13 @@ clean rootfs was verified.
 
 ## Incidents
 
+- 2026-12-14: migrated all projects (476 MB) and the full opencode history
+  (20 chats) into the rootfs (`~/projects`, `~/.local/share/opencode`). Verified
+  byte-for-byte with sha256 manifests and by exporting the migrated sessions;
+  only then removed the host trees with `rm -rf --one-file-system`. The host
+  `/data` path is a symlink into `/proc/1/root`, so `git`/Python `getcwd()`
+  fails there when run from the Kali host; run git inside the chroot. The old
+  `host-projects` bind is gone.
 - 2026-12-13: deleting `rootfs-old` with `rm -rf` followed the
   `home/reich/host-projects` bind mount and removed the Kali-side projects
   (`mobilefps-*`, `copper-atlas`, `runelite-mobile`). ReichArch and
@@ -315,6 +331,9 @@ clean rootfs was verified.
 
 ## Known issues / cautions
 
+- Replacing `opencode.db` while `opencode serve --service` is running leaves
+  the service on the old file handle (`session export` returns 404). Kill the
+  chroot service after a DB swap, or use `opencode --standalone`.
 - `opencode session list` can return `[]` while `session_v2` in
   `~/.local/share/opencode/opencode.db` still holds sessions; the app lists the
   DB directly with the rootfs `sqlite3` and falls back to the CLI.
