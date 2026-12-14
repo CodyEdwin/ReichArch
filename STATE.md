@@ -212,8 +212,8 @@ symlinks back into the rootfs so older commands still resolve.
   the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
   in-place updates; the properly signed release requires uninstalling the
   debug-key build first.
-- Live rootfs has reichdesk 0.28.7 (`reich-comp`); the installed 0.0.61 APK
-  asset carries 0.28.5 — the next debug build bundles 0.28.7.
+- Live rootfs has reichdesk 0.28.8 (`reich-comp`); the installed 0.0.61 APK
+  asset carries 0.28.5 — the next debug build bundles 0.28.8.
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
   unhealthy ("Transport endpoint is not connected"); APKs live in the build
   tree and are installed via `pm install`.
@@ -292,6 +292,7 @@ symlinks back into the rootfs so older commands still resolve.
 | Always on Top | verified — two pcmanfm windows; the on-top window stayed above the focused window; toggling off let the focused window come forward; reichdesk 0.28.5 |
 | Move to Workspace | verified — pcmanfm moved to Workspace 2 via the menu, switched with the panel, saw `* Workspace 2`, then moved back to Workspace 1; reichdesk 0.28.6 |
 | Window edge snapping | verified — Desktop snapped to Projects' right edge (x=600), workarea right (x=680), left (x=0) and bottom (y=400) via compositor IPC geometry; reichdesk 0.28.7 |
+| Resize edge snapping | verified — IPC geometry: resize to workarea 1280x770, right edge to the foot window right (1090), bottom to its bottom (695); reichdesk 0.28.8 |
 | Terminal scroll/repaint | implemented — PgUp/PgDn accessory keys; TUI raw backlog replay skipped and a SIGWINCH toggle forces a clean repaint on attach; app 0.0.61 (live confirmation pending) |
 | In-app image viewer | verified — 🖼 opens a 3-column gallery; newest 30 per source, sorted by capture mtime; tap opens a pinch/pan viewer with horizontal swipe, ‹ › buttons and an n/total counter; app 0.0.59 |
 | Desktop multi-select | verified — rubber band selects intersecting icons; group drag shifts the selection (collision with outsiders falls back to the dragged tile); right-click trashes N selected items; Select All/Arrange work |

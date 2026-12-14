@@ -69,6 +69,8 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
   with the current workspace marked.
 - Synced reichdesk 0.28.7: window edge snapping to the workarea and adjacent
   windows while moving; IPC window snapshots include geometry.
+- Synced reichdesk 0.28.8: resize-edge snapping to the workarea and adjacent
+  windows, preserving the opposite edge.
 - Terminal input hardening: disable Android IME autocorrect/spellcheck/
   autocomplete composition on the hidden textarea, dedupe PTY resize
   notifications (one per actual grid change), debounce keyboard resize, and add
