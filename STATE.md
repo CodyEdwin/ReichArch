@@ -102,8 +102,9 @@ clean rootfs was verified.
   `REICHDESK_COMPOSITOR=reich-comp reichdesk restart`; sway stays the default
   Remaining gaps: lock screen (deferred: the `reich` account has no password,
   so a PAM lock would lock the device out until root intervention), IME
-  composition, audio/volume, popup grabs, multi-output, desktop icon
-  properties and drag-to-folder; Ctrl+click selection is unavailable because
+  composition, audio/volume (ALSA devices are exclusively owned by Android's
+  audio HAL, so direct playback is EBUSY), popup grabs, multi-output, desktop
+  icon properties and drag-to-folder; Ctrl+click selection is unavailable because
   the desktop layer takes no keyboard focus (use the rubber band/Select All);
   window menu has no Move/Resize items (titlebar drag and Alt+drag/resize cover
   those).
@@ -171,15 +172,15 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 246, versionName 0.0.46.
+- versionCode 247, versionName 0.0.47.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 4224b5e45fe5). Installed debug is 0.0.46; 0.0.29–0.0.46 add
+  (sha256 be4a6453c5b7). Installed debug is 0.0.47; 0.0.29–0.0.47 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
   Alt+Tab switcher, panel height, desktop model module, clock calendar, taskbar
   window menu, compositor window menu, XWayland pcmanfm override, XDG
-  autostart, desktop multi-select).
+  autostart, desktop multi-select, panel position).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
   (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
@@ -254,19 +255,23 @@ clean rootfs was verified.
 | Desktop rename | verified — modal layer card, Enter applies, Escape cancels; empty/slash/hidden/existing names rejected with an inline error; directory watcher still reloads after external changes |
 | Tray menus | verified — SNI dbusmenu rendered as layer cards (icons, toggles, separators, disabled rows, nested submenus); Event("clicked") delivered; items without a menu fall back to ContextMenu |
 | Implicit pointer grab | verified — dragging a desktop icon across the terminal keeps motion/release on the desktop surface; fixes dropped drags. Layer unmap now clears keyboard focus and returns it to the previous window |
+| Panel position | verified — `panel_position=top/bottom` sets the anchored edge, compositor workarea, desktop grid reserve and menu side; a live SIGHUP re-execs the panel and switches both ways without a session restart |
 | Panel height | verified — panel 30↔38 px live via ui.conf/SIGHUP; compositor workarea follows on SIGUSR1; Settings spin 24–48 |
 | Clock calendar | verified — clock is a flat button; click opens a layer card under it with Gtk.Calendar month/year navigation, today highlighted; hides on leave/before the session menu |
 | XDG autostart | verified — a visible `~/.config/autostart` entry executed at session start and a `Hidden=true` entry was skipped; user entries override system ones by file name |
 | Window menu | verified — right-click on an X11 titlebar shows Maximize/Restore, Minimize, Close; actions work, Escape/outside click dismiss, hover follows; right/middle no longer drag. pcmanfm is forced to XWayland so it uses the server-side titlebar |
 | Taskbar window menu | verified — right-click task shows Activate/Maximize·Restore/Minimize/Close; minimize dims the task and restores from the taskbar; max/restore fills the workarea |
+| Audio | blocked — `/dev/snd` exists and `aplay -l` sees the card, but Android's audio HAL holds the PCM (`Device or resource busy`); PipeWire/WirePlumber were installed and reverted from the session startup. No desktop volume control is shipped. |
 | App desktop auto-start | verified — `reichdesk stop`, then starting `DesktopActivity` brought up reich-comp + panel + desktop + foot + wayvnc in ~4.5 s with no manual command; RFB retries cover the startup window |
 | Chroot devpts repair | verified — app-side start previously hit `foot: failed to open PTY (ENODEV)` when /dev/pts was a host tmpfs; session.sh now mounts a private devpts on the rootfs path only |
 | Session menu | verified — layer-shell card below the power button (Settings/Restart/Close), hides on leave/action; no parentless-popup crash |
+| Panel position | verified — `panel_position=top/bottom` sets the anchored edge, compositor workarea, desktop grid reserve and menu side; a live SIGHUP re-execs the panel and switches both ways without a session restart |
 | Panel height | verified — panel 30↔38 px live via ui.conf/SIGHUP; compositor workarea follows on SIGUSR1; Settings spin 24–48 |
 | Clock calendar | verified — clock is a flat button; click opens a layer card under it with Gtk.Calendar month/year navigation, today highlighted; hides on leave/before the session menu |
 | XDG autostart | verified — a visible `~/.config/autostart` entry executed at session start and a `Hidden=true` entry was skipped; user entries override system ones by file name |
 | Window menu | verified — right-click on an X11 titlebar shows Maximize/Restore, Minimize, Close; actions work, Escape/outside click dismiss, hover follows; right/middle no longer drag. pcmanfm is forced to XWayland so it uses the server-side titlebar |
 | Taskbar window menu | verified — right-click task shows Activate/Maximize·Restore/Minimize/Close; minimize dims the task and restores from the taskbar; max/restore fills the workarea |
+| Audio | blocked — `/dev/snd` exists and `aplay -l` sees the card, but Android's audio HAL holds the PCM (`Device or resource busy`); PipeWire/WirePlumber were installed and reverted from the session startup. No desktop volume control is shipped. |
 | App desktop auto-start | verified — `reichdesk stop`, then starting `DesktopActivity` brought up reich-comp + panel + desktop + foot + wayvnc in ~4.5 s with no manual command; RFB retries cover the startup window |
 | Chroot devpts repair | verified — app-side start previously hit `foot: failed to open PTY (ENODEV)` when /dev/pts was a host tmpfs; session.sh now mounts a private devpts on the rootfs path only |
 | Popup safety | parentless xdg popups (GTK layer-surface popovers) are ignored with a log instead of crashing; own menus use layer surfaces |

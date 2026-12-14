@@ -2,6 +2,14 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.47
+
+- Synced reichdesk 0.25.0: configurable top/bottom panel (Settings dropdown,
+  compositor workarea, desktop grid reservation, menus above a bottom panel,
+  live switch via panel re-exec); override-redirect X11 decor fix; calendar/
+  session card auto-hide.
+- Debug-only build.
+
 ## 0.0.46
 
 - Synced reichdesk 0.24.0: desktop rubber-band multi-select, group drag with
