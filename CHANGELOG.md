@@ -73,6 +73,8 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
   windows, preserving the opposite edge.
 - Synced reichdesk 0.28.9: plain edge-drag resizing for X11 server-decorated
   windows (6 px borders, corners, titlebar buttons keep priority).
+- Synced reichdesk 0.28.10: desktop Home/End, type-ahead, and the restored
+  visible keyboard focus ring.
 - Terminal input hardening: disable Android IME autocorrect/spellcheck/
   autocomplete composition on the hidden textarea, dedupe PTY resize
   notifications (one per actual grid change), debounce keyboard resize, and add

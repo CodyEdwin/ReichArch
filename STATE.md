@@ -114,8 +114,8 @@ symlinks back into the rootfs so older commands still resolve.
   (MRU list with target highlight), a **desktop icon layer** (`reich-desktop`,
   transparent BOTTOM layer; persisted grid with drag/swap, rubber-band
   multi-select, group drag, drag-to-folder, multi-item trash, keyboard
-  operations (arrow focus, Shift+arrow range, Ctrl+click/Ctrl+A/Space/Enter/
-  Delete/F2/Escape via ON_DEMAND focus), per-icon
+  operations (arrow focus, Home/End, type-ahead, Shift+arrow range,
+  Ctrl+click/Ctrl+A/Space/Enter/Delete/F2/Escape via ON_DEMAND focus), per-icon
   Open/Rename/Properties/Trash menu, desktop Arrange/Select All/terminal/
   file-manager settings menu; Shift+arrow selects a rectangular block),
   and a **configurable panel height** (ui.conf/panel-height spin; shell and
@@ -212,8 +212,9 @@ symlinks back into the rootfs so older commands still resolve.
   the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
   in-place updates; the properly signed release requires uninstalling the
   debug-key build first.
-- Live rootfs has reichdesk 0.28.9 (`reich-comp`); the installed 0.0.61 APK
-  asset carries 0.28.5 — the next debug build bundles 0.28.9.
+- Live rootfs has reichdesk 0.28.10 (`reich-comp` + `reich-desktop`); the
+  installed 0.0.61 APK asset carries 0.28.5 — the next debug build bundles
+  0.28.10.
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
   unhealthy ("Transport endpoint is not connected"); APKs live in the build
   tree and are installed via `pm install`.
@@ -285,6 +286,7 @@ symlinks back into the rootfs so older commands still resolve.
 | Desktop icons | verified — transparent bottom layer shows ~/Desktop on a persisted grid (desktop-icons.json); drag moves, dropping on an occupied cell swaps; per-icon Open/Rename/Trash menu; desktop menu with Arrange by Name/terminal/file manager/settings; double-click opens pcmanfm; stays below normal windows |
 | Modifier state | verified — compositor now forwards live modifiers and includes them on keyboard enter (was passing the keyboard pointer as modifiers). Uppercase typing in foot and Ctrl+click work; previously garbage/no Ctrl |
 | Desktop keyboard | verified — ON_DEMAND focus on click but not at startup; Ctrl+click additive, Ctrl+A, Delete trashes selection, F2 opens rename, Escape clears; clicking foot restores typing |
+| Desktop Home/End/type-ahead | verified — Home→Projects, End→charlie, `b`→bravo, `c`→charlie; the missing visible focus-ring CSS was restored; reichdesk 0.28.10 |
 | Desktop drag-to-folder | verified — dropping one or several icons on a directory moves the files, drops their grid entries and reloads; dropping on files still swaps |
 | Icon properties | verified — per-icon card shows name/type/symlink target/location/size(+item count)/modified/permissions/owner; Close/Escape; rebuilt per open |
 | Desktop range selection | verified — Shift+Down twice selected aaa–ccc, Shift+Up shrank the block to aaa–bbb; `rect_range()` is unit-tested; reichdesk 0.28.3 |
