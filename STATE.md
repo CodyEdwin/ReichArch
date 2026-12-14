@@ -46,7 +46,7 @@ rootfs. The Kali host no longer bind-mounts its own projects into the chroot:
 symlink. The host keeps `/root/Projects` and `/root/opencode-discord` as
 symlinks back into the rootfs so older commands still resolve.
 
-## App (com.reicharch, 0.0.55 release installed)
+## App (com.reicharch, 0.0.56 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -197,9 +197,9 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Version / artifacts
 
-- versionCode 255, versionName 0.0.55.
+- versionCode 256, versionName 0.0.56 (debug, debuggable).
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 1bea8d42e8db). Installed (dev-key release compat) is 0.0.55; 0.0.29–0.0.55 add
+  (sha256 a5b49132a64ee859). Installed is 0.0.56 debug (in-place over the 0.0.55 dev-key release-compat; app data preserved); 0.0.29–0.0.56 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -340,6 +340,12 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Known issues / cautions
 
+- Inactive Code tabs keep their OpenCode TUI and agent alive. If the app
+  reopens on an old tab, that agent can start a long build in the background
+  (this filled RAM and made the WebView reload/garbled input on 2026-12-14).
+  Close unused tabs with ×. Stop a runaway turn with
+  `opencode api POST /api/session/<id>/interrupt` (Basic auth from
+  `~/.local/state/opencode/service.json`).
 - Replacing `opencode.db` while `opencode serve --service` is running leaves
   the service on the old file handle (`session export` returns 404). Kill the
   chroot service after a DB swap, or use `opencode --standalone`.
