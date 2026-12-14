@@ -2,6 +2,12 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.50
+
+- Synced reichdesk 0.27.1: window menu Move/Resize as sticky grabs
+  (click-to-commit, Escape restores), workarea-clamped moves and resizes.
+- Debug-only build.
+
 ## 0.0.49
 
 - Synced reichdesk 0.27.0: compositor modifier-state fix (Ctrl/Shift now reach

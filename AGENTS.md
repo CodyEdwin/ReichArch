@@ -49,8 +49,10 @@ agent). **Follow it before touching anything.**
   in the same session.
 - **If you make an architectural choice**, add an ADR to `docs/DECISIONS.md`.
 - **If you cut a release**, update `CHANGELOG.md`.
-- **Version policy**: only the last component increments — `0.0.1`, `0.0.2`,
-  `0.0.3`, … Never bump major/minor. Increment `versionCode` by 1.
+- **Version policy**: the Android app increments `0.0.x` by one per build
+  (`versionCode` +1) — never bump major/minor. Component repositories use
+  semantic versions: patch bumps for incremental work and fixes, minor bumps
+  only at milestones, never a major bump.
 - **Record incidents** (data loss risks, broken boot, mount damage, reverts)
   in the ledger immediately, with what was tried and what fixed it.
 - Prefer committing to git with a descriptive message. The ledger is for
