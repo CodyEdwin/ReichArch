@@ -2,6 +2,16 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.83
+
+- **Desktop audio playback.** The app connects to the session's `reich-audio`
+  helper (127.0.0.1:5902) and plays the stream through an AudioTrack
+  (48 kHz stereo S16). Starts/stops with the desktop activity and retries
+  quietly while the session boots; Android's media volume controls it.
+- Bootstrap installs the `reich-audio` helper and the updated session script
+  (PipeWire null sink `reich_sink`, default sink, PULSE env).
+- Debug-only build.
+
 ## 0.0.81
 
 - Wayland apps now use the desktop's **server-side titlebar**: consistent

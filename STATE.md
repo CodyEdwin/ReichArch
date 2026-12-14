@@ -46,7 +46,7 @@ rootfs. The Kali host no longer bind-mounts its own projects into the chroot:
 symlink. The host keeps `/root/Projects` and `/root/opencode-discord` as
 symlinks back into the rootfs so older commands still resolve.
 
-## App (com.reicharch, 0.0.81 debug installed)
+## App (com.reicharch, 0.0.83 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -196,9 +196,9 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Version / artifacts
 
-- versionCode 281, versionName 0.0.81 (debug, debuggable).
+- versionCode 283, versionName 0.0.83 (debug, debuggable).
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 97856ec9ca8c5829). Installed is 0.0.81 debug (in-place over 0.0.80; app data preserved); 0.0.29–0.0.81 add
+  (sha256 59aaf2d0e54174ea). Installed is 0.0.83 debug (in-place over 0.0.82; app data preserved); 0.0.29–0.0.83 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -211,7 +211,7 @@ symlinks back into the rootfs so older commands still resolve.
   the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
   in-place updates; the properly signed release requires uninstalling the
   debug-key build first.
-- Live rootfs and the installed 0.0.81 APK assets carry reichdesk **0.30.9**
+- Live rootfs and the installed 0.0.83 APK assets carry reichdesk **0.31.0**
   (`reich-comp`, `reich-display`, `reich-shell`, `reich-start`, `reich_ui.py`,
   `reich_start_menu.py`, terminal logo, ReichArch icon theme) and the shared
   `reich_apps.py`. Bootstrap installs the icon theme + GTK settings.
@@ -257,6 +257,7 @@ symlinks back into the rootfs so older commands still resolve.
 | Native desktop transport | verified — `reich-display` serves whole BGRA frames on 5901; frames match grim; the app renders them in `NativeDesktopView`; wayvnc/RFB removed from the session |
 | Native desktop input | verified through the app — tap/drag, long-press taskbar menu, typing filters the Start menu, Escape closes it; Bluetooth mouse paths implemented |
 | Start menu | verified — terminal orb opens the compact menu (no dim); closes via ✕, Escape, click/pointer leave, focus loss and the orb; typing filters programs |
+| Desktop audio | verified — session starts PipeWire + a null sink, helper hello/stream at 48 kHz stereo, app AudioTrack connected with an active track; test tone captured from the sink monitor |
 | Wayland server-side decorations | verified — foot uses the themed titlebar: double-click maximize/restore, left-half snap, right-edge resize, right-click window menu; X11 unchanged |
 | Opaque window frame | verified — clicks in foot's cell-rounded right/bottom strip hit the window; no wallpaper bleed |
 | Dark GTK theming | verified — Pcmanfm (XWayland) renders Adwaita-dark with ReichArch purple/green icons; dconf sync reapplies after a fresh desktop start |
@@ -331,7 +332,7 @@ symlinks back into the rootfs so older commands still resolve.
 | Window menu | verified — right-click on an X11 titlebar shows Maximize/Restore, Always on Top/Remove from Top, Always on Visible Workspace/Only on This Workspace, Minimize, Move, Resize, Workspace 1..4 (current marked), Close; Move/Resize are sticky (follow without a button, click commits, Escape restores); Up/Down navigate with wrap, Enter/Space activate, Escape closes, first row selected on open; actions, outside/Escape dismissal and hover work; right/middle no longer drag. pcmanfm is forced to XWayland for server-side decor |
 | Workarea clamp | verified — moves keep the titlebar inside the top/bottom panel workarea; resizes stop at the workarea edge |
 | Taskbar window menu | verified — right-click task shows Activate/Maximize·Restore/Minimize/Close; minimize dims the task and restores from the taskbar; max/restore fills the workarea |
-| Audio | blocked — `/dev/snd` exists and `aplay -l` sees the card, but Android's audio HAL holds the PCM (`Device or resource busy`); PipeWire/WirePlumber were installed and reverted from the session startup. No desktop volume control is shipped. |
+| Audio | working — PipeWire null sink `reich_sink` (Android owns the real ALSA PCM); `reich-audio` streams the monitor on :5902 and the app plays it via AudioTrack. Playback only: no mic capture, no desktop volume UI (Android media volume). |
 | App desktop auto-start | verified — starting `DesktopActivity` brings up reich-comp + reich-display + panel + desktop; the native client retries while it starts |
 | Chroot devpts repair | verified — app-side start previously hit `foot: failed to open PTY (ENODEV)` when /dev/pts was a host tmpfs; session.sh now mounts a private devpts on the rootfs path only |
 | Session menu | verified — layer-shell card below the power button (Settings/Restart/Close), hides on leave/action; no parentless-popup crash |
@@ -342,7 +343,7 @@ symlinks back into the rootfs so older commands still resolve.
 | Window menu | verified — right-click on an X11 titlebar shows Maximize/Restore, Always on Top/Remove from Top, Always on Visible Workspace/Only on This Workspace, Minimize, Move, Resize, Workspace 1..4 (current marked), Close; Move/Resize are sticky (follow without a button, click commits, Escape restores); Up/Down navigate with wrap, Enter/Space activate, Escape closes, first row selected on open; actions, outside/Escape dismissal and hover work; right/middle no longer drag. pcmanfm is forced to XWayland for server-side decor |
 | Workarea clamp | verified — moves keep the titlebar inside the top/bottom panel workarea; resizes stop at the workarea edge |
 | Taskbar window menu | verified — right-click task shows Activate/Maximize·Restore/Minimize/Close; minimize dims the task and restores from the taskbar; max/restore fills the workarea |
-| Audio | blocked — `/dev/snd` exists and `aplay -l` sees the card, but Android's audio HAL holds the PCM (`Device or resource busy`); PipeWire/WirePlumber were installed and reverted from the session startup. No desktop volume control is shipped. |
+| Audio | working — PipeWire null sink `reich_sink` (Android owns the real ALSA PCM); `reich-audio` streams the monitor on :5902 and the app plays it via AudioTrack. Playback only: no mic capture, no desktop volume UI (Android media volume). |
 | App desktop auto-start | verified — starting `DesktopActivity` brings up reich-comp + reich-display + panel + desktop; the native client retries while it starts |
 | Chroot devpts repair | verified — app-side start previously hit `foot: failed to open PTY (ENODEV)` when /dev/pts was a host tmpfs; session.sh now mounts a private devpts on the rootfs path only |
 | xdg popups | verified — a GTK4 MenuButton/popover renders, selects and closes on Escape; outside clicks are grabbed (clicking the panel dismisses the popover without activating the panel control); pre-init unconstrain crash fixed; focus restored to the parent |

@@ -20,6 +20,7 @@ import android.widget.TextView;
 public final class DesktopActivity extends Activity implements NativeDesktopView.Status {
 
     private NativeDesktopView view;
+    private NativeAudioClient audio;
     private TextView status;
     private LinearLayout keys;
     private EditText input;
@@ -87,6 +88,34 @@ public final class DesktopActivity extends Activity implements NativeDesktopView
                 status.setText(text);
             }
         }));
+        // Desktop audio (null-sink monitor over localhost). Retries quietly
+        // until the session's reich-audio helper is up.
+        audio = new NativeAudioClient();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (audio != null) {
+            audio.start();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        if (audio != null) {
+            audio.stop();
+        }
+        super.onStop();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (audio != null) {
+            audio.stop();
+            audio = null;
+        }
+        super.onDestroy();
     }
 
     private FrameLayout.LayoutParams match() {

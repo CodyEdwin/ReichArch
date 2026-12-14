@@ -207,6 +207,8 @@ final class Bootstrap {
                         + " >/dev/null 2>&1 || true", 30_000);
                 installAsset("bootstrap/reich-comp",
                         Paths.ROOTFS + "/usr/local/bin/reich-comp", "755");
+                installAsset("bootstrap/reich-audio",
+                        Paths.ROOTFS + "/usr/local/bin/reich-audio", "755");
                 installAsset("bootstrap/reich-display",
                         Paths.ROOTFS + "/usr/local/bin/reich-display", "755");
                 // Force pcmanfm onto XWayland so our server-side titlebar (and
