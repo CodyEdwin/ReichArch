@@ -2,6 +2,15 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.63
+
+- Image viewer: full-screen images now contain-fit the window (centred,
+  whole image visible) with zoom/pan relative to the fit scale; a double tap
+  toggles between fit and 2x.
+- Bundles reichdesk 0.28.13 (notification history) and 0.28.12 (desktop
+  launchers).
+- Debug-only build.
+
 ## 0.0.62
 
 - Debug build bundling reichdesk 0.28.11: workspace move, move/resize/edge-drag

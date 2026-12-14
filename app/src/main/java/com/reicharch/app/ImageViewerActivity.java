@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
@@ -518,6 +519,7 @@ public final class ImageViewerActivity extends Activity {
         private final ScaleGestureDetector scale;
         private final GestureDetector taps;
         private SwipeListener swipeListener;
+        private float baseScale = 1f;
         private float lastX;
         private float lastY;
         private float downX;
@@ -542,13 +544,13 @@ public final class ImageViewerActivity extends Activity {
                     new GestureDetector.SimpleOnGestureListener() {
                         @Override
                         public boolean onDoubleTap(MotionEvent event) {
-                            if (currentScale() > 1.05f) {
-                                matrix.reset();
+                            if (currentScale() > baseScale * 1.05f) {
+                                fitToView();
                             } else {
                                 matrix.postScale(2f, 2f,
                                         event.getX(), event.getY());
+                                setImageMatrix(matrix);
                             }
-                            setImageMatrix(matrix);
                             return true;
                         }
                     });
@@ -566,8 +568,45 @@ public final class ImageViewerActivity extends Activity {
 
         void reset(Bitmap bitmap) {
             matrix.reset();
+            baseScale = 1f;
             setImageBitmap(bitmap);
             setImageMatrix(matrix);
+            post(this::fitToView);
+        }
+
+        private boolean zoomed() {
+            return currentScale() > baseScale * 1.01f;
+        }
+
+        /** Contain the whole image in the view, centred. */
+        private void fitToView() {
+            Drawable drawable = getDrawable();
+            if (drawable == null || getWidth() == 0 || getHeight() == 0) {
+                return;
+            }
+            int dw = drawable.getIntrinsicWidth();
+            int dh = drawable.getIntrinsicHeight();
+            if (dw <= 0 || dh <= 0) {
+                return;
+            }
+            float scale = Math.min(getWidth() / (float) dw,
+                                   getHeight() / (float) dh);
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "fit " + dw + "x" + dh + " in " + getWidth() + "x"
+                        + getHeight() + " scale=" + scale);
+            }
+            matrix.reset();
+            matrix.setScale(scale, scale);
+            matrix.postTranslate((getWidth() - dw * scale) / 2f,
+                                 (getHeight() - dh * scale) / 2f);
+            baseScale = scale;
+            setImageMatrix(matrix);
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            super.onSizeChanged(w, h, oldw, oldh);
+            fitToView();
         }
 
         @Override
@@ -585,7 +624,7 @@ public final class ImageViewerActivity extends Activity {
                             && !scale.isInProgress()) {
                         float x = event.getX();
                         float y = event.getY();
-                        if (currentScale() > 1.01f) {
+                        if (zoomed()) {
                             matrix.postTranslate(x - lastX, y - lastY);
                         } else {
                             // Preview horizontally; snap back unless the
@@ -598,23 +637,22 @@ public final class ImageViewerActivity extends Activity {
                     }
                     break;
                 case MotionEvent.ACTION_UP:
-                    if (currentScale() <= 1.01f) {
+                    if (!zoomed()) {
                         float dx = event.getX() - downX;
                         float dy = event.getY() - downY;
-                        matrix.reset();
-                        setImageMatrix(matrix);
                         if (swipeListener != null
                                 && Math.abs(dx) > dp(60)
                                 && Math.abs(dx) > Math.abs(dy) * 1.3f) {
                             swipeListener.onSwipe(dx < 0 ? 1 : -1);
+                        } else {
+                            fitToView();
                         }
                     }
                     dragging = false;
                     break;
                 case MotionEvent.ACTION_CANCEL:
-                    if (currentScale() <= 1.01f) {
-                        matrix.reset();
-                        setImageMatrix(matrix);
+                    if (!zoomed()) {
+                        fitToView();
                     }
                     dragging = false;
                     break;
