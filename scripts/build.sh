@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the debug APK and drops it in /sdcard/Download.
+# Builds the debug APK and drops it on the mounted SD card.
 set -e
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 cd "$HERE"
@@ -13,7 +13,8 @@ sh scripts/build-native.sh
 
 VER=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle | head -1)
 APK="$HERE/app/build/outputs/apk/debug/app-debug.apk"
-OUT="/sdcard/Download/ReichArch-$VER-debug.apk"
+. "$HERE/scripts/paths.sh"
+OUT="$(download_dir "$HERE")/ReichArch-$VER-debug.apk"
 cp "$APK" "$OUT" 2>/dev/null || echo "warning: could not copy to $OUT"
 
 echo
