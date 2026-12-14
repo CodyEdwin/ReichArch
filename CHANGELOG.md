@@ -2,6 +2,12 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.64
+
+- Bundles reichdesk 0.28.14: sticky windows ("Always on Visible Workspace")
+  and the taskbar workspace/sticky refresh fix.
+- Debug-only build.
+
 ## 0.0.63
 
 - Image viewer: full-screen images now contain-fit the window (centred,
@@ -97,6 +103,8 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
   NoDisplay filtering and Terminal/Exec handling.
 - Synced reichdesk 0.28.13: panel notification history bell with persistence,
   Clear, and DND synchronization.
+- Synced reichdesk 0.28.14: sticky windows (Always on Visible Workspace) and
+  the taskbar workspace/sticky refresh fix.
 - Terminal input hardening: disable Android IME autocorrect/spellcheck/
   autocomplete composition on the hidden textarea, dedupe PTY resize
   notifications (one per actual grid change), debounce keyboard resize, and add

@@ -591,10 +591,6 @@ public final class ImageViewerActivity extends Activity {
             }
             float scale = Math.min(getWidth() / (float) dw,
                                    getHeight() / (float) dh);
-            if (BuildConfig.DEBUG) {
-                Log.d(TAG, "fit " + dw + "x" + dh + " in " + getWidth() + "x"
-                        + getHeight() + " scale=" + scale);
-            }
             matrix.reset();
             matrix.setScale(scale, scale);
             matrix.postTranslate((getWidth() - dw * scale) / 2f,
