@@ -84,6 +84,8 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
   visible keyboard focus ring.
 - Synced reichdesk 0.28.11: desktop New Folder action with auto-rename and
   select-all.
+- Synced reichdesk 0.28.12: .desktop launcher icons on the desktop with
+  NoDisplay filtering and Terminal/Exec handling.
 - Terminal input hardening: disable Android IME autocorrect/spellcheck/
   autocomplete composition on the hidden textarea, dedupe PTY resize
   notifications (one per actual grid change), debounce keyboard resize, and add
