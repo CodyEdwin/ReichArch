@@ -25,6 +25,11 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
   the app can install them.
 - Synced reichdesk 0.28.3: Shift+arrow rectangular range selection on the
   desktop (unit-tested model helper; grow/shrink verified live).
+- Terminal input hardening: disable Android IME autocorrect/spellcheck/
+  autocomplete composition on the hidden textarea, dedupe PTY resize
+  notifications (one per actual grid change), debounce keyboard resize, and add
+  an explicit **↵** key to the accessory bar. Verified through the dev-UI
+  override without reinstalling.
 
 ## 0.0.55
 

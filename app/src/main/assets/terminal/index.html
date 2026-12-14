@@ -209,6 +209,7 @@
 <div id="keys">
   <button data-key="esc">Esc</button>
   <button data-key="tab">Tab</button>
+  <button data-key="enter">↵</button>
   <button id="ctrlBtn">Ctrl</button>
   <button data-key="ctrlc">C</button>
   <button data-key="ctrld">D</button>
@@ -851,8 +852,26 @@
       term.loadAddon(new WebLinksAddon.WebLinksAddon(function (ev, uri) { N.openUrl(uri); }));
     } catch (e) { }
     term.open(el);
+    // Android IMEs otherwise enable autocorrect/composition in the hidden
+    // textarea and can leak duplicate characters into the PTY. The TUI wants
+    // raw bytes, so keep the textarea plain.
+    var ta = term.textarea;
+    if (ta) {
+      ta.setAttribute('autocorrect', 'off');
+      ta.setAttribute('autocapitalize', 'off');
+      ta.setAttribute('autocomplete', 'off');
+      ta.setAttribute('spellcheck', 'false');
+      ta.setAttribute('enterkeyhint', 'enter');
+    }
     term.onData(function (d) { onData(id, d); });
-    term.onResize(function (size) { N.resize(id, size.cols, size.rows); });
+    var lastCols = 0;
+    var lastRows = 0;
+    term.onResize(function (size) {
+      if (size.cols === lastCols && size.rows === lastRows) return;
+      lastCols = size.cols;
+      lastRows = size.rows;
+      N.resize(id, size.cols, size.rows);
+    });
 
     T[id] = { id: id, term: term, fit: fit, el: el, started: false };
 
@@ -884,8 +903,10 @@
     var t = T[id];
     if (!t || t.el.hidden) return;
     try {
+      // FitAddon emits onResize only when the grid actually changes, and that
+      // handler is the single place that notifies the PTY. Sending a second
+      // resize here made the TUI redraw twice on every keyboard open/close.
       t.fit.fit();
-      N.resize(id, t.term.cols, t.term.rows);
     } catch (e) { }
   }
   function fitActive() { fitOne(active); }
@@ -1216,7 +1237,7 @@
   });
 
   var keyMap = {
-    esc: '\x1b', tab: '\t', ctrlc: '\x03', ctrld: '\x04',
+    esc: '\x1b', tab: '\t', enter: '\r', ctrlc: '\x03', ctrld: '\x04',
     up: '\x1b[A', down: '\x1b[B', right: '\x1b[C', left: '\x1b[D',
     pipe: '|', tilde: '~'
   };
@@ -1401,9 +1422,14 @@
   document.getElementById('fontUp').addEventListener('click', function () { setFont(1); });
   document.getElementById('fontDown').addEventListener('click', function () { setFont(-1); });
 
-  window.addEventListener('resize', function () { setTimeout(fitActive, 80); });
+  var fitTimer = 0;
+  function scheduleFit(delay) {
+    if (fitTimer) clearTimeout(fitTimer);
+    fitTimer = setTimeout(function () { fitTimer = 0; fitActive(); }, delay || 150);
+  }
+  window.addEventListener('resize', function () { scheduleFit(150); });
   if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', function () { setTimeout(fitActive, 80); });
+    window.visualViewport.addEventListener('resize', function () { scheduleFit(200); });
   }
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(function () { setTimeout(fitActive, 30); });

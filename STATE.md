@@ -340,6 +340,11 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Known issues / cautions
 
+- Terminal input: the dev UI at
+  `/data/data/com.reicharch/files/dev/terminal` disables IME composition
+  settings and dedupes PTY resizes; it overrides the 0.0.56 asset until the next
+  APK build. The accessory bar now has an explicit **↵** key for keyboards whose
+  Enter is consumed by the IME.
 - Inactive Code tabs keep their OpenCode TUI and agent alive. If the app
   reopens on an old tab, that agent can start a long build in the background
   (this filled RAM and made the WebView reload/garbled input on 2026-12-14).
