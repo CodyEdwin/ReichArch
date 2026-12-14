@@ -50,6 +50,8 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
   desktop (unit-tested model helper; grow/shrink verified live).
 - Synced reichdesk 0.28.4: xdg popups re-constrain when their parent window
   moves or resizes (translated toplevel-space box, coalesced idle).
+- Synced reichdesk 0.28.5: Always on Top in the X11 window menu, with sticky
+  stacking and keyboard navigation.
 - Terminal input hardening: disable Android IME autocorrect/spellcheck/
   autocomplete composition on the hidden textarea, dedupe PTY resize
   notifications (one per actual grid change), debounce keyboard resize, and add
