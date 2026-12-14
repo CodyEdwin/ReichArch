@@ -2,6 +2,16 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.81
+
+- Wayland apps now use the desktop's **server-side titlebar**: consistent
+  themed decorations with drag, edge resize, right-click window menu,
+  double-click maximize/restore and drag-to-edge snapping (foot verified).
+- Window backgrounds are opaque and fully clickable even when a client rounds
+  its surface (foot) or keeps transparent margins; no wallpaper bleed-through.
+- Synced bootstrap assets with reichdesk 0.30.9 (compositor).
+- Debug-only build.
+
 ## 0.0.80
 
 - **Consistent dark windows.** GTK apps are now dark with the ReichArch

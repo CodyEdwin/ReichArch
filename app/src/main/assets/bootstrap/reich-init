@@ -66,7 +66,7 @@ if [ -f /etc/bash.bashrc ] && ! grep -q REICHARCH_ENV /etc/bash.bashrc; then
     cat >> /etc/bash.bashrc <<'EOF'
 
 # REICHARCH_ENV
-PS1='\[\e[1;38;5;39m\][\u@reicharch \W]\[\e[0m\]\$ '
+PS1='\[\e[1;38;5;78m\][\u@reicharch \W]\[\e[0m\]\$ '
 EOF
 fi
 
@@ -76,7 +76,7 @@ for rc in "/home/$RUSER/.bashrc" /root/.bashrc; do
         cat >> "$rc" <<'EOF'
 
 # REICHARCH_PS1
-PS1='\[\e[1;38;5;39m\][\u@reicharch \W]\[\e[0m\]\$ '
+PS1='\[\e[1;38;5;78m\][\u@reicharch \W]\[\e[0m\]\$ '
 EOF
     fi
 done

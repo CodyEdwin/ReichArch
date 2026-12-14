@@ -1,2 +1,3 @@
 # ReichArch interactive shell — green hacker prompt (#3ddc84).
+# REICHARCH_PS1
 PS1='\[\e[1;38;5;78m\][\u@reicharch \W]\[\e[0m\]\$ '
