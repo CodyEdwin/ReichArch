@@ -35,6 +35,11 @@ else
         fi
     done
     if [ -z "$SYS" ]; then
+        if [ -f "$OUT/libreichpty.so" ] && \
+           [ "$OUT/libreichpty.so" -nt "$HERE/app/src/main/jni/reichpty.c" ]; then
+            echo "note: NDK sysroot incomplete; using prebuilt libreichpty.so" >&2
+            exit 0
+        fi
         echo "error: NDK sysroot is missing and no bionic header tree was found." >&2
         echo "hint: export REICH_SYSROOT=/path/to/termux/files" >&2
         exit 1

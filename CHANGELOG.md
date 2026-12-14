@@ -2,6 +2,14 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.56
+
+- Debug build on the migrated rootfs: synced reichdesk 0.28.3 (Shift+arrow
+  desktop range selection), the in-rootfs projects/OpenCode history and the
+  moved SDK/JDK/Gradle toolchain.
+- Debug-only build; installed in place over the 0.0.55 release-compat (same
+  development signing key).
+
 ## Unreleased
 
 - Moved all project trees and the complete OpenCode history into the rootfs.
