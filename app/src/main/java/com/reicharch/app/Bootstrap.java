@@ -147,8 +147,27 @@ final class Bootstrap {
                         "644");
                 installAsset("bootstrap/reich-desktop",
                         Paths.ROOTFS + "/usr/local/bin/reich-desktop", "755");
+                installAsset("bootstrap/reich-start",
+                        Paths.ROOTFS + "/usr/local/bin/reich-start", "755");
+                installAsset("bootstrap/reich_apps.py",
+                        Paths.ROOTFS + "/usr/local/lib/reichdesk/reich_apps.py",
+                        "644");
+                installAsset("bootstrap/reich_start_menu.py",
+                        Paths.ROOTFS
+                                + "/usr/local/lib/reichdesk/reich_start_menu.py",
+                        "644");
+                RootShell.exec("mkdir -p " + Paths.ROOTFS
+                        + "/usr/share/pixmaps", 5_000);
+                installAsset("bootstrap/reicharch.png",
+                        Paths.ROOTFS + "/usr/share/pixmaps/reicharch.png",
+                        "644");
+                installAsset("bootstrap/reicharch-orb.png",
+                        Paths.ROOTFS + "/usr/share/pixmaps/reicharch-orb.png",
+                        "644");
                 installAsset("bootstrap/reich-comp",
                         Paths.ROOTFS + "/usr/local/bin/reich-comp", "755");
+                installAsset("bootstrap/reich-display",
+                        Paths.ROOTFS + "/usr/local/bin/reich-display", "755");
                 // Force pcmanfm onto XWayland so our server-side titlebar (and
                 // its window menu) applies instead of GTK's CSD headerbar.
                 installAsset("bootstrap/pcmanfm.desktop",

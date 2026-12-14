@@ -46,7 +46,7 @@ rootfs. The Kali host no longer bind-mounts its own projects into the chroot:
 symlink. The host keeps `/root/Projects` and `/root/opencode-discord` as
 symlinks back into the rootfs so older commands still resolve.
 
-## App (com.reicharch, 0.0.66 debug installed)
+## App (com.reicharch, 0.0.71 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -64,6 +64,19 @@ symlinks back into the rootfs so older commands still resolve.
 - opencode provisioning at first install: local binary, else npm tarball
   (`@opencode/cli-linux-arm64`) — implemented, not yet tested on a fresh device.
 - `sudo` compatibility shim → `doas`; `reich` helper (see below).
+- **Native desktop viewer**: `DesktopActivity` uses `NativeDesktopView` +
+  `NativeDesktopClient` over loopback **5901** (raw BGRA frames from
+  `reich-display`; no RFB/VNC). Frames go into one ARGB_8888 bitmap with the
+  BGRA→RGBA swap done by a colour matrix at draw time; touch drag = left drag,
+  long press = right click, two-finger drag = scroll, Bluetooth/USB mouse
+  hover/buttons/wheel, hardware keycodes with explicit XKB modifier masks.
+  Input is written by a dedicated thread. Reconnects while the session starts.
+- **Start menu + identity**: panel Start orb (terminal logo) opens a Windows
+  7-style menu (`lib/reich_start_menu.py`, hosted by the panel) with programs +
+  search, Places and a power menu; no background dim, closes via ✕, Escape,
+  click/pointer leave, focus loss or the orb. Hacker theme: black `#08040f`,
+  purple `#7b2cbf`, phosphor green `#3ddc84`. The terminal tab also toggles its
+  Esc/Tab key bar with a three-finger downward swipe.
 
 ## OS layer
 
@@ -75,57 +88,43 @@ symlinks back into the rootfs so older commands still resolve.
   man-db, ca-certificates, cronie, curl, iproute2, iputils, bind (from
   `reich-firstboot`), plus `xorg-xwayland` and `pcmanfm` for the desktop.
 - **Locale**: `en_US.UTF-8` generated; sessions export `LANG=en_US.UTF-8`.
-- **Desktop**: headless **sway** (pixman, 1280x800) + **wayvnc** on
-  `127.0.0.1:5900` (None auth, Raw). The app's `DesktopActivity` is a **Java**
-  RFB client (`SurfaceView`) launched by the 🖥 button; pointer + hardware keys.
-  `reichdesk start|stop|status` manages sway/wayvnc; `reichdesk-ws` + noVNC is a
-  browser fallback. Input: touch + hardware mouse (hover, left/middle/right,
-  wheel) + hardware keyboard, plus a soft-keyboard bar (Esc/Tab/Ctrl/Alt/⌫/↵/
-  Send). **Our own shell**: `reich-shell` (GTK4 layer-shell: workspaces, clock,
-  battery, Apps) and `reich-bg` (gradient background). `reich-launch` is our
-  application launcher (`.desktop` scan, search, Enter/Esc) on Super+D/Apps.
-  Sway is configured with Super+Return/D/Q/F and workspaces 1–5. `WLR_SCENE_DISABLE_DIRECT_SCANOUT=1`
-  is required for wayvnc captures (otherwise grey). No native Android surface yet.
-  **Our compositor (preview)**: `reich-comp` (wlroots 0.20 scene graph) renders
-  our panel/background/windows, accepts wayvnc virtual pointer/keyboard input,
-  runs **XWayland** (verified with **pcmanfm**), and implements the window
-  manager: click-to-focus/raise, Alt+Tab, four workspaces, maximize/snap/
-  minimize/close, Alt+drag move and Alt+right-drag resize. It exposes a panel
-  IPC socket (`$XDG_RUNTIME_DIR/reich-comp.sock`); `reich-shell` renders a real
-  taskbar (left-click activate, middle-click close) and workspace buttons from
-  it, falling back to swaymsg under sway. **xdg-popups** are supported
-  (menus/tooltips; nested, workarea-constrained), and X11 override-redirect
-  menus work (pcmanfm File menu verified). Select it with
-  Client maximize/minimize/move/resize/fullscreen requests are honored;
-  taskbar order is stable, panel clicks keep application keyboard focus, and
-  minimized windows restore from the taskbar. **X11 windows get server-side
-  titlebars** (`compositor/decor.c`: cairo/JetBrains Mono title, minimize/
-  maximize/close, drag, double-click maximize, off-screen clamp); Wayland apps
-  keep CSD. **Fullscreen** (Super+F) covers the panel and restores previous
-  geometry. **Settings** (`reich-settings`, Apps/gear) edits a shared
-  `~/.config/reichdesk/ui.conf` (font, panel colors, wallpaper); panel/
-  background/titlebars reload live. `reichdesk` starts a private session bus;
-  `reich-shell` hosts `org.freedesktop.Notifications` with layer-shell cards,
-  a **StatusNotifier (SNI) system tray** (icons, Activate/ContextMenu and
-  com.canonical.dbusmenu popups), clock calendar card, taskbar right-click
-  window menu (Activate/Maximize/Minimize/Close), show-desktop action, a
-  **layer-shell session menu** (Settings/Restart/Close), a **compositor-rendered
-  Alt+Tab switcher**
-  (MRU list with target highlight), a **desktop icon layer** (`reich-desktop`,
-  transparent BOTTOM layer; persisted grid with drag/swap, rubber-band
-  multi-select, group drag, drag-to-folder, multi-item trash, keyboard
-  operations (arrow focus, Home/End, type-ahead, Shift+arrow range,
-  Ctrl+click/Ctrl+A/Space/Enter/Delete/F2/Escape via ON_DEMAND focus), per-icon
-  Open/Rename/Properties/Trash menu, desktop Arrange/Select All/New Folder/terminal/
-  file-manager settings menu; Shift+arrow selects a rectangular block),
-  and a **configurable panel height** (ui.conf/panel-height spin; shell and
-  workarea reload live). Bootstrap installs the
-  JetBrains Mono TTFs + `fc-cache`. `reich-comp` is the default session;
-  `REICHDESK_COMPOSITOR=sway reichdesk restart` keeps the sway fallback.
-  Remaining gaps: lock screen (deferred: the `reich` account has no password,
-  so a PAM lock would lock the device out until root intervention), IME
-  composition, audio/volume (ALSA devices are exclusively owned by Android's
-  audio HAL, so direct playback is EBUSY), and multi-output.
+- **Desktop**: headless **reich-comp** (wlroots 0.20, 1280x800) is the
+  default session. **reich-display** serves the app on `127.0.0.1:5901` with
+  raw screencopy frames and accepts virtual pointer/keyboard events; wayvnc/RFB
+  is no longer part of the session (the test harness may use wayvnc on 5902).
+  `reichdesk start|stop|status` manages the compositor and the display bridge;
+  `REICHDESK_COMPOSITOR=sway` keeps an experimental sway fallback. Input:
+  touch, Bluetooth/USB mouse (hover, buttons, wheel), hardware keyboard with
+  explicit modifiers, plus the soft-keyboard bar.
+  **Window manager**: click-to-focus/raise, Alt+Tab MRU switcher, four
+  workspaces (2×2 panel grid), maximize/snap/minimize/close, Alt+drag
+  move/resize, edge resize, window/taskbar menus (on-top, sticky, workspace
+  move, close), and XWayland for X11 apps. X11 windows get themed server-side
+  titlebars (cairo, JetBrains Mono, minimize/maximize/close, drag,
+  double-click maximize, off-screen clamp); Wayland apps with CSD (foot) keep
+  their own titlebar, and there is no compositor-rendered pointer.
+  **Shell**: `reich-shell` GTK4 layer-shell panel with the **Start orb +
+  Windows 7-style Start menu**, workspace grid, taskbar, notifications +
+  persisted history, clock/calendar, SNI tray, session menu and show-desktop.
+  `reich-bg` draws the hacker wallpaper (purple glow, scanlines, green
+  horizon). `reich-launch` (Super+D) and the Start menu share
+  `lib/reich_apps.py` for .desktop scanning/launching.
+  **Identity/theme**: the terminal mark (purple window, green `>_` prompt) lives
+  in `assets/logo`, is installed to hicolor/pixmaps and mirrored as the
+  Android launcher icon. Black/purple/green is applied to the panel, taskbar,
+  menus, notifications, X11 titlebars, launcher, Start menu, Settings (dark
+  mode + `@define-color` accent override) and the app chrome.
+  **Desktop icons**: `reich-desktop` (transparent BOTTOM layer) with persisted
+  grid, drag/group drag/drag-to-folder, rubber-band + rectangular selection,
+  keyboard focus/Home/End/type-ahead, per-icon Open/Rename/Properties/Trash
+  menus and desktop Arrange/Select All/New Folder/terminal/file-manager menus.
+  **Settings**: shared `~/.config/reichdesk/ui.conf` (font, panel
+  colors/height/position, wallpaper) with live reload. **Notifications**: the
+  panel hosts `org.freedesktop.Notifications`, SNI tray + dbusmenu, Alt+Tab
+  switcher and a layer-shell session menu.
+  Remaining gaps: IME/text-input composition, audio/volume (Android's audio HAL
+  owns ALSA, EBUSY), lock screen (the `reich` account has no password), and
+  multi-output.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -197,9 +196,9 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Version / artifacts
 
-- versionCode 266, versionName 0.0.66 (debug, debuggable).
+- versionCode 271, versionName 0.0.71 (debug, debuggable).
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 b9d13ac09d851eab). Installed is 0.0.66 debug (in-place over 0.0.65; app data preserved); 0.0.29–0.0.66 add
+  (sha256 87aef5d5b78de155). Installed is 0.0.71 debug (in-place over 0.0.70; app data preserved); 0.0.29–0.0.71 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -212,9 +211,9 @@ symlinks back into the rootfs so older commands still resolve.
   the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
   in-place updates; the properly signed release requires uninstalling the
   debug-key build first.
-- Live rootfs and the installed 0.0.66 APK assets carry reichdesk 0.28.15
-  (`reich-shell`/`reich-comp`), 0.28.13 (UI/history) and 0.28.12
-  (`reich-desktop`).
+- Live rootfs and the installed 0.0.71 APK assets carry reichdesk **0.30.2**
+  (`reich-comp`, `reich-display`, `reich-shell`, `reich-start`, `reich_ui.py`,
+  `reich_start_menu.py`, terminal logo) and the shared `reich_apps.py`
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
   unhealthy ("Transport endpoint is not connected"); APKs live in the build
   tree and are installed via `pm install`.
@@ -254,19 +253,23 @@ symlinks back into the rootfs so older commands still resolve.
 | Component repos | published: rls, rsh, reich-aur, reich-os (each AGENTS+CHANGELOG) |
 | Terminal themes | verified — 260 themes, search, editor (36 colors), save/import/export, persistence |
 | rsh rc system | verified — system aliases load, `prompt symbol` changes live, rc.d sourced |
-| Native desktop | verified — sway+wayvnc RFB frame shows our panel + foot + cursor; `DesktopActivity` launches from 🖥 |
-| Own shell | verified — `reich-shell` renders workspaces/clock/battery/Apps; `reich-bg` gradient; grim + RFB agree |
-| Own launcher | verified — `reich-launch` lists Foot/htop/Neovim/Vim, search + selection over RFB |
-| Own compositor (render) | verified — `reich-comp` draws layer-shell panel/background + xdg windows over RFB; damage-driven frames |
-| Own compositor (input) | verified — wayvnc virtual pointer/keyboard reach `input-test` (pointer enter/buttons, keycodes) and detach cleanly on disconnect |
-| Compositor harness | verified — `comp-harness.sh` + wayvnc `127.0.0.1:5901` isolates reich-comp from the shipped session |
-| Native viewer presentation | fixed — plain hardware-accelerated View (TextureView/SurfaceView layers were blank); panel+foot visible |
-| Desktop input | verified — Activity top-resumed; queued RFB input; Android pointer visible (TYPE_NULL removed); wayvnc -r remote cursor |
+| Native desktop transport | verified — `reich-display` serves whole BGRA frames on 5901; frames match grim; the app renders them in `NativeDesktopView`; wayvnc/RFB removed from the session |
+| Native desktop input | verified through the app — tap/drag, long-press taskbar menu, typing filters the Start menu, Escape closes it; Bluetooth mouse paths implemented |
+| Start menu | verified — terminal orb opens the compact menu (no dim); closes via ✕, Escape, click/pointer leave, focus loss and the orb; typing filters programs |
+| Start menu keyboard | fixed in 0.30.1 — `EXCLUSIVE` must be set before realization; keys now reach the menu on open (verified by typing/Escape) |
+| Input drain | fixed in 0.30.1 — frames are written after draining input and pending input is drained on write failure; short-lived key clients no longer lose events |
+| Identity/theme | verified — terminal logo as Start orb/header/app icon; black/purple/green panel, menus, X11 titlebars, Settings and app chrome |
+| Three-finger key bar | verified in the page via injected DOM touches — each downward three-finger swipe toggles `#keys` (hidden → shown → hidden); a ROM screenshot gesture may still intercept real swipes |
+| Own shell | verified — `reich-shell` renders the Start orb, workspace grid, taskbar, clock/battery, notifications; `reich-bg` hacker wallpaper |
+| Own launcher | verified — `reich-launch` lists Foot/Foot Client/Server, search + Enter, themed purple selection |
+| Own compositor (render) | verified — `reich-comp` draws layer-shell panel/background + xdg windows; native display frames match grim |
+| Own compositor (input) | verified — native virtual pointer/keyboard reach the compositor and focused clients; modifiers work (`A`, `^C`, `!`) |
+| Compositor harness | verified — `comp-harness.sh` + wayvnc on 5902 isolates reich-comp from the shipped session |
 | Hardware Enter/Tab/Esc | fixed in 0.0.28 — control keys were sent as Android unicode (LF/0x09/0x08) and dropped by wayvnc; now 0xff0d/0xff09/0xff08/0xff1b (harness-confirmed keycode 28 for Return) |
 | Focus stroke | fixed in 0.0.28 — `DesktopView` disables Android's default focus highlight |
 | XWayland + pcmanfm | verified — pcmanfm (X11) maps over XWayland in reich-comp, accepts keyboard focus/typing, click raises/focuses |
 | X11 focus/raise | verified — clicking an X11 window activates it (X focus) and raises its scene tree; Wayland windows share the same path |
-| Window management | verified — Super+Left snap, Super+2/3 workspaces, Super+M maximize/restore, Super+Q close, Alt+Tab MRU cycle, Alt+drag move, Alt+right-drag resize (foot + pcmanfm over RFB) |
+| Window management | verified — Super+Left snap, Super+2/3 workspaces, Super+M maximize/restore, Super+Q close, Alt+Tab MRU cycle, Alt+drag move, Alt+right-drag resize (foot + pcmanfm, native display) |
 | Panel IPC + taskbar | verified — reich-shell shows real workspace buttons and task buttons; clicking a task raises/focuses the window; workspace click switches and clears the taskbar; sway fallback retained |
 | X11 menus | verified — pcmanfm's File menu maps as an override-redirect window at the correct position; clicking "New Window" opened a second managed window |
 | xdg-popups | implemented — popup scene trees, commit/reposition, workarea unconstrain, nested popups; no Wayland app with menus in the rootfs yet, so the path is compile-verified only |
@@ -315,7 +318,7 @@ symlinks back into the rootfs so older commands still resolve.
 | Workarea clamp | verified — moves keep the titlebar inside the top/bottom panel workarea; resizes stop at the workarea edge |
 | Taskbar window menu | verified — right-click task shows Activate/Maximize·Restore/Minimize/Close; minimize dims the task and restores from the taskbar; max/restore fills the workarea |
 | Audio | blocked — `/dev/snd` exists and `aplay -l` sees the card, but Android's audio HAL holds the PCM (`Device or resource busy`); PipeWire/WirePlumber were installed and reverted from the session startup. No desktop volume control is shipped. |
-| App desktop auto-start | verified — `reichdesk stop`, then starting `DesktopActivity` brought up reich-comp + panel + desktop + foot + wayvnc in ~4.5 s with no manual command; RFB retries cover the startup window |
+| App desktop auto-start | verified — starting `DesktopActivity` brings up reich-comp + reich-display + panel + desktop; the native client retries while it starts |
 | Chroot devpts repair | verified — app-side start previously hit `foot: failed to open PTY (ENODEV)` when /dev/pts was a host tmpfs; session.sh now mounts a private devpts on the rootfs path only |
 | Session menu | verified — layer-shell card below the power button (Settings/Restart/Close), hides on leave/action; no parentless-popup crash |
 | Panel position | verified — `panel_position=top/bottom` sets the anchored edge, compositor workarea, desktop grid reserve and menu side; a live SIGHUP re-execs the panel and switches both ways without a session restart |
@@ -326,7 +329,7 @@ symlinks back into the rootfs so older commands still resolve.
 | Workarea clamp | verified — moves keep the titlebar inside the top/bottom panel workarea; resizes stop at the workarea edge |
 | Taskbar window menu | verified — right-click task shows Activate/Maximize·Restore/Minimize/Close; minimize dims the task and restores from the taskbar; max/restore fills the workarea |
 | Audio | blocked — `/dev/snd` exists and `aplay -l` sees the card, but Android's audio HAL holds the PCM (`Device or resource busy`); PipeWire/WirePlumber were installed and reverted from the session startup. No desktop volume control is shipped. |
-| App desktop auto-start | verified — `reichdesk stop`, then starting `DesktopActivity` brought up reich-comp + panel + desktop + foot + wayvnc in ~4.5 s with no manual command; RFB retries cover the startup window |
+| App desktop auto-start | verified — starting `DesktopActivity` brings up reich-comp + reich-display + panel + desktop; the native client retries while it starts |
 | Chroot devpts repair | verified — app-side start previously hit `foot: failed to open PTY (ENODEV)` when /dev/pts was a host tmpfs; session.sh now mounts a private devpts on the rootfs path only |
 | xdg popups | verified — a GTK4 MenuButton/popover renders, selects and closes on Escape; outside clicks are grabbed (clicking the panel dismisses the popover without activating the panel control); pre-init unconstrain crash fixed; focus restored to the parent |
 | Popup safety | parentless xdg popups (GTK layer-surface popovers) are ignored with a log instead of crashing; own menus use layer surfaces |
@@ -357,6 +360,16 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Known issues / cautions
 
+- **Wayland CSD**: foot and other client-side-decorated Wayland apps keep their
+  own titlebar (foot's is light); only X11 windows get the themed server-side
+  decor. Implementing xdg-decoration server-side is a later compositor task.
+- **Compositor cursor**: reich-comp does not render a pointer; the app's
+  mouse/keyboard overlay and Android's pointer provide the cursor.
+- **Three-finger gesture**: the page handler is verified, but some Android ROMs
+  reserve a three-finger swipe for screenshots; if the system takes it, the
+  key bar toggle will not fire.
+- **IME/text-input**: not implemented (no text-input-v3 in reich-comp); typing
+  uses hardware keycodes or the US-layout character path.
 - Terminal input (0.0.57): the APK asset disables IME autocorrect/spellcheck/
   autocomplete composition, sends one PTY resize per grid change, debounces
   keyboard resize, and has an explicit **↵** key. Verified from
@@ -387,10 +400,10 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Next steps (planned)
 
-1. Desktop transport: replace wayvnc + RFB with `reich-bridge` (in-chroot
-   screencopy → shared memory, damage rects, virtual input back-channel) and a
-   Java frame client; keep wayvnc only for dev/tests. Then finish `reich-comp`
-   window management, popups and text-input and flip the default from sway.
+1. Desktop: **native transport is done** (reich-display + Java client).
+   Next: IME/text-input-v3, a compositor-rendered cursor (and xdg-decoration
+   server-side so Wayland CSD apps match the theme), audio/volume, lock screen,
+   multi-output.
 2. Native surface (long term): Android Surface/EGL only if a bionic wlroots
    port becomes practical; never touch DRM master/SurfaceFlinger.
 3. Sync the modular `rsh` and `reich-aur` packages into ReichArch (install

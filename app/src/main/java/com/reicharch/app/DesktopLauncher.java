@@ -10,11 +10,11 @@ import java.net.Socket;
  * Starts the headless desktop session on demand.
  *
  * <p>Opening the desktop used to require a manual {@code reichdesk start} in a
- * terminal. This helper probes 127.0.0.1:5900, and when nothing is listening,
+ * terminal. This helper probes 127.0.0.1:5901, and when nothing is listening,
  * runs the session in the background as the {@code reich} user (inside the
  * chroot, with its mounts applied first). It never blocks the UI thread; the
  * caller gets status updates and the RFB view keeps retrying while the
- * compositor and wayvnc come up.
+ * compositor and reich-display come up.
  *
  * <p>Limitations: starting detaches from the app, so the session keeps running
  * after the viewer is closed (matching desktop behaviour). Failures are
@@ -23,7 +23,7 @@ import java.net.Socket;
 final class DesktopLauncher {
 
     private static final String TAG = "ReichDesktop";
-    private static final int PORT = 5900;
+    private static final int PORT = 5901;
     private static final long START_TIMEOUT_MS = 25_000L;
     private static final String LOG = Paths.CACHE + "/desktop-start.log";
 

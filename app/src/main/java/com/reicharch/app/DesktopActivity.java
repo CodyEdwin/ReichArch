@@ -16,10 +16,10 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Full-screen native view of the Wayland desktop (RFB over localhost). */
-public final class DesktopActivity extends Activity implements DesktopView.Status {
+/** Full-screen native view of the Wayland desktop (raw frames over localhost). */
+public final class DesktopActivity extends Activity implements NativeDesktopView.Status {
 
-    private DesktopView view;
+    private NativeDesktopView view;
     private TextView status;
     private LinearLayout keys;
     private EditText input;
@@ -36,7 +36,7 @@ public final class DesktopActivity extends Activity implements DesktopView.Statu
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
 
-        view = new DesktopView(this);
+        view = new NativeDesktopView(this);
         view.setStatus(this);
         root.addView(view, match());
 
@@ -70,8 +70,8 @@ public final class DesktopActivity extends Activity implements DesktopView.Statu
         root.addView(buildKeys(), bottomParams());
         setContentView(root);
         hideSystemUi();
-        // Bring up the session if it is not already running; the RFB view
-        // retries while the compositor and wayvnc start.
+        // Bring up the session if it is not already running; the native view
+        // retries while the compositor and reich-display start.
         DesktopLauncher.ensure(text -> runOnUiThread(() -> {
             if (!isDestroyed()) {
                 status.setText(text);
@@ -129,8 +129,8 @@ public final class DesktopActivity extends Activity implements DesktopView.Statu
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         keys.addView(input, ip);
 
-        keys.addView(key("Esc", () -> sendSym(0xff1b)));
-        keys.addView(key("Tab", () -> sendSym(0xff09)));
+        keys.addView(key("Esc", () -> view.sendKeyTap(EvdevKeys.KEY_ESC)));
+        keys.addView(key("Tab", () -> view.sendKeyTap(EvdevKeys.KEY_TAB)));
         ctrlBtn = key("Ctrl", () -> {
             ctrl = !ctrl;
             ctrlBtn.setSelected(ctrl);
@@ -145,8 +145,8 @@ public final class DesktopActivity extends Activity implements DesktopView.Statu
             altBtn.setBackgroundColor(alt ? 0xff1793d1 : 0x00000000);
         });
         keys.addView(altBtn);
-        keys.addView(key("⌫", () -> sendSym(0xff08)));
-        keys.addView(key("↵", () -> sendSym(0xff0d)));
+        keys.addView(key("⌫", () -> view.sendKeyTap(EvdevKeys.KEY_BACKSPACE)));
+        keys.addView(key("↵", () -> view.sendKeyTap(EvdevKeys.KEY_ENTER)));
         keys.addView(key("Send", () -> {
             sendText(input.getText().toString());
             input.setText("");
@@ -179,6 +179,7 @@ public final class DesktopActivity extends Activity implements DesktopView.Statu
             if (imm != null) {
                 imm.hideSoftInputFromWindow(input.getWindowToken(), 0);
             }
+            view.requestFocus();
         } else {
             keys.setVisibility(View.VISIBLE);
             input.requestFocus();
@@ -191,38 +192,11 @@ public final class DesktopActivity extends Activity implements DesktopView.Statu
         }
     }
 
-    private void sendSym(int keysym) {
-        view.sendKey(keysym, true);
-        view.sendKey(keysym, false);
-    }
-
     private void sendText(String text) {
         if (text == null) {
             return;
         }
-        for (int i = 0; i < text.length(); ) {
-            int cp = text.codePointAt(i);
-            i += Character.charCount(cp);
-            if (cp == '\n' || cp == '\r') {
-                sendSym(0xff0d);
-                continue;
-            }
-            int keysym = cp < 0x100 ? cp : (0x01000000 | cp);
-            if (ctrl) {
-                view.sendKey(0xffe3, true);
-            }
-            if (alt) {
-                view.sendKey(0xffe9, true);
-            }
-            view.sendKey(keysym, true);
-            view.sendKey(keysym, false);
-            if (alt) {
-                view.sendKey(0xffe9, false);
-            }
-            if (ctrl) {
-                view.sendKey(0xffe3, false);
-            }
-        }
+        view.sendText(text, ctrl, alt);
         ctrl = false;
         alt = false;
         if (ctrlBtn != null) {

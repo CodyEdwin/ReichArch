@@ -2,6 +2,64 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.71
+
+- New terminal mark (chosen direction): purple terminal window with a green
+  `>_` prompt, used as the Start orb, Start-menu avatar and Android launcher
+  icon (circular orb variant included).
+- Start menu: no background dim, compact card, reliable close via ✕, Escape,
+  click/pointer leave, focus loss and the orb; keyboard input now focuses the
+  menu before it is mapped.
+- reich-display: write frames after draining input and drain pending input on a
+  failed write, so a key sent on a short-lived connection is not lost.
+- Debug-only build.
+
+## 0.0.70
+
+- Hacker-style retro theme: black/deep-purple surfaces with purple and
+  phosphor-green accents across the panel, taskbar, window titlebars, menus,
+  launcher, Start menu, notifications, wallpaper (glow + scanlines + horizon)
+  and Settings. The desktop accent default is now `#7b2cbf`.
+- Terminal tab matches the theme (black/purple/green bar, keys, progress and
+  xterm palette); Android status/navigation bars are near-black.
+- Start menu is hosted by the panel process (created once, hidden/shown) so the
+  orb always opens it; the standalone `reich-start` wrapper reuses the same
+  `reich_start_menu` module.
+- Three-finger downward swipe in the terminal toggles the Esc/Tab accessory
+  bar (refits the terminal).
+- Debug-only build.
+
+## 0.0.69
+
+- Retro purple/black/green ReichArch logo (`assets/logo` in reichdesk):
+  start-orb icon, Start menu branding and the Android launcher icon.
+- Windows 7-style Start menu (`reich-start`) opened from the panel orb; the
+  Apps button and brand label are gone. Shared .desktop scanning now lives in
+  `lib/reich_apps.py` (used by reich-launch and reich-start).
+- OpenCode tab: a three-finger downward swipe toggles the Esc/Tab accessory
+  bar; the terminal refits to the reclaimed space.
+- Removed the dead RFB viewer classes; the native bridge is the only desktop
+  transport. Bootstrap installs reich-start, reich_apps.py and the logo PNGs.
+- Debug-only build.
+
+## 0.0.68
+
+- Fix: input is written by a dedicated thread; Android blocks socket writes on
+  the UI thread (NetworkOnMainThreadException killed the viewer on the first
+  hardware key event).
+- Bundles `reich-display` and the session script in the bootstrap assets so
+  fresh installs get the native bridge; `Bootstrap` installs the binary 0755.
+
+## 0.0.67
+
+- Native desktop viewer: replaces RFB/wayvnc with the raw frame + input bridge
+  (`reich-display`, TCP 5901). Whole BGRA frames, damage-driven capture, an
+  outbox that never lets a slow viewer block input, and reconnect support.
+- Input: touch (drag = left drag, long press = right click, two-finger drag =
+  scroll), Bluetooth/USB mouse hover, buttons and scroll, and hardware keyboard
+  keycodes with explicit XKB modifier masks (Shift/Ctrl/Alt/Super).
+- Debug-only build.
+
 ## 0.0.66
 
 - Bundles reichdesk 0.28.15: taskbar right-click on-top/sticky entries with

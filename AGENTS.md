@@ -20,6 +20,12 @@ agent). **Follow it before touching anything.**
 
 ## Quality bar
 
+- **ALWAYS BE AS MODULAR AS POSSIBLE.** This is a standing user requirement for
+  everything: split code by responsibility (transport, capture, input, state,
+  rendering, UI), keep module interfaces small and explicit, prefer many small
+  files over one large file, and make each piece independently testable. If a
+  change starts blurring responsibilities, refactor before continuing. Do not
+  ask again; apply this by default.
 - **Correctness beats speed.** No dangling listeners/pointers, no unchecked
   allocations or file/socket operations, no unbounded loops, no reliance on
   undefined ordering.

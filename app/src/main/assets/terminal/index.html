@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#050308">
 <title>ReichArch</title>
 <link rel="stylesheet" href="xterm.css">
 <style>
@@ -18,10 +18,10 @@
     font-weight: 700; font-style: normal; font-display: block;
   }
   :root {
-    --bg: #0b0f14; --bar: #111820; --panel: #101720; --line: #1d2733;
-    --tabbar: #0b1118; --tabactive: #1b2735; --btn: #151d27; --btnhover: #1c2733;
-    --keys: #0f151d; --text: #d7dde5; --dim: #7b8794; --accent: #1793d1;
-    --ok: #43c07a; --warn: #e0a53a; --err: #e05a5a;
+    --bg: #050308; --bar: #0a0512; --panel: #08040f; --line: #3b1d5c;
+    --tabbar: #0d0618; --tabactive: #1a0b2e; --btn: #140a24; --btnhover: #1a0b2e;
+    --keys: #0d0716; --text: #c9ffdd; --dim: #7f9b8c; --accent: #9d4edd;
+    --ok: #3ddc84; --warn: #e0a53a; --err: #e05a5a;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
@@ -75,9 +75,9 @@
     touch-action: manipulation; user-select: none;
   }
   button:active { background: var(--btnhover); }
-  button.primary { background: var(--accent); border-color: transparent; color: #04121c; font-weight: 700; }
+  button.primary { background: var(--accent); border-color: transparent; color: #ffffff; font-weight: 700; }
   button.icon { padding: 6px 8px; }
-  button.icon.haslink { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(23,147,209,.35); }
+  button.icon.haslink { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(157,78,221,.35); }
 
   #terms { flex: 1 1 auto; min-height: 0; position: relative; }
   .termwrap { position: absolute; inset: 0; padding: 6px 4px 0 8px; }
@@ -85,6 +85,7 @@
   .termwrap .xterm { height: 100%; }
   .termwrap .xterm-viewport { background: transparent !important; }
 
+  #keys.hidden { display: none; }
   #keys {
     flex: 0 0 auto; display: flex; align-items: center; gap: 6px;
     padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
@@ -96,7 +97,7 @@
     flex: 0 0 auto; min-width: 38px; height: 34px; padding: 0 9px;
     font-family: monospace; font-size: 12px; color: var(--text);
   }
-  #keys button.on { background: var(--accent); color: #04121c; border-color: transparent; font-weight: 700; }
+  #keys button.on { background: var(--accent); color: #ffffff; border-color: transparent; font-weight: 700; }
 
   .modal {
     position: fixed; inset: 0; z-index: 60; background: rgba(4, 7, 10, .86);
@@ -110,7 +111,7 @@
   }
   .card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
   .track { height: 6px; background: #1a2430; border-radius: 99px; overflow: hidden; }
-  .fill { height: 100%; width: 0%; background: linear-gradient(90deg, #1793d1, #35c2ff); transition: width .25s ease; }
+  .fill { height: 100%; width: 0%; background: linear-gradient(90deg, #7b2cbf, #3ddc84); transition: width .25s ease; }
   .msg { margin-top: 10px; font-size: 12px; line-height: 1.45; color: var(--dim); white-space: pre-wrap; }
   .msg.err { color: var(--err); }
 
@@ -438,14 +439,14 @@
 
   var THEMES = {
     reicharch: mkTheme('ReichArch', {
-      background: '#0b0f14', foreground: '#d7dde5', cursor: '#1793d1',
-      cursorAccent: '#0b0f14', selectionBackground: '#1f3b52',
-      black: '#0b0f14', red: '#e05a5a', green: '#43c07a', yellow: '#e0a53a',
-      blue: '#1793d1', magenta: '#b48ce0', cyan: '#35c2ff', white: '#d7dde5',
-      brightBlack: '#5a6673', brightRed: '#ff7a7a', brightGreen: '#6ee79a',
-      brightYellow: '#ffc95c', brightBlue: '#4fb8ee', brightMagenta: '#d0a8ff',
-      brightCyan: '#6fd6ff', brightWhite: '#f2f6fa'
-    }, '#1793d1'),
+      background: '#050308', foreground: '#c9ffdd', cursor: '#9d4edd',
+      cursorAccent: '#050308', selectionBackground: '#2a1150',
+      black: '#050308', red: '#e05a5a', green: '#3ddc84', yellow: '#e0a53a',
+      blue: '#6fa8ff', magenta: '#c77dff', cyan: '#6fd6ff', white: '#c9ffdd',
+      brightBlack: '#5a6673', brightRed: '#ff7a7a', brightGreen: '#7cffb2',
+      brightYellow: '#ffc95c', brightBlue: '#8fc2ff', brightMagenta: '#e0c0ff',
+      brightCyan: '#9be7ff', brightWhite: '#f2fff8'
+    }, '#9d4edd'),
     tokyonight: mkTheme('Tokyo Night', {
       background: '#1a1b26', foreground: '#c0caf5', cursor: '#7aa2f7',
       cursorAccent: '#1a1b26', selectionBackground: '#33467c',
@@ -1440,6 +1441,42 @@
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', function () { scheduleFit(200); });
   }
+
+  // Three-finger swipe down toggles the accessory key bar (Esc/Tab/…).
+  // Capture phase and preventDefault after the threshold keep xterm from
+  // also scrolling; the bar is refit so the terminal reclaims the space.
+  (function () {
+    var keys = document.getElementById('keys');
+    var track = null;
+    function avgY(e) {
+      var sum = 0;
+      for (var i = 0; i < e.touches.length; i++) sum += e.touches[i].clientY;
+      return sum / e.touches.length;
+    }
+    function onStart(e) {
+      track = e.touches.length === 3 ? { y: avgY(e), fired: false } : null;
+    }
+    function onMove(e) {
+      if (!track || track.fired || e.touches.length < 3) return;
+      if (avgY(e) - track.y >= 60) {
+        track.fired = true;
+        keys.classList.toggle('hidden');
+        if (e.cancelable) e.preventDefault();
+        scheduleFit(60);
+      }
+    }
+    function onEnd(e) {
+      if (e.touches.length < 3) track = null;
+    }
+    document.addEventListener('touchstart', onStart,
+                              { capture: true, passive: true });
+    document.addEventListener('touchmove', onMove,
+                              { capture: true, passive: false });
+    document.addEventListener('touchend', onEnd,
+                              { capture: true, passive: true });
+    document.addEventListener('touchcancel', onEnd,
+                              { capture: true, passive: true });
+  })();
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(function () { setTimeout(fitActive, 30); });
   }

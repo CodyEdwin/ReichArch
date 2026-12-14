@@ -63,8 +63,8 @@ public final class MainActivity extends Activity {
         current = this;
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        getWindow().setStatusBarColor(0xff0b0f14);
-        getWindow().setNavigationBarColor(0xff0b0f14);
+        getWindow().setStatusBarColor(0xff050308);
+        getWindow().setNavigationBarColor(0xff050308);
 
         if (SIZES.isEmpty()) {
             SIZES.put(ID_SHELL, new int[]{80, 24});
@@ -88,7 +88,7 @@ public final class MainActivity extends Activity {
         }
 
         web = new WebView(this);
-        web.setBackgroundColor(0xff0b0f14);
+        web.setBackgroundColor(0xff050308);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
