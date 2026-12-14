@@ -77,6 +77,8 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
     private boolean cursorMode;
     private float mouseX;
     private float mouseY;
+    private int requestedW;
+    private int requestedH;
 
     private boolean touchActive;
     private boolean scrolling;
@@ -189,12 +191,39 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
             }
             fbW = width;
             fbH = height;
+            requestOutputSize(c);
             layout();
             invalidate();
             if (status != null) {
                 status.onStatus("Connected");
             }
         });
+    }
+
+    @Override
+    public void onResized(NativeDesktopClient c, int width, int height) {
+        post(() -> {
+            if (client != c) {
+                return;
+            }
+            fbW = width;
+            fbH = height;
+            layout();
+            invalidate();
+        });
+    }
+
+    /** One pixel per view pixel, so any phone/tablet fills the surface. */
+    private void requestOutputSize(NativeDesktopClient c) {
+        if (viewW <= 0 || viewH <= 0) {
+            return;
+        }
+        if (viewW == requestedW && viewH == requestedH) {
+            return;
+        }
+        requestedW = viewW;
+        requestedH = viewH;
+        c.outputSize(viewW, viewH);
     }
 
     @Override
@@ -234,6 +263,10 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
         viewW = w;
         viewH = h;
         layout();
+        NativeDesktopClient c = client;
+        if (c != null) {
+            requestOutputSize(c);
+        }
     }
 
     private void layout() {

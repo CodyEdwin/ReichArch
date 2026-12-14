@@ -32,6 +32,8 @@ final class NativeDesktopClient {
 
         void onFrame(NativeDesktopClient client);
 
+        void onResized(NativeDesktopClient client, int width, int height);
+
         void onError(NativeDesktopClient client, String message);
     }
 
@@ -145,8 +147,25 @@ final class NativeDesktopClient {
                 if (header[0] != FRAME_MAGIC) {
                     throw new IOException("bad frame");
                 }
-                if (header[2] != w || header[3] != h) {
-                    throw new IOException("frame size changed");
+                int fw = header[2];
+                int fh = header[3];
+                if (fw <= 0 || fh <= 0) {
+                    throw new IOException("bad frame size");
+                }
+                if (fw != w || fh != h) {
+                    /* Output resized to match the viewer surface. Rebuild the
+                     * bitmap and let the view relayout without reconnecting. */
+                    w = fw;
+                    h = fh;
+                    bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                    frame = new byte[w * h * 4];
+                    buffer = ByteBuffer.wrap(frame);
+                    synchronized (frameLock) {
+                        bitmap = bmp;
+                        width = w;
+                        height = h;
+                    }
+                    listener.onResized(this, w, h);
                 }
                 in.readFully(frame);
                 buffer.rewind();
@@ -286,5 +305,9 @@ final class NativeDesktopClient {
 
     boolean cursorOverlay(boolean on) {
         return send(8, on ? 1 : 0, 0);
+    }
+
+    boolean outputSize(int width, int height) {
+        return send(7, width, height);
     }
 }

@@ -46,7 +46,7 @@ rootfs. The Kali host no longer bind-mounts its own projects into the chroot:
 symlink. The host keeps `/root/Projects` and `/root/opencode-discord` as
 symlinks back into the rootfs so older commands still resolve.
 
-## App (com.reicharch, 0.0.77 debug installed)
+## App (com.reicharch, 0.0.79 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -196,9 +196,9 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Version / artifacts
 
-- versionCode 277, versionName 0.0.77 (debug, debuggable).
+- versionCode 279, versionName 0.0.79 (debug, debuggable).
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 028b5ced80ca233b). Installed is 0.0.77 debug (in-place over 0.0.76; app data preserved); 0.0.29–0.0.77 add
+  (sha256 84b26199a609b8be). Installed is 0.0.79 debug (in-place over 0.0.77; app data preserved); 0.0.29–0.0.79 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -211,7 +211,7 @@ symlinks back into the rootfs so older commands still resolve.
   the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
   in-place updates; the properly signed release requires uninstalling the
   debug-key build first.
-- Live rootfs and the installed 0.0.77 APK assets carry reichdesk **0.30.6**
+- Live rootfs and the installed 0.0.79 APK assets carry reichdesk **0.30.7**
   (`reich-comp`, `reich-display`, `reich-shell`, `reich-start`, `reich_ui.py`,
   `reich_start_menu.py`, terminal logo, ReichArch icon theme) and the shared
   `reich_apps.py`. Bootstrap installs the icon theme + GTK settings.
@@ -257,6 +257,8 @@ symlinks back into the rootfs so older commands still resolve.
 | Native desktop transport | verified — `reich-display` serves whole BGRA frames on 5901; frames match grim; the app renders them in `NativeDesktopView`; wayvnc/RFB removed from the session |
 | Native desktop input | verified through the app — tap/drag, long-press taskbar menu, typing filters the Start menu, Escape closes it; Bluetooth mouse paths implemented |
 | Start menu | verified — terminal orb opens the compact menu (no dim); closes via ✕, Escape, click/pointer leave, focus loss and the orb; typing filters programs |
+| Runtime output sizing | verified — `output 1280 720` live-resizes reich-comp (grim 1280x720), windows clamp, `output 1534 720` restores; `REICHDESK_OUTPUT` supported for portable Arch |
+| App live resize | verified — with the app connected, external 1280x720 letterboxes live; back/reopen sends 1534x720 and the desktop refills |
 | Phone-sized desktop | verified — output 1534x720 (app view) with no letterbox; panel/window layout adapts; screenshots confirm |
 | Mouse freedom / opt-in cursors | verified — default has no pointer capture and Android's cursor can leave; the bottom-right M toggle shows the composited I-beam cursor and a "mouse capture on" state; capture is best-effort (touch M to release) |
 | Full cursors | verified — compositor renders Adwaita/client cursors into frames: default arrow, terminal I-beam, horizontal resize arrow on X11 edges, 4-way fleur on titlebars; 30 fps motion captures |
@@ -378,8 +380,8 @@ symlinks back into the rootfs so older commands still resolve.
 - **Pointer capture** is best-effort: Android may refuse synthetic mouse
   events; the physical mouse hover grants it. While captured, the Android
   overlay buttons are touch-only (use M to release).
-- **Output size** is fixed at 1534x720 (this phone's app surface); runtime
-  sizing/config is required for the portable Arch build. The 70 px right strip
+- **Output size** defaults to 1534x720; runtime `output W H` / `REICHDESK_OUTPUT`
+  now covers other surfaces and the portable Arch build. The 70 px right strip
   in screenshots is the device cutout area outside the app window.
 - **IME/text-input**: not implemented (no text-input-v3 in reich-comp); typing
   uses hardware keycodes or the US-layout character path.

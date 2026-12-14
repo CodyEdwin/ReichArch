@@ -2,6 +2,16 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.79
+
+- Dynamic desktop resolution: the viewer sends its surface size to the
+  compositor on connect/window-size changes, so the desktop fills any phone or
+  tablet instead of a compile-time size.
+- Live frame-size changes are handled without reconnecting: the bitmap and
+  buffers are rebuilt and the view relayouts (external resize 1280x720 tested;
+  reconnect restores the surface size).
+- Debug-only build.
+
 ## 0.0.77
 
 - Phone-sized desktop: the compositor output is 1534x720, so the viewer shows
