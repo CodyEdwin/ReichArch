@@ -46,7 +46,7 @@ rootfs. The Kali host no longer bind-mounts its own projects into the chroot:
 symlink. The host keeps `/root/Projects` and `/root/opencode-discord` as
 symlinks back into the rootfs so older commands still resolve.
 
-## App (com.reicharch, 0.0.83 debug installed)
+## App (com.reicharch, 0.0.84 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -196,9 +196,9 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Version / artifacts
 
-- versionCode 283, versionName 0.0.83 (debug, debuggable).
+- versionCode 284, versionName 0.0.84 (debug, debuggable).
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 59aaf2d0e54174ea). Installed is 0.0.83 debug (in-place over 0.0.82; app data preserved); 0.0.29–0.0.83 add
+  (sha256 PENDING). Installed is 0.0.84 debug (in-place over 0.0.83; app data preserved); 0.0.29–0.0.84 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -211,7 +211,7 @@ symlinks back into the rootfs so older commands still resolve.
   the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
   in-place updates; the properly signed release requires uninstalling the
   debug-key build first.
-- Live rootfs and the installed 0.0.83 APK assets carry reichdesk **0.31.0**
+- Live rootfs and the installed 0.0.84 APK assets carry reichdesk **0.31.1**
   (`reich-comp`, `reich-display`, `reich-shell`, `reich-start`, `reich_ui.py`,
   `reich_start_menu.py`, terminal logo, ReichArch icon theme) and the shared
   `reich_apps.py`. Bootstrap installs the icon theme + GTK settings.
@@ -257,6 +257,7 @@ symlinks back into the rootfs so older commands still resolve.
 | Native desktop transport | verified — `reich-display` serves whole BGRA frames on 5901; frames match grim; the app renders them in `NativeDesktopView`; wayvnc/RFB removed from the session |
 | Native desktop input | verified through the app — tap/drag, long-press taskbar menu, typing filters the Start menu, Escape closes it; Bluetooth mouse paths implemented |
 | Start menu | verified — terminal orb opens the compact menu (no dim); closes via ✕, Escape, click/pointer leave, focus loss and the orb; typing filters programs |
+| Firefox / GTK3 launch | verified — Firefox 162 launches from the Start menu and renders; the panel no longer leaks `LD_PRELOAD=libgtk4-layer-shell.so` to apps |
 | Desktop audio | verified — session starts PipeWire + a null sink, helper hello/stream at 48 kHz stereo, app AudioTrack connected with an active track; test tone captured from the sink monitor |
 | Wayland server-side decorations | verified — foot uses the themed titlebar: double-click maximize/restore, left-half snap, right-edge resize, right-click window menu; X11 unchanged |
 | Opaque window frame | verified — clicks in foot's cell-rounded right/bottom strip hit the window; no wallpaper bleed |

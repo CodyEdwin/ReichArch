@@ -372,11 +372,19 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
         syncButtons(e.getButtonState(), c);
         float v = e.getAxisValue(MotionEvent.AXIS_VSCROLL);
         float h = e.getAxisValue(MotionEvent.AXIS_HSCROLL);
-        if (v != 0f) {
-            c.axis(false, Math.round(v * 15f));
+        int vn = Math.round(v);
+        int hn = Math.round(h);
+        if (vn == 0 && v != 0f) {
+            vn = v > 0f ? 1 : -1;
         }
-        if (h != 0f) {
-            c.axis(true, Math.round(h * 15f));
+        if (hn == 0 && h != 0f) {
+            hn = h > 0f ? 1 : -1;
+        }
+        if (vn != 0) {
+            c.wheel(false, vn);
+        }
+        if (hn != 0) {
+            c.wheel(true, hn);
         }
         return true;
     }
@@ -533,11 +541,19 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
             }
             float v = e.getAxisValue(MotionEvent.AXIS_VSCROLL);
             float h = e.getAxisValue(MotionEvent.AXIS_HSCROLL);
-            if (v != 0f) {
-                c.axis(false, Math.round(v * 15f));
+            int vn = Math.round(v);
+            int hn = Math.round(h);
+            if (vn == 0 && v != 0f) {
+                vn = v > 0f ? 1 : -1;
             }
-            if (h != 0f) {
-                c.axis(true, Math.round(h * 15f));
+            if (hn == 0 && h != 0f) {
+                hn = h > 0f ? 1 : -1;
+            }
+            if (vn != 0) {
+                c.wheel(false, vn);
+            }
+            if (hn != 0) {
+                c.wheel(true, hn);
             }
             if (!pointerCaptured) {
                 hideLocalCursor();

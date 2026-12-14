@@ -2,6 +2,28 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.87
+
+- **Fix: mouse wheel scrolling did nothing in Firefox** (and other clients
+  that ignore continuous-only axis events). Wheel input now sends discrete
+  wheel notches (48 px per notch) alongside the continuous axis; touch and
+  two-finger scrolling stay continuous. High-resolution wheels that report
+  fractional values fall back to one notch. Firefox, foot and GTK scroll.
+- Bootstrap assets synced with reichdesk 0.31.2 (display bridge, session
+  script).
+- Debug-only build.
+
+## 0.0.84
+
+- **Fix: Firefox (and other GTK3 apps) launched from the desktop crashed.**
+  The panel's GTK4 layer-shell `LD_PRELOAD` leaked into launched apps; they
+  aborted with `gdk_display_manager_get() was called before gtk_init()` and
+  never appeared. The Start menu/launcher now launch with a sanitized
+  environment and the host scripts drop the preload after startup.
+- Bootstrap assets synced with reichdesk 0.31.1 (panel, desktop icons,
+  background, app discovery).
+- Debug-only build.
+
 ## 0.0.83
 
 - **Desktop audio playback.** The app connects to the session's `reich-audio`

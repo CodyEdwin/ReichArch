@@ -273,10 +273,14 @@ final class NativeDesktopClient {
     // Input
 
     private boolean send(int type, int a, int b) {
+        return send(type, a, b, 0);
+    }
+
+    private boolean send(int type, int a, int b, int c) {
         if (!running || !connected) {
             return false;
         }
-        return outbox.offer(new int[]{type, a, b, 0, 0});
+        return outbox.offer(new int[]{type, a, b, c, 0});
     }
 
     boolean motion(int x, int y) {
@@ -287,8 +291,14 @@ final class NativeDesktopClient {
         return send(2, evdevButton, pressed ? 1 : 0);
     }
 
+    /** Continuous axis (touch/touchpad drag). */
     boolean axis(boolean horizontal, int pixels) {
-        return send(3, horizontal ? 1 : 0, pixels);
+        return send(3, horizontal ? 1 : 0, pixels, 0);
+    }
+
+    /** Mouse wheel: discrete notches, one notch = 48 px. */
+    boolean wheel(boolean horizontal, int notches) {
+        return send(3, horizontal ? 1 : 0, notches * 48, notches);
     }
 
     boolean key(int evdevCode, boolean pressed) {
