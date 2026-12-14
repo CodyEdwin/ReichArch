@@ -2,7 +2,20 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
-## 0.0.73
+## 0.0.75
+
+- Full desktop cursors: the compositor renders the real cursor (Adwaita theme,
+  client I-beam/hand cursors, resize arrows, 4-way move) into the native frames.
+- Windows-style snapping: drag a window to the top edge to maximize, left/right
+  edges for half-screen; titlebar double-click maximizes/restores. X11 and CSD
+  windows verified.
+- The viewer requests Android pointer capture so the system arrow is hidden and
+  the composite cursor is authoritative; relative mouse motion, buttons and
+  scroll are forwarded. Falls back to absolute hover if capture is refused.
+- Frames are capped at ~30 fps while the cursor moves.
+- Debug-only build.
+
+## 0.0.74
 
 - Bundles reichdesk 0.30.4: fixes the global pointer freeze after dragging a
   client-side-decorated window (Settings/GTK headerbar, foot CSD titlebar).

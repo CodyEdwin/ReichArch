@@ -8,6 +8,7 @@ import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.os.Handler;
+import android.util.Log;
 import android.os.Looper;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -41,6 +42,7 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
     private static final int MAX_ATTEMPTS = 20;
     private static final long RETRY_MS = 1500L;
     private static final long CURSOR_HIDE_MS = 1600L;
+    private static final String TAG = "ReichDesktop";
 
     private Status status;
     private volatile NativeDesktopClient client;
@@ -70,6 +72,10 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
     private boolean showCursor;
     private float cursorX;
     private float cursorY;
+    private boolean pointerCaptured;
+    private boolean captureRequested;
+    private float mouseX;
+    private float mouseY;
 
     private boolean touchActive;
     private boolean scrolling;
@@ -129,6 +135,11 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
 
     @Override
     protected void onDetachedFromWindow() {
+        if (hasPointerCapture()) {
+            releasePointerCapture();
+        }
+        pointerCaptured = false;
+        captureRequested = false;
         removeCallbacks(reconnect);
         removeCallbacks(longPress);
         removeCallbacks(hideCursor);
@@ -233,6 +244,80 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
         return new int[]{x, y};
     }
 
+    /** Hide the local ring; the compositor cursor (with its real shape) is
+     * already composited into the desktop frame. */
+    private void hideLocalCursor() {
+        removeCallbacks(hideCursor);
+        if (showCursor) {
+            showCursor = false;
+            invalidate();
+        }
+    }
+
+    /** Ask Android for relative mouse capture so its own arrow disappears and
+     * the desktop cursor becomes the only pointer. Falls back to absolute
+     * hover if the platform refuses the capture. */
+    private void maybeCapturePointer(float x, float y) {
+        mouseX = x;
+        mouseY = y;
+        if (pointerCaptured || captureRequested || !isAttachedToWindow()) {
+            return;
+        }
+        captureRequested = true;
+        requestFocus();
+        requestPointerCapture();
+        Log.i(TAG, "request pointer capture");
+        postDelayed(() -> {
+            if (!hasPointerCapture()) {
+                captureRequested = false;
+            }
+        }, 300);
+    }
+
+    @Override
+    public void onPointerCaptureChange(boolean hasCapture) {
+        pointerCaptured = hasCapture;
+        captureRequested = hasCapture;
+        Log.i(TAG, "pointer capture " + hasCapture);
+        if (!hasCapture) {
+            hideLocalCursor();
+        }
+    }
+
+    private int clampMouseX(float value) {
+        return (int) Math.max(0, Math.min(viewW - 1, value));
+    }
+
+    private int clampMouseY(float value) {
+        return (int) Math.max(0, Math.min(viewH - 1, value));
+    }
+
+    @Override
+    public boolean onCapturedPointerEvent(MotionEvent e) {
+        NativeDesktopClient c = client;
+        if (c == null || !pointerCaptured) {
+            return false;
+        }
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_MOVE
+                || action == MotionEvent.ACTION_HOVER_MOVE) {
+            mouseX = clampMouseX(mouseX + e.getX());
+            mouseY = clampMouseY(mouseY + e.getY());
+            int[] p = mapPoint(mouseX, mouseY);
+            c.motion(p[0], p[1]);
+        }
+        syncButtons(e.getButtonState(), c);
+        float v = e.getAxisValue(MotionEvent.AXIS_VSCROLL);
+        float h = e.getAxisValue(MotionEvent.AXIS_HSCROLL);
+        if (v != 0f) {
+            c.axis(false, Math.round(v * 15f));
+        }
+        if (h != 0f) {
+            c.axis(true, Math.round(h * 15f));
+        }
+        return true;
+    }
+
     private void cursorTo(float x, float y, boolean persistent) {
         cursorX = x;
         cursorY = y;
@@ -256,10 +341,13 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
         boolean mouse = (e.getSource() & InputDevice.SOURCE_MOUSE)
                 == InputDevice.SOURCE_MOUSE;
         if (mouse) {
-            int[] p = mapPoint(e.getX(), e.getY());
-            c.motion(p[0], p[1]);
+            if (!pointerCaptured) {
+                int[] p = mapPoint(e.getX(), e.getY());
+                c.motion(p[0], p[1]);
+            }
             syncButtons(e.getButtonState(), c);
-            cursorTo(e.getX(), e.getY(), true);
+            hideLocalCursor();
+            maybeCapturePointer(e.getX(), e.getY());
             return true;
         }
         return handleTouch(e, c);
@@ -376,8 +464,10 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
         }
         int action = e.getActionMasked();
         if (action == MotionEvent.ACTION_SCROLL) {
-            int[] p = mapPoint(e.getX(), e.getY());
-            c.motion(p[0], p[1]);
+            if (!pointerCaptured) {
+                int[] p = mapPoint(e.getX(), e.getY());
+                c.motion(p[0], p[1]);
+            }
             float v = e.getAxisValue(MotionEvent.AXIS_VSCROLL);
             float h = e.getAxisValue(MotionEvent.AXIS_HSCROLL);
             if (v != 0f) {
@@ -386,7 +476,13 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
             if (h != 0f) {
                 c.axis(true, Math.round(h * 15f));
             }
-            cursorTo(e.getX(), e.getY(), true);
+            if (!pointerCaptured) {
+                hideLocalCursor();
+                maybeCapturePointer(e.getX(), e.getY());
+            }
+            return true;
+        }
+        if (pointerCaptured) {
             return true;
         }
         if (action == MotionEvent.ACTION_HOVER_MOVE
@@ -397,7 +493,8 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
             int[] p = mapPoint(e.getX(), e.getY());
             c.motion(p[0], p[1]);
             syncButtons(e.getButtonState(), c);
-            cursorTo(e.getX(), e.getY(), true);
+            hideLocalCursor();
+            maybeCapturePointer(e.getX(), e.getY());
             return true;
         }
         return super.onGenericMotionEvent(e);
