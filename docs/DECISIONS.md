@@ -425,3 +425,11 @@ consistent sqlite snapshot, remapping `session_v2.directory` to
 `/home/reich/projects`, and verifying each with `opencode session export`.
 Consequence: a rootfs reinstall loses history unless it is backed up; the host
 tree is no longer a source of truth.
+
+The build toolchain moved with it: `/root/android-sdk` (SDK + NDK),
+`/usr/lib/jvm` (OpenJDK 25 JRE and 21 JDK) and `~/.gradle` (Gradle 8.13 wrapper
+and caches) now live in the rootfs; the host keeps symlinks for compatibility.
+`scripts/build.sh` pins `JAVA_HOME` to the Java 21 JDK because the 25 directory
+is a JRE and Gradle rejects it as a toolchain without `javac`. A full
+`:app:assembleDebug` succeeded inside the chroot, including aapt2/D8 and the
+SDK path override in `gradle.properties`.

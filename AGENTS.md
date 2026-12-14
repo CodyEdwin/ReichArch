@@ -34,6 +34,11 @@ agent). **Follow it before touching anything.**
 
 ## Build policy
 
+- **Build inside the chroot.** The SDK, JDK and Gradle caches live there
+  (`/root/android-sdk`, `/usr/lib/jvm`, `~/.gradle`); `scripts/build.sh` pins
+  `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-arm64`. A full
+  `:app:assembleDebug` was verified in the chroot on 2026-12-14. The host's
+  copies are symlinks and its Java launcher is not usable through `/data`.
 - **Debug builds only** while the user is actively developing. Do not run
   `scripts/release.sh`; build with `scripts/build.sh` and install the debug APK.
   Cut a signed release only when the user asks for one.

@@ -23,6 +23,9 @@ tab for coding inside the OS.
 | `~/host-projects` (inside) | symlink to `~/projects` (legacy alias; no bind mount) |
 | `~/.local/share/opencode` (inside) | opencode DB, shell output and logs; all host chats migrated |
 | `/root/Projects`, `/root/.local/share/opencode`, `/root/opencode-discord` (inside) | compatibility symlinks for pre-migration session paths (`/root` is mode 711) |
+| `/root/android-sdk` (inside) | Android SDK 35.0.1 + NDK 28.2 (moved from the host) |
+| `/usr/lib/jvm` (inside) | OpenJDK 21 JDK + 25 JRE (moved); `/usr/bin/java` → 25, `/usr/bin/javac` → 21 wrapper |
+| `~/.gradle` (inside) | Gradle 8.13 wrapper + dependency caches (moved) |
 | `/usr/local/bin/opencode` | opencode binary (266 MB, provisioned) |
 | `/run/reich/doas` | suid `doas` on tmpfs (workaround for `/data` nosuid) |
 | `/var/backups/reich` (inside) | config snapshots (`etc.tar.gz` + package lists) |
@@ -30,7 +33,14 @@ tab for coding inside the OS.
 The previous ALARM rootfs (`rootfs-old`) was deleted on 2026-12-13 after the
 clean rootfs was verified.
 
-Since 2026-12-14 the project trees and the opencode history live **inside** the
+Since 2026-12-14 the project trees, opencode history **and the build toolchain**
+live **inside** the rootfs. The host keeps `/root/android-sdk`, `/root/.gradle`
+and `/usr/lib/jvm` as symlinks back into the rootfs for compatibility, but its
+Java launcher cannot resolve a JDK home through the `/data` symlink; run builds
+inside the chroot (`./scripts/build.sh`, which pins `JAVA_HOME` to java-21).
+`./gradlew :app:assembleDebug` was verified successfully inside the chroot.
+
+The project trees and the opencode history live **inside** the
 rootfs. The Kali host no longer bind-mounts its own projects into the chroot:
 `session.sh` removes any stale `host-projects` mount and recreates it as a
 symlink. The host keeps `/root/Projects` and `/root/opencode-discord` as
@@ -377,6 +387,9 @@ symlinks back into the rootfs so older commands still resolve.
    Android's global `/dev`); file-based logs + rotation remain the design.
 
 ## Build & dev commands
+
+Run these **inside the chroot** as user `reich` (the host no longer has a
+working JDK launcher after the toolchain move):
 
 ```sh
 ./scripts/build.sh            # native lib + debug APK

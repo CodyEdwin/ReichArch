@@ -9,6 +9,9 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
   is a symlink, and `/root/Projects` / `/root/opencode-discord` are compatibility
   symlinks. All 20 chats were remapped to `/home/reich/projects` and verified
   with `opencode session export`.
+- Moved the Android SDK/NDK, JDK and Gradle caches into the rootfs and verified
+  a full debug APK build there (`./gradlew :app:assembleDebug`, BUILD
+  SUCCESSFUL). Host paths are symlinks; build inside the chroot.
 
 ## 0.0.55
 
