@@ -2,6 +2,13 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.72
+
+- Bootstrap installs the ReichArch purple/green icon theme (index + ten SVG
+  icons) and the GTK3/GTK4 dark + icon-theme settings, then refreshes the icon
+  cache and fixes home ownership. Fresh installs now match the live theme.
+- Debug-only build.
+
 ## 0.0.71
 
 - New terminal mark (chosen direction): purple terminal window with a green

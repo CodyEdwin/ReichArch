@@ -46,7 +46,7 @@ rootfs. The Kali host no longer bind-mounts its own projects into the chroot:
 symlink. The host keeps `/root/Projects` and `/root/opencode-discord` as
 symlinks back into the rootfs so older commands still resolve.
 
-## App (com.reicharch, 0.0.71 debug installed)
+## App (com.reicharch, 0.0.72 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -196,9 +196,9 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Version / artifacts
 
-- versionCode 271, versionName 0.0.71 (debug, debuggable).
+- versionCode 272, versionName 0.0.72 (debug, debuggable).
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 87aef5d5b78de155). Installed is 0.0.71 debug (in-place over 0.0.70; app data preserved); 0.0.29–0.0.71 add
+  (sha256 87b9a412f3119167). Installed is 0.0.72 debug (in-place over 0.0.71; app data preserved); 0.0.29–0.0.72 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -211,9 +211,10 @@ symlinks back into the rootfs so older commands still resolve.
   the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
   in-place updates; the properly signed release requires uninstalling the
   debug-key build first.
-- Live rootfs and the installed 0.0.71 APK assets carry reichdesk **0.30.2**
+- Live rootfs and the installed 0.0.72 APK assets carry reichdesk **0.30.3**
   (`reich-comp`, `reich-display`, `reich-shell`, `reich-start`, `reich_ui.py`,
-  `reich_start_menu.py`, terminal logo) and the shared `reich_apps.py`
+  `reich_start_menu.py`, terminal logo, ReichArch icon theme) and the shared
+  `reich_apps.py`. Bootstrap installs the icon theme + GTK settings.
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
   unhealthy ("Transport endpoint is not connected"); APKs live in the build
   tree and are installed via `pm install`.

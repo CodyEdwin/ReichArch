@@ -164,6 +164,39 @@ final class Bootstrap {
                 installAsset("bootstrap/reicharch-orb.png",
                         Paths.ROOTFS + "/usr/share/pixmaps/reicharch-orb.png",
                         "644");
+                // Retro purple/green icon theme (folders, Places, gear, …).
+                RootShell.exec("mkdir -p " + Paths.ROOTFS
+                        + "/usr/share/icons/ReichArch/scalable/apps "
+                        + Paths.ROOTFS + "/home/reich/.config/gtk-4.0 "
+                        + Paths.ROOTFS + "/home/reich/.config/gtk-3.0",
+                        10_000);
+                installAsset("bootstrap/icons/index.theme",
+                        Paths.ROOTFS + "/usr/share/icons/ReichArch/index.theme",
+                        "644");
+                for (String name : new String[]{"folder", "user-home",
+                        "utilities-terminal", "system-file-manager",
+                        "preferences-system", "view-refresh",
+                        "application-exit", "system-shutdown",
+                        "applications-system", "system-search"}) {
+                    installAsset("bootstrap/icons/" + name + ".svg",
+                            Paths.ROOTFS
+                                    + "/usr/share/icons/ReichArch/scalable/apps/"
+                                    + name + ".svg", "644");
+                }
+                installAsset("bootstrap/gtk4-settings.ini",
+                        Paths.ROOTFS
+                                + "/home/reich/.config/gtk-4.0/settings.ini",
+                        "644");
+                installAsset("bootstrap/gtk3-settings.ini",
+                        Paths.ROOTFS
+                                + "/home/reich/.config/gtk-3.0/settings.ini",
+                        "644");
+                RootShell.exec("chown -R 1000:1000 " + Paths.ROOTFS
+                        + "/home/reich/.config/gtk-4.0 " + Paths.ROOTFS
+                        + "/home/reich/.config/gtk-3.0", 10_000);
+                RootShell.exec("chroot " + Paths.ROOTFS
+                        + " gtk-update-icon-cache -f /usr/share/icons/ReichArch"
+                        + " >/dev/null 2>&1 || true", 30_000);
                 installAsset("bootstrap/reich-comp",
                         Paths.ROOTFS + "/usr/local/bin/reich-comp", "755");
                 installAsset("bootstrap/reich-display",
