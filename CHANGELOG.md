@@ -2,6 +2,13 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.46
+
+- Synced reichdesk 0.24.0: desktop rubber-band multi-select, group drag with
+  collision fallback, multi-item trash and Select All; absolute pointer drag
+  tracking.
+- Debug-only build.
+
 ## 0.0.45
 
 - Synced reichdesk 0.23.0: XDG autostart support (`~/.config/autostart` and

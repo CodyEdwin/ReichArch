@@ -93,8 +93,9 @@ clean rootfs was verified.
   **layer-shell session menu** (Settings/Restart/Close), a **compositor-rendered
   Alt+Tab switcher**
   (MRU list with target highlight), a **desktop icon layer** (`reich-desktop`,
-  transparent BOTTOM layer; persisted grid with drag/swap, per-icon
-  Open/Rename/Trash menu, desktop Arrange/terminal/file-manager settings menu),
+  transparent BOTTOM layer; persisted grid with drag/swap, rubber-band
+  multi-select, group drag, multi-item trash, per-icon Open/Rename/Trash menu,
+  desktop Arrange/Select All/terminal/file-manager settings menu),
   and a **configurable panel height** (ui.conf/panel-height spin; shell and
   workarea reload live). Bootstrap installs the
   JetBrains Mono TTFs + `fc-cache`. Select with
@@ -102,8 +103,10 @@ clean rootfs was verified.
   Remaining gaps: lock screen (deferred: the `reich` account has no password,
   so a PAM lock would lock the device out until root intervention), IME
   composition, audio/volume, popup grabs, multi-output, desktop icon
-  properties/multi-select/rubber-band and drag-to-folder; window menu has no
-  Move/Resize items (titlebar drag and Alt+drag/resize cover those).
+  properties and drag-to-folder; Ctrl+click selection is unavailable because
+  the desktop layer takes no keyboard focus (use the rubber band/Select All);
+  window menu has no Move/Resize items (titlebar drag and Alt+drag/resize cover
+  those).
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -168,15 +171,15 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 245, versionName 0.0.45.
+- versionCode 246, versionName 0.0.46.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 183c3336f92f). Installed debug is 0.0.45; 0.0.29–0.0.45 add
+  (sha256 4224b5e45fe5). Installed debug is 0.0.46; 0.0.29–0.0.46 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
   Alt+Tab switcher, panel height, desktop model module, clock calendar, taskbar
   window menu, compositor window menu, XWayland pcmanfm override, XDG
-  autostart).
+  autostart, desktop multi-select).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
   (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
@@ -247,6 +250,7 @@ clean rootfs was verified.
 | System tray (SNI) | verified — watcher owns org.kde.StatusNotifierWatcher; a test SNI item rendered its IconPixmap and received Activate + ContextMenu; items are removed on bus-name vanish |
 | Alt+Tab switcher | verified — compositor cairo card lists MRU windows, highlights the target, hides on Alt release/click; works above windows/fullscreen |
 | Desktop icons | verified — transparent bottom layer shows ~/Desktop on a persisted grid (desktop-icons.json); drag moves, dropping on an occupied cell swaps; per-icon Open/Rename/Trash menu; desktop menu with Arrange by Name/terminal/file manager/settings; double-click opens pcmanfm; stays below normal windows |
+| Desktop multi-select | verified — rubber band selects intersecting icons; group drag shifts the selection (collision with outsiders falls back to the dragged tile); right-click trashes N selected items; Select All/Arrange work |
 | Desktop rename | verified — modal layer card, Enter applies, Escape cancels; empty/slash/hidden/existing names rejected with an inline error; directory watcher still reloads after external changes |
 | Tray menus | verified — SNI dbusmenu rendered as layer cards (icons, toggles, separators, disabled rows, nested submenus); Event("clicked") delivered; items without a menu fall back to ContextMenu |
 | Implicit pointer grab | verified — dragging a desktop icon across the terminal keeps motion/release on the desktop surface; fixes dropped drags. Layer unmap now clears keyboard focus and returns it to the previous window |
