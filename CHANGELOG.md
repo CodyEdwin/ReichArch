@@ -2,6 +2,15 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.90
+
+- **Faster Start menu**: the Start menu is now a resident C GTK4 daemon
+  (`reich-start`, socket-driven) instead of a Python widget rebuilt in the
+  panel. Steady-state open is ~15 ms (full click→frame ~35 ms); same look,
+  search, keyboard navigation and close behavior.
+- Bootstrap installs `reich-start` and the updated panel/session scripts.
+- Debug-only build.
+
 ## 0.0.89
 
 - Portrait/landscape rotations now relayout the desktop: the panel moves to
