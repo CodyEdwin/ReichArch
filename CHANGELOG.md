@@ -2,6 +2,13 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.62
+
+- Debug build bundling reichdesk 0.28.11: workspace move, move/resize/edge-drag
+  snapping and resizing, desktop Home/End, type-ahead, visible focus ring, and
+  New Folder. Assets now match the live rootfs.
+- Debug-only build.
+
 ## 0.0.61
 
 - Terminal: PgUp/PgDn keys in the accessory bar; TUI sessions no longer replay

@@ -46,7 +46,7 @@ rootfs. The Kali host no longer bind-mounts its own projects into the chroot:
 symlink. The host keeps `/root/Projects` and `/root/opencode-discord` as
 symlinks back into the rootfs so older commands still resolve.
 
-## App (com.reicharch, 0.0.61 debug installed)
+## App (com.reicharch, 0.0.62 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -197,9 +197,9 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Version / artifacts
 
-- versionCode 261, versionName 0.0.61 (debug, debuggable).
+- versionCode 262, versionName 0.0.62 (debug, debuggable).
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 bf844108c8dd6f79). Installed is 0.0.61 debug (in-place over 0.0.59; app data preserved); 0.0.29–0.0.61 add
+  (sha256 7ce484a80124ea96). Installed is 0.0.62 debug (in-place over 0.0.61; app data preserved); 0.0.29–0.0.62 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -212,9 +212,8 @@ symlinks back into the rootfs so older commands still resolve.
   the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
   in-place updates; the properly signed release requires uninstalling the
   debug-key build first.
-- Live rootfs has reichdesk 0.28.11 (`reich-comp` + `reich-desktop`); the
-  installed 0.0.61 APK asset carries 0.28.5 — the next debug build bundles
-  0.28.11.
+- Live rootfs and the installed 0.0.62 APK assets now both carry reichdesk
+  0.28.11 (`reich-comp` + `reich-desktop`).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
   unhealthy ("Transport endpoint is not connected"); APKs live in the build
   tree and are installed via `pm install`.
