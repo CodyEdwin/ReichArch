@@ -2,6 +2,18 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.88
+
+- **Drag and drop onto the desktop**: the compositor now accepts client drags,
+  shows the drag icon and routes drops; the desktop icon layer accepts
+  standard file drops (`text/uri-list`) and copies files/folders into
+  `~/Desktop`, refreshing the icons.
+- Limit: Engrampa drags out with `XdndDirectSave` (X11-only), so it cannot
+  drop onto a Wayland desktop (upstream Engrampa issue #423). Extract to the
+  desktop or drag from Thunar/Pcmanfm instead.
+- Bootstrap assets synced with reichdesk 0.31.3 (compositor, desktop layer).
+- Debug-only build.
+
 ## 0.0.87
 
 - **Fix: mouse wheel scrolling did nothing in Firefox** (and other clients
