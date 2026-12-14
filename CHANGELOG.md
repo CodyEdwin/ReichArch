@@ -2,6 +2,25 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.53
+
+- Synced reichdesk 0.28.0: working xdg popups (no pre-init configure crash),
+  popup keyboard focus/restore and wlroots pointer grabs honoured; verified
+  with a GTK4 MenuButton/Popover.
+- Debug-only build.
+
+## 0.0.52
+
+- Synced reichdesk 0.27.3: Settings → Autostart list with user-override
+  toggles (system files untouched).
+- Debug-only build.
+
+## 0.0.51
+
+- Synced reichdesk 0.27.2: desktop arrow-key focus navigation with a visible
+  focus ring, Space/Enter/F2 targeting, case-folded focus order.
+- Debug-only build.
+
 ## 0.0.50
 
 - Synced reichdesk 0.27.1: window menu Move/Resize as sticky grabs

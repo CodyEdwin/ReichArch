@@ -105,7 +105,7 @@ clean rootfs was verified.
   Remaining gaps: lock screen (deferred: the `reich` account has no password,
   so a PAM lock would lock the device out until root intervention), IME
   composition, audio/volume (ALSA devices are exclusively owned by Android's
-  audio HAL, so direct playback is EBUSY), popup grabs, multi-output, desktop
+  audio HAL, so direct playback is EBUSY), multi-output, desktop
   icon properties and drag-to-folder; Ctrl+click selection is unavailable because
   the desktop layer takes no keyboard focus (use the rubber band/Select All);
   window menu has no Move/Resize items (titlebar drag and Alt+drag/resize cover
@@ -190,7 +190,7 @@ clean rootfs was verified.
   Alt+Tab switcher, panel height, desktop model module, clock calendar, taskbar
   window menu, compositor window menu, XWayland pcmanfm override, XDG
   autostart, desktop multi-select, panel position, drag-to-folder, desktop
-  keyboard focus, window-menu move/resize).
+  keyboard focus, window-menu move/resize, xdg popups).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
   (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
@@ -290,6 +290,7 @@ clean rootfs was verified.
 | Audio | blocked — `/dev/snd` exists and `aplay -l` sees the card, but Android's audio HAL holds the PCM (`Device or resource busy`); PipeWire/WirePlumber were installed and reverted from the session startup. No desktop volume control is shipped. |
 | App desktop auto-start | verified — `reichdesk stop`, then starting `DesktopActivity` brought up reich-comp + panel + desktop + foot + wayvnc in ~4.5 s with no manual command; RFB retries cover the startup window |
 | Chroot devpts repair | verified — app-side start previously hit `foot: failed to open PTY (ENODEV)` when /dev/pts was a host tmpfs; session.sh now mounts a private devpts on the rootfs path only |
+| xdg popups | verified — a GTK4 MenuButton/popover renders, selects and closes on Escape; outside clicks are grabbed (clicking the panel dismisses the popover without activating the panel control); pre-init unconstrain crash fixed; focus restored to the parent |
 | Popup safety | parentless xdg popups (GTK layer-surface popovers) are ignored with a log instead of crashing; own menus use layer surfaces |
 | Lifecycle regressions | fixed — unmap-before-destroy view removed on destroy (registered flag); xdg toplevel listeners removed on toplevel destroy (no wlroots assertion) |
 | Desktop limits | `screencap` is broken on this ROM (missing libjpeg-alpha); no native Android surface yet |
