@@ -167,6 +167,10 @@ public final class MainActivity extends Activity {
             replayBacklog();
             pushState();
             verifyInstall();
+            // A TUI on the alternate screen is not line-oriented; replaying a
+            // truncated byte tail mangles it. Redraw it with a short SIGWINCH
+            // toggle instead.
+            ui.postDelayed(MainActivity.this::forceCodeRedraw, 250);
         }
 
         @JavascriptInterface
@@ -395,7 +399,9 @@ public final class MainActivity extends Activity {
                 loggedFirstData = true;
                 Log.i(TAG, "first pty data: " + data.length + " bytes (" + id + ")");
             }
-            appendBacklog(id, data);
+            if (ID_SHELL.equals(id)) {
+                appendBacklog(id, data);
+            }
             MainActivity a = current;
             if (a != null) {
                 a.queueOutput(id, data);
@@ -502,9 +508,35 @@ public final class MainActivity extends Activity {
         }
     }
 
+    /** Force a TUI to repaint after a WebView reload. */
+    private void forceCodeRedraw() {
+        for (Map.Entry<String, TerminalSession> entry : SESSIONS.entrySet()) {
+            String id = entry.getKey();
+            if (ID_SHELL.equals(id)) {
+                continue;
+            }
+            TerminalSession session = entry.getValue();
+            int[] size = SIZES.get(id);
+            if (session == null || size == null || !session.isAlive()) {
+                continue;
+            }
+            int cols = Math.max(20, size[0]);
+            int rows = Math.max(5, size[1]);
+            session.resize(Math.max(20, cols - 2), Math.max(5, rows - 1));
+            ui.postDelayed(() -> {
+                if (session.isAlive()) {
+                    session.resize(cols, rows);
+                }
+            }, 120);
+        }
+    }
+
     private void replayBacklog() {
         for (Map.Entry<String, ByteArrayOutputStream> entry : BACKLOG.entrySet()) {
             String id = entry.getKey();
+            if (!ID_SHELL.equals(id)) {
+                continue;
+            }
             byte[] data = tail(entry.getValue(), REPLAY_MAX);
             if (data != null && data.length > 0) {
                 Log.i(TAG, "replaying " + data.length + " bytes to " + id);

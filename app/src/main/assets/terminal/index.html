@@ -211,6 +211,8 @@
   <button data-key="esc">Esc</button>
   <button data-key="tab">Tab</button>
   <button data-key="enter">↵</button>
+  <button data-key="pgup">PgUp</button>
+  <button data-key="pgdn">PgDn</button>
   <button id="ctrlBtn">Ctrl</button>
   <button data-key="ctrlc">C</button>
   <button data-key="ctrld">D</button>
@@ -1243,7 +1245,8 @@
   });
 
   var keyMap = {
-    esc: '\x1b', tab: '\t', enter: '\r', ctrlc: '\x03', ctrld: '\x04',
+    esc: '\x1b', tab: '\t', enter: '\r', pgup: '\x1b[5~', pgdn: '\x1b[6~',
+    ctrlc: '\x03', ctrld: '\x04',
     up: '\x1b[A', down: '\x1b[B', right: '\x1b[C', left: '\x1b[D',
     pipe: '|', tilde: '~'
   };

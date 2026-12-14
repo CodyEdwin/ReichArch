@@ -2,6 +2,19 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.61
+
+- Terminal: PgUp/PgDn keys in the accessory bar; TUI sessions no longer replay
+  a truncated raw backlog after a WebView reload (it left the alternate screen
+  mangled), and receive a short SIGWINCH toggle to force a clean repaint.
+- Debug-only build.
+
+## 0.0.60
+
+- Debug build bundling reichdesk 0.28.5 (Always on Top in the X11 window menu)
+  and the 0.28.4 popup parent-move fix.
+- Debug-only build.
+
 ## 0.0.59
 
 - Image viewer navigation: swipe left/right (or use the ‹ › buttons) to move
@@ -52,6 +65,8 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
   moves or resizes (translated toplevel-space box, coalesced idle).
 - Synced reichdesk 0.28.5: Always on Top in the X11 window menu, with sticky
   stacking and keyboard navigation.
+- Synced reichdesk 0.28.6: Move to Workspace 1..4 from the X11 window menu,
+  with the current workspace marked.
 - Terminal input hardening: disable Android IME autocorrect/spellcheck/
   autocomplete composition on the hidden textarea, dedupe PTY resize
   notifications (one per actual grid change), debounce keyboard resize, and add

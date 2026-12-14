@@ -46,7 +46,7 @@ rootfs. The Kali host no longer bind-mounts its own projects into the chroot:
 symlink. The host keeps `/root/Projects` and `/root/opencode-discord` as
 symlinks back into the rootfs so older commands still resolve.
 
-## App (com.reicharch, 0.0.59 debug installed)
+## App (com.reicharch, 0.0.61 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -197,9 +197,9 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Version / artifacts
 
-- versionCode 259, versionName 0.0.59 (debug, debuggable).
+- versionCode 261, versionName 0.0.61 (debug, debuggable).
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 97d3e58686b7a179). Installed is 0.0.59 debug (in-place over 0.0.58; app data preserved); 0.0.29–0.0.59 add
+  (sha256 bf844108c8dd6f79). Installed is 0.0.61 debug (in-place over 0.0.59; app data preserved); 0.0.29–0.0.61 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -212,8 +212,8 @@ symlinks back into the rootfs so older commands still resolve.
   the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
   in-place updates; the properly signed release requires uninstalling the
   debug-key build first.
-- Live rootfs has reichdesk 0.28.5 (`reich-comp`); the installed 0.0.59 APK
-  asset still carries 0.28.4 — the next debug build bundles 0.28.5.
+- Live rootfs has reichdesk 0.28.6 (`reich-comp`); the installed 0.0.61 APK
+  asset carries 0.28.5 — the next debug build bundles 0.28.6.
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
   unhealthy ("Transport endpoint is not connected"); APKs live in the build
   tree and are installed via `pm install`.
@@ -290,6 +290,8 @@ symlinks back into the rootfs so older commands still resolve.
 | Desktop range selection | verified — Shift+Down twice selected aaa–ccc, Shift+Up shrank the block to aaa–bbb; `rect_range()` is unit-tested; reichdesk 0.28.3 |
 | XDG popup parent move | verified — GTK4 popover clamps at the right edge and follows the parent through an Alt+drag with the popover open; unconstrain box translated to toplevel space; reichdesk 0.28.4 |
 | Always on Top | verified — two pcmanfm windows; the on-top window stayed above the focused window; toggling off let the focused window come forward; reichdesk 0.28.5 |
+| Move to Workspace | verified — pcmanfm moved to Workspace 2 via the menu, switched with the panel, saw `* Workspace 2`, then moved back to Workspace 1; reichdesk 0.28.6 |
+| Terminal scroll/repaint | implemented — PgUp/PgDn accessory keys; TUI raw backlog replay skipped and a SIGWINCH toggle forces a clean repaint on attach; app 0.0.61 (live confirmation pending) |
 | In-app image viewer | verified — 🖼 opens a 3-column gallery; newest 30 per source, sorted by capture mtime; tap opens a pinch/pan viewer with horizontal swipe, ‹ › buttons and an n/total counter; app 0.0.59 |
 | Desktop multi-select | verified — rubber band selects intersecting icons; group drag shifts the selection (collision with outsiders falls back to the dragged tile); right-click trashes N selected items; Select All/Arrange work |
 | Desktop rename | verified — modal layer card, Enter applies, Escape cancels; empty/slash/hidden/existing names rejected with an inline error; directory watcher still reloads after external changes |
@@ -299,7 +301,7 @@ symlinks back into the rootfs so older commands still resolve.
 | Panel height | verified — panel 30↔38 px live via ui.conf/SIGHUP; compositor workarea follows on SIGUSR1; Settings spin 24–48 |
 | Clock calendar | verified — clock is a flat button; click opens a layer card under it with Gtk.Calendar month/year navigation, today highlighted; hides on leave/before the session menu |
 | XDG autostart | verified — a visible `~/.config/autostart` entry executed at session start and a `Hidden=true` entry was skipped; user entries override system ones by file name |
-| Window menu | verified — right-click on an X11 titlebar shows Maximize/Restore, Always on Top/Remove from Top, Minimize, Move, Resize, Close; Move/Resize are sticky (follow without a button, click commits, Escape restores); Up/Down navigate with wrap, Enter/Space activate, Escape closes, first row selected on open; actions, outside/Escape dismissal and hover work; right/middle no longer drag. pcmanfm is forced to XWayland for server-side decor |
+| Window menu | verified — right-click on an X11 titlebar shows Maximize/Restore, Always on Top/Remove from Top, Minimize, Move, Resize, Workspace 1..4 (current marked), Close; Move/Resize are sticky (follow without a button, click commits, Escape restores); Up/Down navigate with wrap, Enter/Space activate, Escape closes, first row selected on open; actions, outside/Escape dismissal and hover work; right/middle no longer drag. pcmanfm is forced to XWayland for server-side decor |
 | Workarea clamp | verified — moves keep the titlebar inside the top/bottom panel workarea; resizes stop at the workarea edge |
 | Taskbar window menu | verified — right-click task shows Activate/Maximize·Restore/Minimize/Close; minimize dims the task and restores from the taskbar; max/restore fills the workarea |
 | Audio | blocked — `/dev/snd` exists and `aplay -l` sees the card, but Android's audio HAL holds the PCM (`Device or resource busy`); PipeWire/WirePlumber were installed and reverted from the session startup. No desktop volume control is shipped. |
@@ -310,7 +312,7 @@ symlinks back into the rootfs so older commands still resolve.
 | Panel height | verified — panel 30↔38 px live via ui.conf/SIGHUP; compositor workarea follows on SIGUSR1; Settings spin 24–48 |
 | Clock calendar | verified — clock is a flat button; click opens a layer card under it with Gtk.Calendar month/year navigation, today highlighted; hides on leave/before the session menu |
 | XDG autostart | verified — a visible `~/.config/autostart` entry executed at session start and a `Hidden=true` entry was skipped; user entries override system ones by file name |
-| Window menu | verified — right-click on an X11 titlebar shows Maximize/Restore, Always on Top/Remove from Top, Minimize, Move, Resize, Close; Move/Resize are sticky (follow without a button, click commits, Escape restores); Up/Down navigate with wrap, Enter/Space activate, Escape closes, first row selected on open; actions, outside/Escape dismissal and hover work; right/middle no longer drag. pcmanfm is forced to XWayland for server-side decor |
+| Window menu | verified — right-click on an X11 titlebar shows Maximize/Restore, Always on Top/Remove from Top, Minimize, Move, Resize, Workspace 1..4 (current marked), Close; Move/Resize are sticky (follow without a button, click commits, Escape restores); Up/Down navigate with wrap, Enter/Space activate, Escape closes, first row selected on open; actions, outside/Escape dismissal and hover work; right/middle no longer drag. pcmanfm is forced to XWayland for server-side decor |
 | Workarea clamp | verified — moves keep the titlebar inside the top/bottom panel workarea; resizes stop at the workarea edge |
 | Taskbar window menu | verified — right-click task shows Activate/Maximize·Restore/Minimize/Close; minimize dims the task and restores from the taskbar; max/restore fills the workarea |
 | Audio | blocked — `/dev/snd` exists and `aplay -l` sees the card, but Android's audio HAL holds the PCM (`Device or resource busy`); PipeWire/WirePlumber were installed and reverted from the session startup. No desktop volume control is shipped. |
