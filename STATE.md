@@ -312,6 +312,7 @@ symlinks back into the rootfs so older commands still resolve.
 | First-boot provisioning | implemented; run on this device; wired into Bootstrap for fresh installs |
 | Fresh-install opencode provisioning | not tested on a blank device |
 | Release build | verified (apksigner verify=0) |
+| In-rootfs workspace migration | verified 2026-12-14 — 8 project trees byte-identical (sha256), 20 chats listed for `/home/reich/projects` and exportable, git commit/push from inside the chroot works. Host trees removed after verification; `host-projects` is a symlink |
 
 ## Incidents
 
@@ -331,6 +332,10 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Known issues / cautions
 
+- The Android SDK, JDK and Gradle caches still live on the Kali host
+  (`/root/android-sdk`, `/root/.gradle`); building an APK from inside the rootfs
+  needs a toolchain installed or bound there. OpenCode, the projects and git
+  credentials (`gh`, mode 600) are inside the rootfs.
 - Replacing `opencode.db` while `opencode serve --service` is running leaves
   the service on the old file handle (`session export` returns 404). Kill the
   chroot service after a DB swap, or use `opencode --standalone`.
