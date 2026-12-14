@@ -88,8 +88,10 @@ clean rootfs was verified.
   background/titlebars reload live. `reichdesk` starts a private session bus;
   `reich-shell` hosts `org.freedesktop.Notifications` with layer-shell cards,
   a **StatusNotifier (SNI) system tray** (icons, Activate/ContextMenu and
-  com.canonical.dbusmenu popups), show-desktop action, a **layer-shell session
-  menu** (Settings/Restart/Close), a **compositor-rendered Alt+Tab switcher**
+  com.canonical.dbusmenu popups), clock calendar card, taskbar right-click
+  window menu (Activate/Maximize/Minimize/Close), show-desktop action, a
+  **layer-shell session menu** (Settings/Restart/Close), a **compositor-rendered
+  Alt+Tab switcher**
   (MRU list with target highlight), a **desktop icon layer** (`reich-desktop`,
   transparent BOTTOM layer; persisted grid with drag/swap, per-icon
   Open/Rename/Trash menu, desktop Arrange/terminal/file-manager settings menu),
@@ -97,9 +99,10 @@ clean rootfs was verified.
   workarea reload live). Bootstrap installs the
   JetBrains Mono TTFs + `fc-cache`. Select with
   `REICHDESK_COMPOSITOR=reich-comp reichdesk restart`; sway stays the default
-  Remaining gaps: lock screen, IME composition, audio/volume, popup grabs,
-  multi-output, desktop icon properties/multi-select/rubber-band and
-  drag-to-folder.
+  Remaining gaps: lock screen (deferred: the `reich` account has no password,
+  so a PAM lock would lock the device out until root intervention), IME
+  composition, audio/volume, popup grabs, multi-output, desktop icon
+  properties/multi-select/rubber-band and drag-to-folder.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -164,13 +167,14 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 242, versionName 0.0.42.
+- versionCode 243, versionName 0.0.43.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 a63f6da1cd50). Installed debug is 0.0.42; 0.0.29–0.0.42 add
+  (sha256 d87b43ecad34). Installed debug is 0.0.43; 0.0.29–0.0.43 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
-  Alt+Tab switcher, panel height, desktop model module).
+  Alt+Tab switcher, panel height, desktop model module, clock calendar, taskbar
+  window menu).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
   (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
@@ -245,10 +249,14 @@ clean rootfs was verified.
 | Tray menus | verified — SNI dbusmenu rendered as layer cards (icons, toggles, separators, disabled rows, nested submenus); Event("clicked") delivered; items without a menu fall back to ContextMenu |
 | Implicit pointer grab | verified — dragging a desktop icon across the terminal keeps motion/release on the desktop surface; fixes dropped drags. Layer unmap now clears keyboard focus and returns it to the previous window |
 | Panel height | verified — panel 30↔38 px live via ui.conf/SIGHUP; compositor workarea follows on SIGUSR1; Settings spin 24–48 |
+| Clock calendar | verified — clock is a flat button; click opens a layer card under it with Gtk.Calendar month/year navigation, today highlighted; hides on leave/before the session menu |
+| Taskbar window menu | verified — right-click task shows Activate/Maximize·Restore/Minimize/Close; minimize dims the task and restores from the taskbar; max/restore fills the workarea |
 | App desktop auto-start | verified — `reichdesk stop`, then starting `DesktopActivity` brought up reich-comp + panel + desktop + foot + wayvnc in ~4.5 s with no manual command; RFB retries cover the startup window |
 | Chroot devpts repair | verified — app-side start previously hit `foot: failed to open PTY (ENODEV)` when /dev/pts was a host tmpfs; session.sh now mounts a private devpts on the rootfs path only |
 | Session menu | verified — layer-shell card below the power button (Settings/Restart/Close), hides on leave/action; no parentless-popup crash |
 | Panel height | verified — panel 30↔38 px live via ui.conf/SIGHUP; compositor workarea follows on SIGUSR1; Settings spin 24–48 |
+| Clock calendar | verified — clock is a flat button; click opens a layer card under it with Gtk.Calendar month/year navigation, today highlighted; hides on leave/before the session menu |
+| Taskbar window menu | verified — right-click task shows Activate/Maximize·Restore/Minimize/Close; minimize dims the task and restores from the taskbar; max/restore fills the workarea |
 | App desktop auto-start | verified — `reichdesk stop`, then starting `DesktopActivity` brought up reich-comp + panel + desktop + foot + wayvnc in ~4.5 s with no manual command; RFB retries cover the startup window |
 | Chroot devpts repair | verified — app-side start previously hit `foot: failed to open PTY (ENODEV)` when /dev/pts was a host tmpfs; session.sh now mounts a private devpts on the rootfs path only |
 | Popup safety | parentless xdg popups (GTK layer-surface popovers) are ignored with a log instead of crashing; own menus use layer surfaces |

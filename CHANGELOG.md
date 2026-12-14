@@ -2,6 +2,13 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.43
+
+- Synced reichdesk 0.21.0: panel clock calendar popup and taskbar right-click
+  window menu (Activate/Maximize·Restore/Minimize/Close); refreshed
+  `reich-comp` with the minimize/togglemax IPC commands.
+- Debug-only build.
+
 ## 0.0.42
 
 - Synced reichdesk 0.20.0: desktop icon grid with persisted drag/swap,
