@@ -342,10 +342,6 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Known issues / cautions
 
-- The Android SDK, JDK and Gradle caches still live on the Kali host
-  (`/root/android-sdk`, `/root/.gradle`); building an APK from inside the rootfs
-  needs a toolchain installed or bound there. OpenCode, the projects and git
-  credentials (`gh`, mode 600) are inside the rootfs.
 - Replacing `opencode.db` while `opencode serve --service` is running leaves
   the service on the old file handle (`session export` returns 404). Kill the
   chroot service after a DB swap, or use `opencode --standalone`.
