@@ -149,6 +149,11 @@ final class Bootstrap {
                         Paths.ROOTFS + "/usr/local/bin/reich-desktop", "755");
                 installAsset("bootstrap/reich-comp",
                         Paths.ROOTFS + "/usr/local/bin/reich-comp", "755");
+                // Force pcmanfm onto XWayland so our server-side titlebar (and
+                // its window menu) applies instead of GTK's CSD headerbar.
+                installAsset("bootstrap/pcmanfm.desktop",
+                        Paths.ROOTFS + "/usr/share/applications/pcmanfm.desktop",
+                        "644");
                 // Desktop UI font: GTK/cairo clients cannot read the WebView's
                 // bundled @font-face, so install the same JetBrains Mono Nerd
                 // Font into the rootfs and refresh fontconfig.

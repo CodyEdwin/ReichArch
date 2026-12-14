@@ -2,6 +2,15 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.44
+
+- Synced reichdesk 0.22.0: compositor-rendered window menu
+  (Maximize/Restore/Minimize/Close) on X11 titlebars, left-button-only
+  titlebar controls, and forced XWayland pcmanfm for server-side decorations.
+- Bootstrap installs the pcmanfm `.desktop` override and the refreshed
+  `reich-comp` binary.
+- Debug-only build.
+
 ## 0.0.43
 
 - Synced reichdesk 0.21.0: panel clock calendar popup and taskbar right-click

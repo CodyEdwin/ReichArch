@@ -102,7 +102,8 @@ clean rootfs was verified.
   Remaining gaps: lock screen (deferred: the `reich` account has no password,
   so a PAM lock would lock the device out until root intervention), IME
   composition, audio/volume, popup grabs, multi-output, desktop icon
-  properties/multi-select/rubber-band and drag-to-folder.
+  properties/multi-select/rubber-band and drag-to-folder; window menu has no
+  Move/Resize items (titlebar drag and Alt+drag/resize cover those).
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -167,14 +168,14 @@ clean rootfs was verified.
 
 ## Version / artifacts
 
-- versionCode 243, versionName 0.0.43.
+- versionCode 244, versionName 0.0.44.
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 d87b43ecad34). Installed debug is 0.0.43; 0.0.29–0.0.43 add
+  (sha256 c3d232b23051). Installed debug is 0.0.44; 0.0.29–0.0.44 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
   Alt+Tab switcher, panel height, desktop model module, clock calendar, taskbar
-  window menu).
+  window menu, compositor window menu, XWayland pcmanfm override).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
   (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
@@ -250,12 +251,14 @@ clean rootfs was verified.
 | Implicit pointer grab | verified — dragging a desktop icon across the terminal keeps motion/release on the desktop surface; fixes dropped drags. Layer unmap now clears keyboard focus and returns it to the previous window |
 | Panel height | verified — panel 30↔38 px live via ui.conf/SIGHUP; compositor workarea follows on SIGUSR1; Settings spin 24–48 |
 | Clock calendar | verified — clock is a flat button; click opens a layer card under it with Gtk.Calendar month/year navigation, today highlighted; hides on leave/before the session menu |
+| Window menu | verified — right-click on an X11 titlebar shows Maximize/Restore, Minimize, Close; actions work, Escape/outside click dismiss, hover follows; right/middle no longer drag. pcmanfm is forced to XWayland so it uses the server-side titlebar |
 | Taskbar window menu | verified — right-click task shows Activate/Maximize·Restore/Minimize/Close; minimize dims the task and restores from the taskbar; max/restore fills the workarea |
 | App desktop auto-start | verified — `reichdesk stop`, then starting `DesktopActivity` brought up reich-comp + panel + desktop + foot + wayvnc in ~4.5 s with no manual command; RFB retries cover the startup window |
 | Chroot devpts repair | verified — app-side start previously hit `foot: failed to open PTY (ENODEV)` when /dev/pts was a host tmpfs; session.sh now mounts a private devpts on the rootfs path only |
 | Session menu | verified — layer-shell card below the power button (Settings/Restart/Close), hides on leave/action; no parentless-popup crash |
 | Panel height | verified — panel 30↔38 px live via ui.conf/SIGHUP; compositor workarea follows on SIGUSR1; Settings spin 24–48 |
 | Clock calendar | verified — clock is a flat button; click opens a layer card under it with Gtk.Calendar month/year navigation, today highlighted; hides on leave/before the session menu |
+| Window menu | verified — right-click on an X11 titlebar shows Maximize/Restore, Minimize, Close; actions work, Escape/outside click dismiss, hover follows; right/middle no longer drag. pcmanfm is forced to XWayland so it uses the server-side titlebar |
 | Taskbar window menu | verified — right-click task shows Activate/Maximize·Restore/Minimize/Close; minimize dims the task and restores from the taskbar; max/restore fills the workarea |
 | App desktop auto-start | verified — `reichdesk stop`, then starting `DesktopActivity` brought up reich-comp + panel + desktop + foot + wayvnc in ~4.5 s with no manual command; RFB retries cover the startup window |
 | Chroot devpts repair | verified — app-side start previously hit `foot: failed to open PTY (ENODEV)` when /dev/pts was a host tmpfs; session.sh now mounts a private devpts on the rootfs path only |
