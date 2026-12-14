@@ -2,6 +2,12 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.45
+
+- Synced reichdesk 0.23.0: XDG autostart support (`~/.config/autostart` and
+  `/etc/xdg/autostart`, user override, Hidden/OnlyShowIn/Terminal handling).
+- Debug-only build.
+
 ## 0.0.44
 
 - Synced reichdesk 0.22.0: compositor-rendered window menu
