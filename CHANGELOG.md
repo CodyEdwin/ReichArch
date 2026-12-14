@@ -67,6 +67,8 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
   stacking and keyboard navigation.
 - Synced reichdesk 0.28.6: Move to Workspace 1..4 from the X11 window menu,
   with the current workspace marked.
+- Synced reichdesk 0.28.7: window edge snapping to the workarea and adjacent
+  windows while moving; IPC window snapshots include geometry.
 - Terminal input hardening: disable Android IME autocorrect/spellcheck/
   autocomplete composition on the hidden textarea, dedupe PTY resize
   notifications (one per actual grid change), debounce keyboard resize, and add
