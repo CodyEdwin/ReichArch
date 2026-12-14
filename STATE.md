@@ -46,7 +46,7 @@ rootfs. The Kali host no longer bind-mounts its own projects into the chroot:
 symlink. The host keeps `/root/Projects` and `/root/opencode-discord` as
 symlinks back into the rootfs so older commands still resolve.
 
-## App (com.reicharch, 0.0.56 debug installed)
+## App (com.reicharch, 0.0.57 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -197,9 +197,9 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Version / artifacts
 
-- versionCode 256, versionName 0.0.56 (debug, debuggable).
+- versionCode 257, versionName 0.0.57 (debug, debuggable).
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 a5b49132a64ee859). Installed is 0.0.56 debug (in-place over the 0.0.55 dev-key release-compat; app data preserved); 0.0.29–0.0.56 add
+  (sha256 b4be603de2373118). Installed is 0.0.57 debug (in-place over 0.0.56; app data preserved); 0.0.29–0.0.57 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -340,11 +340,10 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Known issues / cautions
 
-- Terminal input: the dev UI at
-  `/data/data/com.reicharch/files/dev/terminal` disables IME composition
-  settings and dedupes PTY resizes; it overrides the 0.0.56 asset until the next
-  APK build. The accessory bar now has an explicit **↵** key for keyboards whose
-  Enter is consumed by the IME.
+- Terminal input (0.0.57): the APK asset disables IME autocorrect/spellcheck/
+  autocomplete composition, sends one PTY resize per grid change, debounces
+  keyboard resize, and has an explicit **↵** key. Verified from
+  `file:///android_asset/terminal/index.html` after removing the dev override.
 - Inactive Code tabs keep their OpenCode TUI and agent alive. If the app
   reopens on an old tab, that agent can start a long build in the background
   (this filled RAM and made the WebView reload/garbled input on 2026-12-14).

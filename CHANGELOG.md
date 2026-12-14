@@ -2,6 +2,13 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.57
+
+- Debug build with the terminal input hardening baked into the APK: IME
+  autocorrect/spellcheck/autocomplete off on the textarea, one PTY resize per
+  grid change, debounced keyboard resize, and an explicit **↵** key.
+- Debug-only build; installed in place over 0.0.56.
+
 ## 0.0.56
 
 - Debug build on the migrated rootfs: synced reichdesk 0.28.3 (Shift+arrow
