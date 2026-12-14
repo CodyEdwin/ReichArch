@@ -15,6 +15,8 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
 - `scripts/build.sh` and `scripts/release.sh` now use `scripts/paths.sh` to
   find the SD card (`/sdcard` or `/mnt/sdcard`), so in-chroot builds land where
   the app can install them.
+- Synced reichdesk 0.28.3: Shift+arrow rectangular range selection on the
+  desktop (unit-tested model helper; grow/shrink verified live).
 
 ## 0.0.55
 

@@ -114,21 +114,18 @@ symlinks back into the rootfs so older commands still resolve.
   (MRU list with target highlight), a **desktop icon layer** (`reich-desktop`,
   transparent BOTTOM layer; persisted grid with drag/swap, rubber-band
   multi-select, group drag, drag-to-folder, multi-item trash, keyboard
-  operations (Ctrl+click/Ctrl+A/Delete/F2/Escape via ON_DEMAND focus), per-icon
+  operations (arrow focus, Shift+arrow range, Ctrl+click/Ctrl+A/Space/Enter/
+  Delete/F2/Escape via ON_DEMAND focus), per-icon
   Open/Rename/Properties/Trash menu, desktop Arrange/Select All/terminal/
-  file-manager settings menu),
+  file-manager settings menu; Shift+arrow selects a rectangular block),
   and a **configurable panel height** (ui.conf/panel-height spin; shell and
   workarea reload live). Bootstrap installs the
-  JetBrains Mono TTFs + `fc-cache`. Select with
-  `REICHDESK_COMPOSITOR=reich-comp reichdesk restart`; sway stays the default
+  JetBrains Mono TTFs + `fc-cache`. `reich-comp` is the default session;
+  `REICHDESK_COMPOSITOR=sway reichdesk restart` keeps the sway fallback.
   Remaining gaps: lock screen (deferred: the `reich` account has no password,
   so a PAM lock would lock the device out until root intervention), IME
   composition, audio/volume (ALSA devices are exclusively owned by Android's
-  audio HAL, so direct playback is EBUSY), multi-output, desktop
-  icon properties and drag-to-folder; Ctrl+click selection is unavailable because
-  the desktop layer takes no keyboard focus (use the rubber band/Select All);
-  window menu has no Move/Resize items (titlebar drag and Alt+drag/resize cover
-  those).
+  audio HAL, so direct playback is EBUSY), and multi-output.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -288,6 +285,7 @@ symlinks back into the rootfs so older commands still resolve.
 | Desktop keyboard | verified — ON_DEMAND focus on click but not at startup; Ctrl+click additive, Ctrl+A, Delete trashes selection, F2 opens rename, Escape clears; clicking foot restores typing |
 | Desktop drag-to-folder | verified — dropping one or several icons on a directory moves the files, drops their grid entries and reloads; dropping on files still swaps |
 | Icon properties | verified — per-icon card shows name/type/symlink target/location/size(+item count)/modified/permissions/owner; Close/Escape; rebuilt per open |
+| Desktop range selection | verified — Shift+Down twice selected aaa–ccc, Shift+Up shrank the block to aaa–bbb; `rect_range()` is unit-tested; reichdesk 0.28.3 |
 | Desktop multi-select | verified — rubber band selects intersecting icons; group drag shifts the selection (collision with outsiders falls back to the dragged tile); right-click trashes N selected items; Select All/Arrange work |
 | Desktop rename | verified — modal layer card, Enter applies, Escape cancels; empty/slash/hidden/existing names rejected with an inline error; directory watcher still reloads after external changes |
 | Tray menus | verified — SNI dbusmenu rendered as layer cards (icons, toggles, separators, disabled rows, nested submenus); Event("clicked") delivered; items without a menu fall back to ContextMenu |
