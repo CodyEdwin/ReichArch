@@ -46,7 +46,7 @@ rootfs. The Kali host no longer bind-mounts its own projects into the chroot:
 symlink. The host keeps `/root/Projects` and `/root/opencode-discord` as
 symlinks back into the rootfs so older commands still resolve.
 
-## App (com.reicharch, 0.0.58 debug installed)
+## App (com.reicharch, 0.0.59 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -197,9 +197,9 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Version / artifacts
 
-- versionCode 258, versionName 0.0.58 (debug, debuggable).
+- versionCode 259, versionName 0.0.59 (debug, debuggable).
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 7d84fa4e0f55917d). Installed is 0.0.58 debug (in-place over 0.0.57; app data preserved); 0.0.29–0.0.58 add
+  (sha256 97d3e58686b7a179). Installed is 0.0.59 debug (in-place over 0.0.58; app data preserved); 0.0.29–0.0.59 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -287,7 +287,7 @@ symlinks back into the rootfs so older commands still resolve.
 | Icon properties | verified — per-icon card shows name/type/symlink target/location/size(+item count)/modified/permissions/owner; Close/Escape; rebuilt per open |
 | Desktop range selection | verified — Shift+Down twice selected aaa–ccc, Shift+Up shrank the block to aaa–bbb; `rect_range()` is unit-tested; reichdesk 0.28.3 |
 | XDG popup parent move | verified — GTK4 popover clamps at the right edge and follows the parent through an Alt+drag with the popover open; unconstrain box translated to toplevel space; reichdesk 0.28.4 |
-| In-app image viewer | verified — 🖼 opens a 3-column gallery; gallery refresh copied 60 images from `Pictures/ReichArch`, `/tmp/opencode` and `/data/local/reicharch`, sorted by capture mtime (newest first); tap opens the pinch/pan viewer; app 0.0.58 |
+| In-app image viewer | verified — 🖼 opens a 3-column gallery; newest 30 per source, sorted by capture mtime; tap opens a pinch/pan viewer with horizontal swipe, ‹ › buttons and an n/total counter; app 0.0.59 |
 | Desktop multi-select | verified — rubber band selects intersecting icons; group drag shifts the selection (collision with outsiders falls back to the dragged tile); right-click trashes N selected items; Select All/Arrange work |
 | Desktop rename | verified — modal layer card, Enter applies, Escape cancels; empty/slash/hidden/existing names rejected with an inline error; directory watcher still reloads after external changes |
 | Tray menus | verified — SNI dbusmenu rendered as layer cards (icons, toggles, separators, disabled rows, nested submenus); Event("clicked") delivered; items without a menu fall back to ContextMenu |

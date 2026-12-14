@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -70,8 +71,15 @@ public final class ImageViewerActivity extends Activity {
     private LruCache<String, Bitmap> thumbs;
     private volatile boolean refreshing;
     private boolean resumed;
+    private boolean destroying;
+    private boolean fullActive;
+    private int fullIndex = -1;
+    private File fullFile;
 
     private FrameLayout overlay;
+    private TextView counter;
+    private TextView prevButton;
+    private TextView nextButton;
     private ZoomImageView fullView;
     private Bitmap fullBitmap;
 
@@ -131,7 +139,7 @@ public final class ImageViewerActivity extends Activity {
         grid.setAdapter(adapter);
         grid.setOnItemClickListener((parent, view, position, id) -> {
             if (position >= 0 && position < images.size()) {
-                showFull(images.get(position));
+                showFull(position);
             }
         });
         content.addView(grid, new FrameLayout.LayoutParams(
@@ -175,6 +183,7 @@ public final class ImageViewerActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        destroying = true;
         handler.removeCallbacksAndMessages(null);
         hideFull();
         thumbs.evictAll();
@@ -210,14 +219,15 @@ public final class ImageViewerActivity extends Activity {
                 for (int r = 0; r < roots.length; r++) {
                     script.append("d=").append(Chroot.shq(roots[r]))
                             .append("; ");
-                    for (String ext : EXTENSIONS) {
-                        script.append("for f in \"$d\"/*").append(ext)
-                                .append("; do [ -f \"$f\" ] || continue; ")
-                                .append("cp -p \"$f\" ")
-                                .append(Chroot.shq(cachePath)).append("/r")
-                                .append(r).append("_${f##*/}")
-                                .append(" 2>/dev/null; done; ");
-                    }
+                    // Newest 30 per root keeps a poll cheap. Image names have
+                    // no spaces; a space would split in this for list.
+                    script.append("for f in $(ls -t \"$d\"/*.png ")
+                            .append("\"$d\"/*.jpg \"$d\"/*.jpeg ")
+                            .append("\"$d\"/*.webp \"$d\"/*.gif ")
+                            .append("2>/dev/null | head -30); do ")
+                            .append("[ -f \"$f\" ] || continue; cp -p \"$f\" ")
+                            .append(Chroot.shq(cachePath)).append("/r")
+                            .append(r).append("_${f##*/} 2>/dev/null; done; ");
                 }
                 RootShell.exec(script.toString(), 20_000);
                 File[] files = cacheDir.listFiles();
@@ -238,8 +248,11 @@ public final class ImageViewerActivity extends Activity {
                 found = result.size();
                 final List<File> shown = result;
                 runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) {
+                    if (isFinishing() || isDestroyed() || destroying) {
                         return;
+                    }
+                    if (fullActive) {
+                        return; // keep the full-screen sequence stable
                     }
                     images.clear();
                     images.addAll(shown);
@@ -266,46 +279,141 @@ public final class ImageViewerActivity extends Activity {
         return false;
     }
 
-    private void showFull(File file) {
+    private void showFull(int index) {
+        if (index < 0 || index >= images.size()) {
+            return;
+        }
+        fullActive = true;
+        fullIndex = index;
+        fullFile = images.get(index);
+        ensureOverlay();
+        loadFull(fullFile);
+        overlay.setVisibility(View.VISIBLE);
+        updateFullChrome();
+    }
+
+    private void ensureOverlay() {
+        if (overlay != null) {
+            return;
+        }
+        overlay = new FrameLayout(this);
+        overlay.setBackgroundColor(0xFF000000);
+        fullView = new ZoomImageView(this);
+        fullView.setSwipeListener(direction -> navigateFull(direction));
+        overlay.addView(fullView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+
+        Button close = new Button(this);
+        close.setText("Close");
+        FrameLayout.LayoutParams closeParams =
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        closeParams.gravity = Gravity.TOP | Gravity.END;
+        closeParams.setMargins(dp(12), dp(12), dp(12), dp(12));
+        overlay.addView(close, closeParams);
+        close.setOnClickListener(v -> hideFull());
+
+        prevButton = navButton("\u2039");
+        FrameLayout.LayoutParams prevParams =
+                new FrameLayout.LayoutParams(dp(52), dp(52));
+        prevParams.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
+        prevParams.setMargins(dp(12), 0, 0, 0);
+        overlay.addView(prevButton, prevParams);
+        prevButton.setOnClickListener(v -> navigateFull(-1));
+
+        nextButton = navButton("\u203a");
+        FrameLayout.LayoutParams nextParams =
+                new FrameLayout.LayoutParams(dp(52), dp(52));
+        nextParams.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
+        nextParams.setMargins(0, 0, dp(12), 0);
+        overlay.addView(nextButton, nextParams);
+        nextButton.setOnClickListener(v -> navigateFull(1));
+
+        counter = new TextView(this);
+        counter.setTextColor(0xFFFFFFFF);
+        counter.setTextSize(14);
+        counter.setGravity(Gravity.CENTER);
+        counter.setPadding(dp(10), dp(4), dp(10), dp(4));
+        counter.setClickable(false);
+        GradientDrawable pill = new GradientDrawable();
+        pill.setColor(0x99000000);
+        pill.setCornerRadius(dp(14));
+        counter.setBackground(pill);
+        FrameLayout.LayoutParams counterParams =
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        counterParams.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        counterParams.setMargins(0, 0, 0, dp(20));
+        overlay.addView(counter, counterParams);
+
+        ((ViewGroup) grid.getParent()).addView(overlay,
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private TextView navButton(String label) {
+        TextView button = new TextView(this);
+        button.setText(label);
+        button.setTextColor(0xFFFFFFFF);
+        button.setTextSize(30);
+        button.setGravity(Gravity.CENTER);
+        GradientDrawable circle = new GradientDrawable();
+        circle.setColor(0x99000000);
+        circle.setShape(GradientDrawable.OVAL);
+        button.setBackground(circle);
+        button.setClickable(true);
+        button.setFocusable(true);
+        return button;
+    }
+
+    private void loadFull(File file) {
         Bitmap bitmap = decode(file,
                 getResources().getDisplayMetrics().widthPixels * 2,
                 getResources().getDisplayMetrics().heightPixels * 2);
         if (bitmap == null) {
             return;
         }
-        if (overlay == null) {
-            overlay = new FrameLayout(this);
-            overlay.setBackgroundColor(0xFF000000);
-            fullView = new ZoomImageView(this);
-            overlay.addView(fullView, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT));
-            Button close = new Button(this);
-            close.setText("Close");
-            FrameLayout.LayoutParams closeParams =
-                    new FrameLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT);
-            closeParams.gravity = Gravity.TOP | Gravity.END;
-            closeParams.setMargins(dp(12), dp(12), dp(12), dp(12));
-            overlay.addView(close, closeParams);
-            close.setOnClickListener(v -> hideFull());
-            ((ViewGroup) grid.getParent()).addView(overlay,
-                    new FrameLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT));
-        }
         if (fullBitmap != null) {
             fullView.reset(null);
             fullBitmap.recycle();
-            fullBitmap = null;
         }
         fullBitmap = bitmap;
         fullView.reset(bitmap);
-        overlay.setVisibility(View.VISIBLE);
+    }
+
+    private void navigateFull(int direction) {
+        if (images.isEmpty()) {
+            return;
+        }
+        int next = fullIndex + direction;
+        if (next < 0 || next >= images.size()) {
+            return;
+        }
+        fullIndex = next;
+        fullFile = images.get(next);
+        loadFull(fullFile);
+        updateFullChrome();
+    }
+
+    private void updateFullChrome() {
+        if (counter == null) {
+            return;
+        }
+        counter.setText((fullIndex + 1) + " / " + images.size());
+        boolean hasPrev = fullIndex > 0;
+        boolean hasNext = fullIndex + 1 < images.size();
+        prevButton.setEnabled(hasPrev);
+        prevButton.setAlpha(hasPrev ? 1f : 0.25f);
+        nextButton.setEnabled(hasNext);
+        nextButton.setAlpha(hasNext ? 1f : 0.25f);
     }
 
     private void hideFull() {
+        fullActive = false;
         if (overlay != null) {
             overlay.setVisibility(View.GONE);
         }
@@ -315,6 +423,9 @@ public final class ImageViewerActivity extends Activity {
         if (fullBitmap != null) {
             fullBitmap.recycle();
             fullBitmap = null;
+        }
+        if (!destroying && !isFinishing() && !isDestroyed()) {
+            refresh();
         }
     }
 
@@ -397,13 +508,20 @@ public final class ImageViewerActivity extends Activity {
         }
     }
 
-    /** Minimal pinch/pan/double-tap image view. */
+    /** Minimal pinch/pan/double-tap image view with horizontal swipe. */
     private final class ZoomImageView extends ImageView {
+        interface SwipeListener {
+            void onSwipe(int direction);
+        }
+
         private final Matrix matrix = new Matrix();
         private final ScaleGestureDetector scale;
         private final GestureDetector taps;
+        private SwipeListener swipeListener;
         private float lastX;
         private float lastY;
+        private float downX;
+        private float downY;
         private boolean dragging;
 
         ZoomImageView(Context context) {
@@ -424,11 +542,26 @@ public final class ImageViewerActivity extends Activity {
                     new GestureDetector.SimpleOnGestureListener() {
                         @Override
                         public boolean onDoubleTap(MotionEvent event) {
-                            matrix.setScale(1f, 1f);
+                            if (currentScale() > 1.05f) {
+                                matrix.reset();
+                            } else {
+                                matrix.postScale(2f, 2f,
+                                        event.getX(), event.getY());
+                            }
                             setImageMatrix(matrix);
                             return true;
                         }
                     });
+        }
+
+        void setSwipeListener(SwipeListener listener) {
+            swipeListener = listener;
+        }
+
+        private float currentScale() {
+            float[] values = new float[9];
+            matrix.getValues(values);
+            return values[Matrix.MSCALE_X];
         }
 
         void reset(Bitmap bitmap) {
@@ -444,22 +577,45 @@ public final class ImageViewerActivity extends Activity {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     dragging = true;
-                    lastX = event.getX();
-                    lastY = event.getY();
+                    downX = lastX = event.getX();
+                    downY = lastY = event.getY();
                     break;
                 case MotionEvent.ACTION_MOVE:
                     if (dragging && event.getPointerCount() == 1
                             && !scale.isInProgress()) {
                         float x = event.getX();
                         float y = event.getY();
-                        matrix.postTranslate(x - lastX, y - lastY);
+                        if (currentScale() > 1.01f) {
+                            matrix.postTranslate(x - lastX, y - lastY);
+                        } else {
+                            // Preview horizontally; snap back unless the
+                            // release crosses the swipe threshold.
+                            matrix.postTranslate(x - lastX, 0f);
+                        }
                         setImageMatrix(matrix);
                         lastX = x;
                         lastY = y;
                     }
                     break;
                 case MotionEvent.ACTION_UP:
+                    if (currentScale() <= 1.01f) {
+                        float dx = event.getX() - downX;
+                        float dy = event.getY() - downY;
+                        matrix.reset();
+                        setImageMatrix(matrix);
+                        if (swipeListener != null
+                                && Math.abs(dx) > dp(60)
+                                && Math.abs(dx) > Math.abs(dy) * 1.3f) {
+                            swipeListener.onSwipe(dx < 0 ? 1 : -1);
+                        }
+                    }
+                    dragging = false;
+                    break;
                 case MotionEvent.ACTION_CANCEL:
+                    if (currentScale() <= 1.01f) {
+                        matrix.reset();
+                        setImageMatrix(matrix);
+                    }
                     dragging = false;
                     break;
                 default:

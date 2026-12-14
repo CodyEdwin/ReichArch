@@ -2,6 +2,14 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.59
+
+- Image viewer navigation: swipe left/right (or use the ‹ › buttons) to move
+  between images, with a "n / total" counter. Full-screen list refresh pauses
+  while viewing so indices stay stable. The gallery copies only the newest 30
+  images per source on each poll.
+- Debug-only build.
+
 ## 0.0.58
 
 - **In-app image viewer**: a 🖼 button in the terminal bar opens a 3-column
