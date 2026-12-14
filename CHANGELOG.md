@@ -4,6 +4,12 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
 
 ## 0.0.55
 
+- Signed **release** APK cut on request: `app-release.apk`
+  (sha256 4ee27cc98339, CN=ReichArch). A second copy signed with the
+  development key (`ReichArch-0.0.55-release-compat.apk`) allows an in-place
+  update over the installed debug app without losing app data; both are in
+  `/sdcard/Download`.
+
 - Synced reichdesk 0.28.2: keyboard navigation for the X11 window menu
   (arrows/Enter/Escape, first-row selection).
 - Debug-only build.

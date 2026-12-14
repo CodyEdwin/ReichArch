@@ -192,7 +192,10 @@ clean rootfs was verified.
   autostart, desktop multi-select, panel position, drag-to-folder, desktop
   keyboard focus, window-menu move/resize + keyboard, xdg popups).
 - Release APK: `app/build/outputs/apk/release/app-release.apk`
-  (sha256 ecfcbaecd084, signed CN=ReichArch, verify=0).
+  (sha256 4ee27cc98339, signed CN=ReichArch). A development-key-signed copy of
+  the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
+  in-place updates; the properly signed release requires uninstalling the
+  debug-key build first.
 - Copying to `/sdcard/Download` fails while the Android FUSE mount is
   unhealthy ("Transport endpoint is not connected"); APKs live in the build
   tree and are installed via `pm install`.
