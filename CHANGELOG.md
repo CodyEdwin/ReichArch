@@ -2,6 +2,15 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.97
+
+- **Fix: clicking the desktop did nothing after the cursor change.** The
+  compositor's new topmost cursor node was returned by hit-testing instead of
+  the window/panel under it, so pointer focus was NULL; cursor buffers now
+  reject input (reichdesk 0.32.3). Verified with a GTK4 button click through
+  the bridge; clickable desktop restored.
+- Debug-only build.
+
 ## 0.0.96
 
 - **Compositor-drawn cursor in the desktop.** reichdesk 0.32.2 renders the
