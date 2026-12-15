@@ -2,6 +2,18 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.91
+
+- **Removed the NetHunter/Kali dependency.** Bootstrap no longer probes the
+  Kali opencode binary; the only local source is the staged copy under
+  `Paths.ROOT`, otherwise it downloads the npm tarball.
+- The Kali rootfs (`/data/local/nhsystem`, 13.6 GB) was deleted on the device
+  after migrating root SSH keys, gh config, shell history, the
+  `runelite-automation` repo and RuneLite settings into the ReichArch rootfs.
+  Free space rose from 3.9 GB to 18 GB; the desktop session, binder and `pm`
+  stayed healthy.
+- Debug-only build.
+
 ## 0.0.90
 
 - **Faster Start menu**: the Start menu is now a resident C GTK4 daemon

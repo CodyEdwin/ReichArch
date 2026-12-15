@@ -45,7 +45,7 @@ small, self-contained "Termux for a full OS", with opencode built in.
   (`search/info/get/install/check/upgrade`), colored output
 - `reich doctor` health checks, `reich upgrade` (snapshot → upgrade → rebrand),
   `/etc` snapshots and restore
-- Workspace: `~/projects` (writable), `~/host-projects` (Kali bind)
+- Workspace: `~/projects` (writable); `~/host-projects` is an alias symlink
 
 ## Project memory (read this first)
 
@@ -102,7 +102,7 @@ scripts/                    build.sh, release.sh, dev.sh, build-rootfs.sh
   note.sh                   append to LEDGER.md
 ```
 
-## Build (on-device / Kali)
+## Build (on-device, inside the chroot)
 
 ```sh
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-arm64
@@ -128,7 +128,7 @@ Runtime paths:
 /data/local/reicharch/rootfs        Arch Linux ARM
 /data/local/reicharch/session.sh    hot-editable session bootstrap
 /home/reich/projects                writable workspace
-/home/reich/host-projects           Kali Projects bind
+/home/reich/host-projects           alias symlink to ~/projects
 ```
 
 ## Developer loop

@@ -90,18 +90,19 @@ roadmap, and must stay modular (small modules, comments where the why matters).
   killed Android's binder, requiring device reboots.
 - Rebooting the phone kills the agent's environment. Ask the user; never reboot
   on your own.
-- The Kali namespace and the app's `su` namespace are different; mounts are
-  not always shared. Verify inside the same namespace you will use.
+- The Android host namespace and the app's `su` namespace are different;
+  mounts are not always shared. Verify inside the same namespace you will use.
 - `pm`/`am` need binder. If binder nodes are missing (`/dev/binderfs` empty),
   stop and ask for a reboot; do not attempt to recreate binder devices.
 - The rootfs is `/data/local/reicharch/rootfs`; do not delete it.
 - **Everything now lives in the rootfs.** Project trees are
   `/home/reich/projects` and opencode history is
   `/home/reich/.local/share/opencode`. Never re-introduce a host bind for
-  `/home/reich/host-projects` (it is a symlink alias). The Kali host keeps
-  `/root/Projects` and `/root/opencode-discord` as symlinks into the rootfs for
-  compatibility.
-- On the Kali host, `/data` is a symlink to `/proc/1/root/data`; `getcwd()`
+  `/home/reich/host-projects` (it is a symlink alias).
+- **NetHunter/Kali is gone.** `/data/local/nhsystem` was deleted on
+  2026-12-15. Never add a path, probe, binary source or script that depends on
+  it; ReichArch must stay self-contained inside its own rootfs.
+- On the Android host, `/data` is a symlink to `/proc/1/root/data`; `getcwd()`
   fails there for git/Python even after `cd`. Run git from inside the chroot.
 - The release keystore (`app/reicharch-release.keystore`) is gitignored and
   must never be committed.

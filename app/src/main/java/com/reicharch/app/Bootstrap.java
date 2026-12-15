@@ -337,9 +337,9 @@ final class Bootstrap {
     }
 
     /**
-     * Installs opencode into the chroot. Prefers a local aarch64 binary (the
-     * host install or a staged copy) and otherwise downloads the npm tarball
-     * for the current v2 release.
+     * Installs opencode into the chroot. Prefers a staged copy under
+     * {@link Paths#ROOT} and otherwise downloads the npm tarball for the
+     * current v2 release. ReichArch has no NetHunter/Kali dependency.
      */
     private void provisionOpencode() throws Exception {
         String dest = Paths.ROOTFS + "/usr/local/bin/opencode";
@@ -349,7 +349,6 @@ final class Bootstrap {
         }
 
         String[] local = {
-                "/data/local/nhsystem/kali-arm64/root/.opencode/bin/opencode",
                 Paths.ROOT + "/opencode/opencode"
         };
         for (String src : local) {

@@ -27,10 +27,10 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
 
 | Component | Status | Notes |
 | --- | --- | --- |
-| Root filesystem | done | ext4 under `/data/local/reicharch/rootfs` (~1.4 GB), persistent. |
+| Root filesystem | done | ext4 under `/data/local/reicharch/rootfs` (~14 GB with SDK/JDK/Gradle caches), persistent. |
 | `/proc`, `/sys`, `/dev`, `/dev/pts`, `/dev/shm` | done | Mounted by `session.sh`; `/dev` is a bind of Android's (no udev, no hotplug). |
 | `/sdcard` | partial | Bind-mounted read/write when Android's FUSE mount is healthy. |
-| Host projects | done | Kali `Projects` bound read-only-ish at `~/host-projects` (writable, but see incident). |
+| Host projects | done | `~/host-projects` is an alias symlink to `~/projects`; the Kali/NetHunter rootfs was removed on 2026-12-15. |
 | `fstab` / mount units | n/a | Mounts are session-scoped, not systemd units. |
 | Swap / LVM / encryption | missing | Not implemented (Android storage is already encrypted). |
 | Backups | done | `/etc` + package-list snapshots (daily + pre-upgrade) and `/home/reich` tarballs (newest 3, caches/host-projects excluded). |

@@ -45,6 +45,9 @@ The Android SDK/JDK/Gradle and the source currently live in Kali. Self-hosting
 the build inside Arch needs ~2–3 GB and would be circular. Revisit later as an
 explicit milestone.
 
+**Superseded 2026-12-14/15** — the SDK/JDK/Gradle moved into the rootfs and the
+build runs inside the chroot. Kali/NetHunter was removed; see ADR-043.
+
 ## ADR-010 — Memory system
 `AGENTS.md` (contract, auto-loaded) + `STATE.md` (current truth) + append-only
 `LEDGER.md` + ADRs + git history. Any change must append a ledger entry and
@@ -433,3 +436,11 @@ and caches) now live in the rootfs; the host keeps symlinks for compatibility.
 is a JRE and Gradle rejects it as a toolchain without `javac`. A full
 `:app:assembleDebug` succeeded inside the chroot, including aapt2/D8 and the
 SDK path override in `gradle.properties`.
+
+## ADR-043 — ReichArch has no NetHunter/Kali dependency
+The app and desktop must run from the rootfs alone. On 2026-12-15 the
+NetHunter rootfs (`/data/local/nhsystem`) was deleted after migrating the SSH
+keys, gh config, shell history, `runelite-automation` and RuneLite settings.
+Bootstrap no longer probes the Kali opencode binary; the only local source is
+the staged copy under `Paths.ROOT`, otherwise it downloads the npm tarball.
+This keeps fresh installs reproducible on any device without NetHunter.

@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-13 (compositor preview: reich-comp input + session opt-in).
+Last updated: 2026-12-15 (NetHunter/Kali rootfs removed; app 0.0.91).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -16,7 +16,7 @@ tab for coding inside the OS.
 
 | Path | Meaning |
 | --- | --- |
-| `/data/local/reicharch/rootfs` | clean ReichArch rootfs (built from packages, ~1.4 GB) |
+| `/data/local/reicharch/rootfs` | ReichArch rootfs (packages + SDK/JDK/Gradle caches, ~14 GB) |
 | `/data/local/reicharch/session.sh` | hot-editable session bootstrap |
 | `/data/local/reicharch/cache` | downloads/scratch |
 | `/home/reich` (inside) | user home; `~/projects` is the canonical project tree |
@@ -40,13 +40,14 @@ Java launcher cannot resolve a JDK home through the `/data` symlink; run builds
 inside the chroot (`./scripts/build.sh`, which pins `JAVA_HOME` to java-21).
 `./gradlew :app:assembleDebug` was verified successfully inside the chroot.
 
-The project trees and the opencode history live **inside** the
-rootfs. The Kali host no longer bind-mounts its own projects into the chroot:
-`session.sh` removes any stale `host-projects` mount and recreates it as a
-symlink. The host keeps `/root/Projects` and `/root/opencode-discord` as
-symlinks back into the rootfs so older commands still resolve.
+The project trees and the opencode history live **inside** the rootfs.
+`~/host-projects` is only a symlink alias for `~/projects`; no host bind is
+used. The former Kali/NetHunter rootfs (`/data/local/nhsystem`, 13.6 GB) was
+deleted on 2026-12-15 after migrating the data ReichArch still needs (root SSH
+keys, gh config, shell history, the `runelite-automation` repo and RuneLite
+settings). ReichArch has **no runtime dependency** on NetHunter or Kali.
 
-## App (com.reicharch, 0.0.90 debug installed)
+## App (com.reicharch, 0.0.91 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -196,9 +197,9 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Version / artifacts
 
-- versionCode 290, versionName 0.0.90 (debug, debuggable).
+- versionCode 291, versionName 0.0.91 (debug, debuggable).
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 4fe4f9c4b92bbb4b). Installed is 0.0.90 debug (in-place over 0.0.89; app data preserved); 0.0.29–0.0.90 add
+  (sha256 1f89f892075020c4). Installed is 0.0.91 debug (in-place over 0.0.90; app data preserved); 0.0.29–0.0.91 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -211,7 +212,7 @@ symlinks back into the rootfs so older commands still resolve.
   the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
   in-place updates; the properly signed release requires uninstalling the
   debug-key build first.
-- Live rootfs and the installed 0.0.90 APK assets carry reichdesk **0.32.0**
+- Live rootfs and the installed 0.0.91 APK assets carry reichdesk **0.32.0**
   (`reich-comp`, `reich-display`, `reich-shell`, `reich-start`, `reich_ui.py`,
   `reich_start_menu.py`, terminal logo, ReichArch icon theme) and the shared
   `reich_apps.py`. Bootstrap installs the icon theme + GTK settings.
@@ -258,6 +259,7 @@ symlinks back into the rootfs so older commands still resolve.
 | Native desktop input | verified through the app — tap/drag, long-press taskbar menu, typing filters the Start menu, Escape closes it; Bluetooth mouse paths implemented |
 | Start menu | verified — terminal orb opens the compact menu (no dim); closes via ✕, Escape, click/pointer leave, focus loss and the orb; typing filters programs |
 | Start menu (C) | verified — resident `reich-start` daemon; panel click → new frame ~35 ms (30 fps cap), steady toggle ~15 ms, Escape/click-outside ~15 ms; search/Enter launches apps |
+| NetHunter independence | verified 2026-12-15 — `/data/local/nhsystem` deleted (13.6 GB); SSH/gh/runelite data migrated; no code, script or symlink references it; session, binder and `pm` healthy |
 | Desktop file drops | partial — compositor DnD (pointer grab, drag icon, offers) and the desktop text/uri-list target are implemented; Engrampa's XdndDirectSave drag-out is X11-only (upstream #423), so it cannot drop onto the Wayland desktop |
 | Wheel scrolling | verified — wheel notches reach the client as `axis_discrete`; Firefox scrolls (page moved a full screen), foot scrollback scrolls, Android synthetic wheel reaches the helper |
 | Firefox / GTK3 launch | verified — Firefox 162 launches from the Start menu and renders; the panel no longer leaks `LD_PRELOAD=libgtk4-layer-shell.so` to apps |
@@ -363,6 +365,16 @@ symlinks back into the rootfs so older commands still resolve.
 
 ## Incidents
 
+- 2026-12-15: removed the Kali/NetHunter rootfs to free space. Before deleting
+  `/data/local/nhsystem` (13.6 GB), copied `/root/.ssh`, `/root/.config/gh`,
+  shell history, `~/git/runelite-automation` (226 MB) and the RuneLite config
+  into the rootfs. Verified no processes, mounts, symlinks or scripts used it,
+  unmounted every child mount (sdcard/system/proc/sys/dev*) and deleted it with
+  plain `rm -rf` after confirming zero mounts remained. Free space went from
+  3.9 GB to 18 GB; binder, `pm`, the session and the desktop stayed healthy.
+  The sparse 5.1 GB GOG `.rar` in the old root was an all-zero, incomplete
+  download (8.5 MB on disk) and was discarded. The app's opencode provisioning
+  no longer probes the Kali binary.
 - 2026-12-14: migrated all projects (476 MB) and the full opencode history
   (20 chats) into the rootfs (`~/projects`, `~/.local/share/opencode`). Verified
   byte-for-byte with sha256 manifests and by exporting the migrated sessions;
@@ -413,8 +425,8 @@ symlinks back into the rootfs so older commands still resolve.
   DB directly with the rootfs `sqlite3` and falls back to the CLI.
 - Do not touch global `/dev`, `/dev/pts`, or `/dev/binderfs` mounts; see
   `AGENTS.md`. Binder loss requires a reboot.
-- `/sdcard` can show "Transport endpoint is not connected" in the Kali view
-  after mount churn; verify from the app/chroot.
+- `/sdcard` can show "Transport endpoint is not connected" in the Android
+  host view after mount churn; verify from the app/chroot.
 - The rootfs is rolling-release Arch; always use `reich upgrade`
   (`pacman -Syu`), never partial installs of libc-linked packages.
 - `reich restore` overwrites `/etc`; it is a manual rollback tool, not a
