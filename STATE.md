@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-15 (Eclipse/pcmanfm Wayland + X11 window fixes; app 0.0.98).
+Last updated: 2026-12-15 (Eclipse/pcmanfm Wayland, X11 fixes, GTK titlebar buttons; app 0.0.99).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -231,12 +231,12 @@ a reboot. See the incident below.
 
 ## Version / artifacts
 
-- versionCode 298, versionName 0.0.98 (debug, debuggable).
+- versionCode 299, versionName 0.0.99 (debug, debuggable).
 - `Paths.VERSION` now comes from `BuildConfig.VERSION_NAME` (it had drifted to
   `0.0.26` and was what the desktop and HTTP headers reported).
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 270d889d83c71448). Installed is 0.0.98 debug (in-place over 0.0.97;
-  app data preserved); 0.0.29–0.0.98 add
+  (sha256 83df6b6d6caa4033). Installed is 0.0.99 debug (in-place over 0.0.98;
+  app data preserved); 0.0.29–0.0.99 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -249,7 +249,7 @@ a reboot. See the incident below.
   the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
   in-place updates; the properly signed release requires uninstalling the
   debug-key build first.
-- Live rootfs and the installed 0.0.98 APK assets carry reichdesk **0.32.4**
+- Live rootfs and the installed 0.0.99 APK assets carry reichdesk **0.32.5**
   (`reich-comp`, `reich-display`, `reich-shell`, `reich-start`, `reich_ui.py`,
   `reich_start_menu.py`, terminal logo, ReichArch icon theme) and the shared
   `reich_apps.py`. Bootstrap installs the icon theme + GTK settings.
@@ -298,6 +298,7 @@ a reboot. See the incident below.
 | Compositor cursor | verified — arrow present in raw BGRA frames at requested coordinates and moves; cursor nodes reject input so hit-testing reaches windows (GTK button click at 700,330 fired via bridge after 0.32.3 fix) |
 | Eclipse (Wayland) | verified — launched from shell/session env; workspace chooser 900x620 with Launch visible, clicked via bridge, main IDE window mapped (`eclipse-workspace - Eclipse IDE`); pcmanfm.desktop no longer leaks GDK_BACKEND=x11 |
 | X11 dialogs / splash | verified — Eclipse under XWayland: splash borderless 452x302 (unmanaged window type), workspace chooser honors pre-map ConfigureRequest 1011x384 and maps 1011x410 |
+| GTK titlebar buttons | verified — dconf button-layout `appmenu:minimize,maximize,close` + settings.ini decoration layout; pcmanfm, Firefox, Eclipse show min/max/close; maximize fills workarea and minimize hides to taskbar via bridge clicks |
 | Wayland server-side decoration | verified — foot uses decor.c titlebar (mint buttons), not its own CSD |
 | Terminal scrollback search | verified in WebView via CDP — "Android" gives 2 matches, next/prev 1/2 ↔ 2/2, 3 decorations drawn, close hides bar; Home/End buttons present |
 | Start menu | verified — terminal orb opens the compact menu (no dim); closes via ✕, Escape, click/pointer leave, focus loss and the orb; typing filters programs |

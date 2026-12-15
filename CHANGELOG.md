@@ -2,6 +2,20 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.99
+
+- **Minimize and maximize buttons on GTK client-side titlebars.** The GNOME
+  gsettings schema default for `button-layout` is `appmenu:close`, so GTK
+  CSD headerbars (pcmanfm, Firefox, Eclipse, ...) only showed an X.
+  `reichdesk` now writes `appmenu:minimize,maximize,close` to dconf at session
+  start and the GTK3/GTK4 settings assets set
+  `gtk-decoration-layout=menu:minimize,maximize,close` (reichdesk 0.32.5).
+  Verified pcmanfm/Firefox/Eclipse headerbars show all three buttons and
+  maximize/minimize clicks work. Restart already-running apps to pick it up.
+- Refreshed `bootstrap/reichdesk`, `bootstrap/gtk3-settings.ini`,
+  `bootstrap/gtk4-settings.ini`.
+- Debug-only build.
+
 ## 0.0.98
 
 - **Eclipse runs again; workspace chooser sized correctly and splash has no
