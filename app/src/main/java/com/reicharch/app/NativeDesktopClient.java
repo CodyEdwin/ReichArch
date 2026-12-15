@@ -277,10 +277,14 @@ final class NativeDesktopClient {
     }
 
     private boolean send(int type, int a, int b, int c) {
+        return send(type, a, b, c, 0);
+    }
+
+    private boolean send(int type, int a, int b, int c, int d) {
         if (!running || !connected) {
             return false;
         }
-        return outbox.offer(new int[]{type, a, b, c, 0});
+        return outbox.offer(new int[]{type, a, b, c, d});
     }
 
     boolean motion(int x, int y) {
@@ -307,6 +311,42 @@ final class NativeDesktopClient {
 
     boolean character(int codePoint) {
         return send(5, codePoint, 0);
+    }
+
+    /**
+     * Send arbitrary UTF-8 text to the compositor's input method. The bridge
+     * accepts at most 12 bytes per message; longer strings are split.
+     */
+    boolean text(String text) {
+        if (text == null || running == false || !connected) {
+            return false;
+        }
+        byte[] bytes = text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        for (int off = 0; off < bytes.length; off += 12) {
+            int n = Math.min(12, bytes.length - off);
+            int b0 = 0;
+            int b1 = 0;
+            int b2 = 0;
+            for (int i = 0; i < n; i++) {
+                int v = bytes[off + i] & 0xff;
+                if (i < 4) {
+                    b0 |= v << (24 - 8 * i);
+                } else if (i < 8) {
+                    b1 |= v << (24 - 8 * (i - 4));
+                } else {
+                    b2 |= v << (24 - 8 * (i - 8));
+                }
+            }
+            if (!send(9, n, b0, b1, b2)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Delete text around the cursor through text-input-v3. */
+    boolean deleteSurrounding(int before, int after) {
+        return send(10, before, after, 0);
     }
 
     boolean modifiers(int mask) {

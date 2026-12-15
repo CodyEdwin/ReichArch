@@ -2,6 +2,18 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.95
+
+- **Desktop text input / IME.** reich-comp now provides text-input-v3 and
+  input-method-v2 (reichdesk 0.32.1); reich-display acts as the input method
+  and the desktop keyboard bar sends the IME field's diff (UTF-8 text and
+  deletes) to the focused field. Non-ASCII and soft-keyboard composition work
+  in GTK/foot/Wayland clients; clients without text-input-v3 keep the US
+  keycode path. Verified against a GTK4 entry with `héllo wörld ✓`.
+- Desktop binary assets refreshed (`bootstrap/reich-comp`,
+  `bootstrap/reich-display`).
+- Debug-only build.
+
 ## 0.0.94
 
 - **Restart no longer makes a live tab look broken.** Closing a session for a

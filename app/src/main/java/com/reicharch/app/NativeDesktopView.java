@@ -657,8 +657,10 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
     }
 
     /**
-     * Type ASCII text (soft keyboard / accessory bar). The bridge translates
-     * characters through a US keymap; non-ASCII is skipped until IME support.
+     * Type text (soft keyboard / accessory bar). With an active text-input-v3
+     * field the compositor commits the exact UTF-8 string; otherwise the
+     * bridge falls back to US-layout keycodes. Sticky Ctrl/Alt always use
+     * keycodes so shortcuts keep working.
      */
     void sendText(String text, boolean ctrl, boolean alt) {
         NativeDesktopClient c = client;
@@ -666,6 +668,24 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
             return;
         }
         int sticky = (ctrl ? EvdevKeys.CTRL : 0) | (alt ? EvdevKeys.ALT : 0);
+        if (sticky == 0) {
+            int start = 0;
+            for (int i = 0; i < text.length(); i++) {
+                char ch = text.charAt(i);
+                if (ch == '\n' || ch == '\r') {
+                    if (i > start) {
+                        c.text(text.substring(start, i));
+                    }
+                    c.key(EvdevKeys.KEY_ENTER, true);
+                    c.key(EvdevKeys.KEY_ENTER, false);
+                    start = i + 1;
+                }
+            }
+            if (start < text.length()) {
+                c.text(text.substring(start));
+            }
+            return;
+        }
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);
             i += Character.charCount(cp);
@@ -685,5 +705,23 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
                 c.modifiers(0);
             }
         }
+    }
+
+    /** Backspace: text-input-v3 delete when available, else the keycode. */
+    boolean sendBackspace() {
+        NativeDesktopClient c = client;
+        if (c == null) {
+            return false;
+        }
+        return c.deleteSurrounding(1, 0);
+    }
+
+    /** Delete a run of characters before the cursor (IME diff). */
+    boolean deleteBefore(int count) {
+        NativeDesktopClient c = client;
+        if (c == null || count <= 0) {
+            return false;
+        }
+        return c.deleteSurrounding(count, 0);
     }
 }

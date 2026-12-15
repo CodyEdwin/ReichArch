@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-15 (PTY/shared-mount fix, SD card, restart race; app 0.0.94).
+Last updated: 2026-12-15 (PTY/shared-mount fix, SD card, restart race, desktop IME; app 0.0.95).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -122,7 +122,10 @@ a reboot. See the incident below.
   `reichdesk start|stop|status` manages the compositor and the display bridge;
   `REICHDESK_COMPOSITOR=sway` keeps an experimental sway fallback. Input:
   touch, Bluetooth/USB mouse (hover, buttons, wheel), hardware keyboard with
-  explicit modifiers, plus the soft-keyboard bar.
+  explicit modifiers, plus the soft-keyboard bar. Text input: reich-comp
+  provides text-input-v3 + input-method-v2 and reich-display is the input
+  method, so Wayland fields accept UTF-8 IME commits/deletes (verified with a
+  GTK4 entry); clients without text-input-v3 use US keycodes/Backspace.
   **Window manager**: click-to-focus/raise, Alt+Tab MRU switcher, four
   workspaces (2×2 panel grid), maximize/snap/minimize/close, Alt+drag
   move/resize, edge resize, window/taskbar menus (on-top, sticky, workspace
@@ -149,9 +152,9 @@ a reboot. See the incident below.
   colors/height/position, wallpaper) with live reload. **Notifications**: the
   panel hosts `org.freedesktop.Notifications`, SNI tray + dbusmenu, Alt+Tab
   switcher and a layer-shell session menu.
-  Remaining gaps: IME/text-input composition, audio/volume (Android's audio HAL
-  owns ALSA, EBUSY), lock screen (the `reich` account has no password), and
-  multi-output.
+  Remaining gaps: IME preedit/popup-surface rendering (text commits work),
+  audio/volume (Android's audio HAL owns ALSA, EBUSY), lock screen (the
+  `reich` account has no password), and multi-output.
 - **pacman style**: `Color` + `ILoveCandy` (chocolate-bar progress) in
   `/etc/pacman.conf`, re-applied by `reich-firstboot --branding`.
 - **Terminal theming**: 9 built-in themes + **251 base16 schemes**, searchable
@@ -223,12 +226,12 @@ a reboot. See the incident below.
 
 ## Version / artifacts
 
-- versionCode 294, versionName 0.0.94 (debug, debuggable).
+- versionCode 295, versionName 0.0.95 (debug, debuggable).
 - `Paths.VERSION` now comes from `BuildConfig.VERSION_NAME` (it had drifted to
   `0.0.26` and was what the desktop and HTTP headers reported).
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 2d1207cf33c24c52). Installed is 0.0.94 debug (in-place over 0.0.93;
-  app data preserved); 0.0.29–0.0.94 add
+  (sha256 7574c5ce79e9517d). Installed is 0.0.95 debug (in-place over 0.0.94;
+  app data preserved); 0.0.29–0.0.95 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -241,7 +244,7 @@ a reboot. See the incident below.
   the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
   in-place updates; the properly signed release requires uninstalling the
   debug-key build first.
-- Live rootfs and the installed 0.0.94 APK assets carry reichdesk **0.32.0**
+- Live rootfs and the installed 0.0.95 APK assets carry reichdesk **0.32.1**
   (`reich-comp`, `reich-display`, `reich-shell`, `reich-start`, `reich_ui.py`,
   `reich_start_menu.py`, terminal logo, ReichArch icon theme) and the shared
   `reich_apps.py`. Bootstrap installs the icon theme + GTK settings.
@@ -286,6 +289,7 @@ a reboot. See the incident below.
 | rsh rc system | verified — system aliases load, `prompt symbol` changes live, rc.d sourced |
 | Native desktop transport | verified — `reich-display` serves whole BGRA frames on 5901; frames match grim; the app renders them in `NativeDesktopView`; wayvnc/RFB removed from the session |
 | Native desktop input | verified through the app — tap/drag, long-press taskbar menu, typing filters the Start menu, Escape closes it; Bluetooth mouse paths implemented |
+| Desktop text input / IME | verified — GTK4 `Gtk.Entry` under reich-comp received `Hello, `, `héllo wörld ✓` and a delete via bridge types 9/10 + text-input-v3/input-method-v2; protocol clean, keycode fallback kept for non-text-input clients |
 | Start menu | verified — terminal orb opens the compact menu (no dim); closes via ✕, Escape, click/pointer leave, focus loss and the orb; typing filters programs |
 | Start menu (C) | verified — resident `reich-start` daemon; panel click → new frame ~35 ms (30 fps cap), steady toggle ~15 ms, Escape/click-outside ~15 ms; search/Enter launches apps |
 | Restart | verified — 0.0.94: after a restart the Shell tab starts `reichsh` with no stale "[shell exited immediately]" text; exits from the replaced session are ignored; code tab resumed its opencode session |
@@ -447,8 +451,11 @@ a reboot. See the incident below.
 - **Output size** defaults to 1534x720; runtime `output W H` / `REICHDESK_OUTPUT`
   now covers other surfaces and the portable Arch build. The 70 px right strip
   in screenshots is the device cutout area outside the app window.
-- **IME/text-input**: not implemented (no text-input-v3 in reich-comp); typing
-  uses hardware keycodes or the US-layout character path.
+- **IME/text-input**: text-input-v3 + input-method-v2 are implemented (0.32.1)
+  and verified for commits and deletes (incl. non-ASCII) with a GTK4 entry.
+  Preedit strings and IME popup surfaces are forwarded/accepted but not yet
+  rendered or positioned by reich-comp; typing without a text-input-v3 field
+  still uses hardware keycodes or the US-layout character path.
 - Terminal input (0.0.57): the APK asset disables IME autocorrect/spellcheck/
   autocomplete composition, sends one PTY resize per grid change, debounces
   keyboard resize, and has an explicit **↵** key. Verified from
@@ -479,10 +486,11 @@ a reboot. See the incident below.
 
 ## Next steps (planned)
 
-1. Desktop: **native transport is done** (reich-display + Java client).
-   Next: IME/text-input-v3, a compositor-rendered cursor (and xdg-decoration
-   server-side so Wayland CSD apps match the theme), audio/volume, lock screen,
-   multi-output.
+1. Desktop: **native transport is done** (reich-display + Java client) and
+   **text-input/IME is done** (text-input-v3 + input-method-v2, 0.32.1).
+   Next: a compositor-rendered cursor (and ensure xdg-decoration server-side
+   so Wayland CSD apps match the theme), preedit/popup surface rendering,
+   audio/volume, lock screen, multi-output.
 2. Native surface (long term): Android Surface/EGL only if a bionic wlroots
    port becomes practical; never touch DRM master/SurfaceFlinger.
 3. Sync the modular `rsh` and `reich-aur` packages into ReichArch (install

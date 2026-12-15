@@ -24,6 +24,8 @@ public final class DesktopActivity extends Activity implements NativeDesktopView
     private TextView status;
     private LinearLayout keys;
     private EditText input;
+    private String sentText = "";
+    private boolean syncingInput;
     private Button ctrlBtn;
     private Button altBtn;
     private TextView mouseBtn;
@@ -159,9 +161,27 @@ public final class DesktopActivity extends Activity implements NativeDesktopView
         input.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setImeOptions(EditorInfo.IME_ACTION_SEND);
+        input.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count,
+                                          int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before,
+                                      int count) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                if (syncingInput) {
+                    return;
+                }
+                flushInputDiff(s.toString(), input.getSelectionStart());
+            }
+        });
         input.setOnEditorActionListener((v, action, ev) -> {
-            sendText(input.getText().toString());
-            input.setText("");
+            sendEnterAndClear();
             return true;
         });
         LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(
@@ -184,12 +204,12 @@ public final class DesktopActivity extends Activity implements NativeDesktopView
             altBtn.setBackgroundColor(alt ? 0xff1793d1 : 0x00000000);
         });
         keys.addView(altBtn);
-        keys.addView(key("⌫", () -> view.sendKeyTap(EvdevKeys.KEY_BACKSPACE)));
-        keys.addView(key("↵", () -> view.sendKeyTap(EvdevKeys.KEY_ENTER)));
-        keys.addView(key("Send", () -> {
-            sendText(input.getText().toString());
-            input.setText("");
+        keys.addView(key("⌫", () -> {
+            flushInputDiff(input.getText().toString(), input.getSelectionStart());
+            view.sendBackspace();
         }));
+        keys.addView(key("↵", () -> view.sendKeyTap(EvdevKeys.KEY_ENTER)));
+        keys.addView(key("Send", () -> sendEnterAndClear()));
         return keys;
     }
 
@@ -223,6 +243,7 @@ public final class DesktopActivity extends Activity implements NativeDesktopView
     private void toggleKeys() {
         if (keys.getVisibility() == View.VISIBLE) {
             keys.setVisibility(View.GONE);
+            resetInput();
             InputMethodManager imm = getSystemService(InputMethodManager.class);
             if (imm != null) {
                 imm.hideSoftInputFromWindow(input.getWindowToken(), 0);
@@ -240,11 +261,57 @@ public final class DesktopActivity extends Activity implements NativeDesktopView
         }
     }
 
-    private void sendText(String text) {
-        if (text == null) {
+    /**
+     * Send just the change between the last text sent to the desktop and the
+     * current IME field content. This lets soft keyboards compose, autocorrect
+     * and delete normally while the field keeps the IME's state; only the diff
+     * reaches the focused text-input-v3 client.
+     */
+    private void flushInputDiff(String current, int cursor) {
+        if (view == null) {
             return;
         }
-        view.sendText(text, ctrl, alt);
+        String prev = sentText;
+        if (prev.equals(current)) {
+            return;
+        }
+        int cp = 0;
+        int maxPrefix = Math.min(prev.length(), current.length());
+        while (cp < maxPrefix && prev.charAt(cp) == current.charAt(cp)) {
+            cp++;
+        }
+        int cs = 0;
+        while (cs < prev.length() - cp && cs < current.length() - cp
+                && prev.charAt(prev.length() - 1 - cs)
+                == current.charAt(current.length() - 1 - cs)) {
+            cs++;
+        }
+        String removed = prev.substring(cp, prev.length() - cs);
+        String added = current.substring(cp, current.length() - cs);
+        sentText = current;
+        // text-input-v3 counts delete lengths in UTF-8 bytes; the fallback
+        // keycode path works character by character.
+        int delBytes = removed.getBytes(
+                java.nio.charset.StandardCharsets.UTF_8).length;
+        int delChars = removed.codePointCount(0, removed.length());
+        boolean sticky = ctrl || alt;
+        if (delBytes > 0 && !sticky) {
+            view.deleteBefore(delBytes);
+        } else if (delChars > 0) {
+            for (int i = 0; i < delChars; i++) {
+                view.sendKeyTap(EvdevKeys.KEY_BACKSPACE);
+            }
+        }
+        if (!added.isEmpty()) {
+            view.sendText(added, ctrl, alt);
+            if (sticky) {
+                clearSticky();
+                resetInput();
+            }
+        }
+    }
+
+    private void clearSticky() {
         ctrl = false;
         alt = false;
         if (ctrlBtn != null) {
@@ -257,6 +324,19 @@ public final class DesktopActivity extends Activity implements NativeDesktopView
             altBtn.setTextColor(0xffd7dde5);
             altBtn.setBackgroundColor(0x00000000);
         }
+    }
+
+    private void resetInput() {
+        syncingInput = true;
+        sentText = "";
+        input.setText("");
+        syncingInput = false;
+    }
+
+    private void sendEnterAndClear() {
+        flushInputDiff(input.getText().toString(), input.getSelectionStart());
+        view.sendKeyTap(EvdevKeys.KEY_ENTER);
+        resetInput();
     }
 
     private void hideSystemUi() {
