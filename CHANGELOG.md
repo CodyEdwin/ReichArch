@@ -2,6 +2,16 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.100
+
+- **Settings → Input: mouse-wheel scroll direction.** Choose Normal
+  (traditional: wheel up scrolls up) or Natural (Apple macOS style), stored as
+  `scroll_direction` in the desktop `ui.conf` (default Normal), with a live
+  Apply via SIGUSR1 to reich-display (reichdesk 0.32.6).
+- Refreshed `bootstrap/reich-display`, `bootstrap/reich-settings` and
+  `bootstrap/reich_ui.py`.
+- Debug-only build.
+
 ## 0.0.99
 
 - **Minimize and maximize buttons on GTK client-side titlebars.** The GNOME
