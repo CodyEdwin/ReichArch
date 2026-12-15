@@ -2,6 +2,23 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.96
+
+- **Compositor-drawn cursor in the desktop.** reichdesk 0.32.2 renders the
+  pointer (theme/client cursor shapes + hotspot) into every desktop frame, so
+  the app no longer draws its local touch ring and no longer needs the
+  cursor-overlay message; the M button now only toggles Android relative
+  pointer capture. Verified on the bridge: the arrow is present in captured
+  frames at the requested coordinates and moves.
+- **Terminal scrollback search.** New Find bar (Find button in the key bar or
+  Ctrl+Shift+F) with match count, next/previous wrapping, Escape/✕ close and
+  highlighted matches via the vendored xterm `addon-search` 0.16.0 (MIT).
+  Verified in the WebView through CDP: "Android" finds 2 matches, next/prev
+  move 1/2 ↔ 2/2, decorations are rendered and close resets the bar.
+- **Key bar**: added Home / End; xterm now enables `allowProposedApi` for the
+  search decorations; `bootstrap/reich-comp` refreshed.
+- Debug-only build.
+
 ## 0.0.95
 
 - **Desktop text input / IME.** reich-comp now provides text-input-v3 and

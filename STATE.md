@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-15 (PTY/shared-mount fix, SD card, restart race, desktop IME; app 0.0.95).
+Last updated: 2026-12-15 (PTY/shared-mount fix, SD card, restart race, desktop IME + cursor, terminal search; app 0.0.96).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -126,13 +126,18 @@ a reboot. See the incident below.
   provides text-input-v3 + input-method-v2 and reich-display is the input
   method, so Wayland fields accept UTF-8 IME commits/deletes (verified with a
   GTK4 entry); clients without text-input-v3 use US keycodes/Backspace.
+  Cursor: reich-comp draws the pointer as a topmost scene node (Xcursor theme
+  shapes and client cursor surfaces at their hotspots), so it is part of every
+  frame; the app's local touch ring was removed and M only toggles Android
+  relative pointer capture. xdg-decoration server-side is active for Wayland
+  apps (foot uses the themed cairo titlebar).
   **Window manager**: click-to-focus/raise, Alt+Tab MRU switcher, four
   workspaces (2×2 panel grid), maximize/snap/minimize/close, Alt+drag
   move/resize, edge resize, window/taskbar menus (on-top, sticky, workspace
   move, close), and XWayland for X11 apps. X11 windows get themed server-side
   titlebars (cairo, JetBrains Mono, minimize/maximize/close, drag,
-  double-click maximize, off-screen clamp); Wayland apps with CSD (foot) keep
-  their own titlebar, and there is no compositor-rendered pointer.
+  double-click maximize, off-screen clamp); Wayland apps that create an
+  xdg-decoration object (foot, GTK) get the same themed server-side titlebar.
   **Shell**: `reich-shell` GTK4 layer-shell panel with the **Start orb +
   Windows 7-style Start menu**, workspace grid, taskbar, notifications +
   persisted history, clock/calendar, SNI tray, session menu and show-desktop.
@@ -226,12 +231,12 @@ a reboot. See the incident below.
 
 ## Version / artifacts
 
-- versionCode 295, versionName 0.0.95 (debug, debuggable).
+- versionCode 296, versionName 0.0.96 (debug, debuggable).
 - `Paths.VERSION` now comes from `BuildConfig.VERSION_NAME` (it had drifted to
   `0.0.26` and was what the desktop and HTTP headers reported).
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 7574c5ce79e9517d). Installed is 0.0.95 debug (in-place over 0.0.94;
-  app data preserved); 0.0.29–0.0.95 add
+  (sha256 4beb6ad7813fe5c1). Installed is 0.0.96 debug (in-place over 0.0.95;
+  app data preserved); 0.0.29–0.0.96 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -244,7 +249,7 @@ a reboot. See the incident below.
   the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
   in-place updates; the properly signed release requires uninstalling the
   debug-key build first.
-- Live rootfs and the installed 0.0.95 APK assets carry reichdesk **0.32.1**
+- Live rootfs and the installed 0.0.96 APK assets carry reichdesk **0.32.2**
   (`reich-comp`, `reich-display`, `reich-shell`, `reich-start`, `reich_ui.py`,
   `reich_start_menu.py`, terminal logo, ReichArch icon theme) and the shared
   `reich_apps.py`. Bootstrap installs the icon theme + GTK settings.
@@ -290,6 +295,9 @@ a reboot. See the incident below.
 | Native desktop transport | verified — `reich-display` serves whole BGRA frames on 5901; frames match grim; the app renders them in `NativeDesktopView`; wayvnc/RFB removed from the session |
 | Native desktop input | verified through the app — tap/drag, long-press taskbar menu, typing filters the Start menu, Escape closes it; Bluetooth mouse paths implemented |
 | Desktop text input / IME | verified — GTK4 `Gtk.Entry` under reich-comp received `Hello, `, `héllo wörld ✓` and a delete via bridge types 9/10 + text-input-v3/input-method-v2; protocol clean, keycode fallback kept for non-text-input clients |
+| Compositor cursor | verified — arrow present in raw BGRA frames at requested coordinates (500,250 and 1000,600) and moves with motion; client/xcursor hotspot positioning implemented |
+| Wayland server-side decoration | verified — foot uses decor.c titlebar (mint buttons), not its own CSD |
+| Terminal scrollback search | verified in WebView via CDP — "Android" gives 2 matches, next/prev 1/2 ↔ 2/2, 3 decorations drawn, close hides bar; Home/End buttons present |
 | Start menu | verified — terminal orb opens the compact menu (no dim); closes via ✕, Escape, click/pointer leave, focus loss and the orb; typing filters programs |
 | Start menu (C) | verified — resident `reich-start` daemon; panel click → new frame ~35 ms (30 fps cap), steady toggle ~15 ms, Escape/click-outside ~15 ms; search/Enter launches apps |
 | Restart | verified — 0.0.94: after a restart the Shell tab starts `reichsh` with no stale "[shell exited immediately]" text; exits from the replaced session are ignored; code tab resumed its opencode session |
@@ -437,11 +445,12 @@ a reboot. See the incident below.
 
 ## Known issues / cautions
 
-- **Wayland CSD**: foot and other client-side-decorated Wayland apps keep their
-  own titlebar (foot's is light); only X11 windows get the themed server-side
-  decor. Implementing xdg-decoration server-side is a later compositor task.
-- **Compositor cursor**: reich-comp does not render a pointer; the app's
-  mouse/keyboard overlay and Android's pointer provide the cursor.
+- **Wayland CSD / decoration**: xdg-decoration is active server-side (foot
+  uses the themed cairo titlebar, verified 0.32.2). Clients that ignore
+  xdg-decoration or use CSD-only surfaces still draw their own headerbar.
+- **Compositor cursor**: rendered by reich-comp as the topmost scene node
+  (0.32.2), verified in bridge frames. Client cursor surfaces rendered via
+  wlr_scene_surface; cursor animations (multi-frame xcursors) use frame 0.
 - **Three-finger gesture**: the page handler is verified, but some Android ROMs
   reserve a three-finger swipe for screenshots; if the system takes it, the
   key bar toggle will not fire.
@@ -486,11 +495,10 @@ a reboot. See the incident below.
 
 ## Next steps (planned)
 
-1. Desktop: **native transport is done** (reich-display + Java client) and
-   **text-input/IME is done** (text-input-v3 + input-method-v2, 0.32.1).
-   Next: a compositor-rendered cursor (and ensure xdg-decoration server-side
-   so Wayland CSD apps match the theme), preedit/popup surface rendering,
-   audio/volume, lock screen, multi-output.
+1. Desktop: **native transport, text-input/IME and the compositor-rendered
+   cursor are done** (0.32.1/0.32.2), xdg-decoration verified server-side.
+   Next: preedit/popup surface rendering, audio/volume, lock screen,
+   multi-output.
 2. Native surface (long term): Android Surface/EGL only if a bionic wlroots
    port becomes practical; never touch DRM master/SurfaceFlinger.
 3. Sync the modular `rsh` and `reich-aur` packages into ReichArch (install

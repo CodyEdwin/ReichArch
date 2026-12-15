@@ -353,10 +353,6 @@ final class NativeDesktopClient {
         return send(6, mask, 0);
     }
 
-    boolean cursorOverlay(boolean on) {
-        return send(8, on ? 1 : 0, 0);
-    }
-
     boolean outputSize(int width, int height) {
         return send(7, width, height);
     }

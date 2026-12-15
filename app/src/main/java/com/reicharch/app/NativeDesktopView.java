@@ -41,22 +41,15 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
 
     private static final int MAX_ATTEMPTS = 20;
     private static final long RETRY_MS = 1500L;
-    private static final long CURSOR_HIDE_MS = 1600L;
     private static final String TAG = "ReichDesktop";
 
     private Status status;
     private volatile NativeDesktopClient client;
 
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
-    private final Paint cursorRing = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint cursorDot = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF dst = new RectF();
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Runnable reconnect = this::connect;
-    private final Runnable hideCursor = () -> {
-        showCursor = false;
-        invalidate();
-    };
     private final Runnable longPress = this::fireLongPress;
 
     private int fbW;
@@ -69,7 +62,6 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
     private int attempts;
     private final int touchSlop;
 
-    private boolean showCursor;
     private float cursorX;
     private float cursorY;
     private boolean pointerCaptured;
@@ -104,11 +96,6 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
         });
         paint.setColorFilter(new ColorMatrixColorFilter(swapRedBlue));
 
-        cursorRing.setStyle(Paint.Style.STROKE);
-        cursorRing.setStrokeWidth(2.5f);
-        cursorRing.setColor(0xffffffff);
-        cursorDot.setStyle(Paint.Style.FILL);
-        cursorDot.setColor(0xff0b0f14);
     }
 
     public void setStatus(Status s) {
@@ -140,15 +127,11 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
         return cursorMode;
     }
 
-    /** Opt-in immersive cursor mode: hides Android's pointer and shows the
-     * compositor's real cursor. Off by default so the mouse can leave the
-     * viewer normally. */
+    /** Relative mouse capture: hides Android's own pointer so only the
+     * compositor-rendered cursor in the desktop frames is seen. Off by
+     * default so the mouse can leave the viewer normally. */
     void setCursorMode(boolean on) {
         cursorMode = on;
-        NativeDesktopClient c = client;
-        if (c != null) {
-            c.cursorOverlay(on);
-        }
         if (on) {
             requestFocus();
         } else {
@@ -157,7 +140,6 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
             }
             pointerCaptured = false;
             captureRequested = false;
-            hideLocalCursor();
         }
     }
 
@@ -170,7 +152,6 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
         captureRequested = false;
         removeCallbacks(reconnect);
         removeCallbacks(longPress);
-        removeCallbacks(hideCursor);
         NativeDesktopClient c = client;
         client = null;
         if (c != null) {
@@ -186,9 +167,6 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
                 return;
             }
             attempts = 0;
-            if (cursorMode) {
-                c.cursorOverlay(true);
-            }
             fbW = width;
             fbH = height;
             requestOutputSize(c);
@@ -286,13 +264,7 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
             return;
         }
         dst.set(offX, offY, offX + fbW * scale, offY + fbH * scale);
-        if (!c.drawFrame(canvas, dst, paint)) {
-            return;
-        }
-        if (showCursor) {
-            canvas.drawCircle(cursorX, cursorY, 8f, cursorRing);
-            canvas.drawCircle(cursorX, cursorY, 2.5f, cursorDot);
-        }
+        c.drawFrame(canvas, dst, paint);
     }
 
     private int[] mapPoint(float vx, float vy) {
@@ -304,16 +276,6 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
         x = Math.max(0, Math.min(fbW - 1, x));
         y = Math.max(0, Math.min(fbH - 1, y));
         return new int[]{x, y};
-    }
-
-    /** Hide the local ring; the compositor cursor (with its real shape) is
-     * already composited into the desktop frame. */
-    private void hideLocalCursor() {
-        removeCallbacks(hideCursor);
-        if (showCursor) {
-            showCursor = false;
-            invalidate();
-        }
     }
 
     /** Ask Android for relative mouse capture so its own arrow disappears and
@@ -342,9 +304,6 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
         pointerCaptured = hasCapture;
         captureRequested = hasCapture;
         Log.i(TAG, "pointer capture " + hasCapture);
-        if (!hasCapture) {
-            hideLocalCursor();
-        }
     }
 
     private int clampMouseX(float value) {
@@ -392,12 +351,6 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
     private void cursorTo(float x, float y, boolean persistent) {
         cursorX = x;
         cursorY = y;
-        showCursor = true;
-        removeCallbacks(hideCursor);
-        if (!persistent) {
-            postDelayed(hideCursor, CURSOR_HIDE_MS);
-        }
-        invalidate();
     }
 
     // ------------------------------------------------------------------
@@ -417,7 +370,6 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
                 c.motion(p[0], p[1]);
             }
             syncButtons(e.getButtonState(), c);
-            hideLocalCursor();
             maybeCapturePointer(e.getX(), e.getY());
             return true;
         }
@@ -489,7 +441,6 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
                 }
                 touchActive = false;
                 scrolling = false;
-                postDelayed(hideCursor, CURSOR_HIDE_MS);
                 return true;
             }
             default:
@@ -556,7 +507,6 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
                 c.wheel(true, hn);
             }
             if (!pointerCaptured) {
-                hideLocalCursor();
                 maybeCapturePointer(e.getX(), e.getY());
             }
             return true;
@@ -572,7 +522,6 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
             int[] p = mapPoint(e.getX(), e.getY());
             c.motion(p[0], p[1]);
             syncButtons(e.getButtonState(), c);
-            hideLocalCursor();
             maybeCapturePointer(e.getX(), e.getY());
             return true;
         }

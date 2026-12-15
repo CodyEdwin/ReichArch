@@ -85,6 +85,18 @@
   .termwrap .xterm { height: 100%; }
   .termwrap .xterm-viewport { background: transparent !important; }
 
+  #findBar {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 6px;
+    padding: 6px 8px; background: var(--keys); border-top: 1px solid var(--line);
+  }
+  #findBar input {
+    flex: 1 1 auto; min-width: 0; background: var(--bg); border: 1px solid var(--line);
+    color: var(--text); border-radius: 7px; padding: 7px 9px;
+    font-family: monospace; font-size: 12px;
+  }
+  #findBar span { font-size: 11px; color: var(--dim); min-width: 46px; text-align: center; }
+  #findBar button { flex: 0 0 auto; min-width: 36px; height: 34px; padding: 0 9px; font-family: monospace; }
+
   #keys.hidden { display: none; }
   #keys {
     flex: 0 0 auto; display: flex; align-items: center; gap: 6px;
@@ -208,12 +220,22 @@
 
 <div id="terms"></div>
 
+<div id="findBar" hidden>
+  <input id="findInput" placeholder="Find in scrollback…" spellcheck="false" autocomplete="off" autocapitalize="off">
+  <span id="findCount"></span>
+  <button id="findPrev" title="Previous match">↑</button>
+  <button id="findNext" title="Next match">↓</button>
+  <button id="findClose" title="Close search">✕</button>
+</div>
+
 <div id="keys">
   <button data-key="esc">Esc</button>
   <button data-key="tab">Tab</button>
   <button data-key="enter">↵</button>
   <button data-key="pgup">PgUp</button>
   <button data-key="pgdn">PgDn</button>
+  <button data-key="home">Home</button>
+  <button data-key="end">End</button>
   <button id="ctrlBtn">Ctrl</button>
   <button data-key="ctrlc">C</button>
   <button data-key="ctrld">D</button>
@@ -225,6 +247,7 @@
   <button data-key="tilde">~</button>
   <button id="pasteBtn">Paste</button>
   <button id="copyBtn">Copy</button>
+  <button id="findBtn" title="Find in scrollback">Find</button>
 </div>
 
 <div class="modal" id="overlay" hidden>
@@ -337,6 +360,7 @@
 <script src="xterm.min.js"></script>
 <script src="addon-fit.min.js"></script>
 <script src="addon-web-links.min.js"></script>
+<script src="addon-search.min.js"></script>
 <script src="themes-base16.js"></script>
 <script>
 (function () {
@@ -848,6 +872,7 @@
     termsEl.appendChild(el);
 
     var term = new Terminal({
+      allowProposedApi: true,
       fontFamily: FONT, fontSize: fontPx(), fontWeight: '400', fontWeightBold: '700',
       cursorBlink: true, scrollback: 5000, linkHandler: {
         activate: function (ev, text, uri) { N.openUrl(uri || text); }
@@ -857,6 +882,11 @@
     });
     var fit = new FitAddon.FitAddon();
     term.loadAddon(fit);
+    var search = new SearchAddon.SearchAddon();
+    term.loadAddon(search);
+    search.onDidChangeResults(function (res) {
+      if (id === active) updateFindCount(res);
+    });
     try {
       term.loadAddon(new WebLinksAddon.WebLinksAddon(function (ev, uri) { N.openUrl(uri); }));
     } catch (e) { }
@@ -882,7 +912,7 @@
       N.resize(id, size.cols, size.rows);
     });
 
-    T[id] = { id: id, term: term, fit: fit, el: el, started: false };
+    T[id] = { id: id, term: term, fit: fit, search: search, el: el, started: false };
 
     if (backlogJS[id]) {
       term.write(unb64(backlogJS[id]));
@@ -944,6 +974,12 @@
     maybeStart(id);
     renderTabs();
     refreshChrome();
+    if (findOpen) {
+      findInput.removeAttribute('data-mode');
+      if (findInput.value) {
+        setTimeout(function () { runFind(false); }, 40);
+      }
+    }
   }
 
   function maybeStart(id) {
@@ -1233,6 +1269,117 @@
     if (ev.target === renameSheet) renameSheet.hidden = true;
   });
 
+  /* ---------------- scrollback search ---------------- */
+
+  var findBar = document.getElementById('findBar');
+  var findInput = document.getElementById('findInput');
+  var findCount = document.getElementById('findCount');
+  var findOpen = false;
+
+  var searchDecorations = {
+    matchBackground: '#4b2175',
+    matchBorder: '#8a5cc9',
+    matchOverviewRuler: '#7b2cbf',
+    activeMatchBackground: '#3ddc84',
+    activeMatchBorder: '#ffffff',
+    activeMatchColorOverviewRuler: '#3ddc84'
+  };
+
+  function updateFindCount(res) {
+    if (!findOpen) return;
+    if (!res || !res.resultCount) {
+      findCount.textContent = '0/0';
+    } else {
+      findCount.textContent = (res.resultIndex + 1) + '/' + res.resultCount;
+    }
+  }
+
+  function activeSearch() {
+    var t = T[active];
+    return t ? t.search : null;
+  }
+
+  function runFind(back) {
+    var s = activeSearch();
+    if (!s) return;
+    var q = findInput.value;
+    if (!q) {
+      try { s.clearDecorations(); } catch (e) { }
+      findCount.textContent = '';
+      return;
+    }
+    var opts = { caseSensitive: false, decorations: searchDecorations };
+    if (back) {
+      s.findPrevious(q, opts);
+    } else {
+      opts.incremental = findInput.getAttribute('data-mode') === 'type';
+      s.findNext(q, opts);
+    }
+    findInput.removeAttribute('data-mode');
+  }
+
+  function openFind() {
+    findOpen = true;
+    findBar.hidden = false;
+    scheduleFit(60);
+    setTimeout(function () {
+      findInput.focus();
+      findInput.select();
+    }, 30);
+  }
+
+  function closeFind() {
+    findOpen = false;
+    findBar.hidden = true;
+    var s = activeSearch();
+    if (s) {
+      try { s.clearDecorations(); } catch (e) { }
+    }
+    findCount.textContent = '';
+    if (T[active]) T[active].term.focus();
+    scheduleFit(60);
+  }
+
+  findInput.addEventListener('input', function () {
+    findInput.setAttribute('data-mode', 'type');
+    runFind(false);
+  });
+  findInput.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      runFind(ev.shiftKey);
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      closeFind();
+    }
+  });
+  document.getElementById('findNext').addEventListener('click', function () {
+    runFind(false);
+    findInput.focus();
+  });
+  document.getElementById('findPrev').addEventListener('click', function () {
+    runFind(true);
+    findInput.focus();
+  });
+  document.getElementById('findClose').addEventListener('click', closeFind);
+  document.getElementById('findBtn').addEventListener('click', function () {
+    if (findOpen) {
+      findInput.focus();
+      findInput.select();
+    } else {
+      openFind();
+    }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.ctrlKey && ev.shiftKey && (ev.key === 'f' || ev.key === 'F')) {
+      ev.preventDefault();
+      openFind();
+    } else if (ev.key === 'Escape' && findOpen) {
+      ev.preventDefault();
+      closeFind();
+    }
+  }, true);
+
   /* ---------------- controls ---------------- */
 
   function setCtrl(on) {
@@ -1247,6 +1394,7 @@
 
   var keyMap = {
     esc: '\x1b', tab: '\t', enter: '\r', pgup: '\x1b[5~', pgdn: '\x1b[6~',
+    home: '\x1b[H', end: '\x1b[F',
     ctrlc: '\x03', ctrld: '\x04',
     up: '\x1b[A', down: '\x1b[B', right: '\x1b[C', left: '\x1b[D',
     pipe: '|', tilde: '~'
