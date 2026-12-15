@@ -34,7 +34,6 @@ public final class MainActivity extends Activity {
 
     /** Sessions outlive the Activity so a foreground service can keep them. */
     private static final Map<String, TerminalSession> SESSIONS = new ConcurrentHashMap<>();
-    private static final Map<String, Long> STARTS = new ConcurrentHashMap<>();
     private static final Map<String, int[]> SIZES = new ConcurrentHashMap<>();
     private static final Map<String, ByteArrayOutputStream> BACKLOG = new ConcurrentHashMap<>();
 
@@ -394,6 +393,7 @@ public final class MainActivity extends Activity {
 
     private static final class SessionCallback implements TerminalSession.Callback {
         private final String id;
+        private final long startedAt = System.currentTimeMillis();
         private volatile TerminalSession session;
 
         SessionCallback(String id) {
@@ -418,12 +418,16 @@ public final class MainActivity extends Activity {
         @Override
         public void onExit(int code) {
             TerminalSession s = session;
-            if (s != null) {
-                SESSIONS.remove(id, s);
-            }
-            long start = STARTS.getOrDefault(id, 0L);
-            boolean quick = System.currentTimeMillis() - start < 2000;
+            boolean stillCurrent = s != null && SESSIONS.remove(id, s);
             Log.i(TAG, "session " + id + " exited with " + code);
+            if (!stillCurrent) {
+                // Closed or replaced on purpose (Restart, tab close). Painting
+                // this into the terminal would put "[shell exited immediately]"
+                // above the new session's prompt for a session nobody is using.
+                Log.i(TAG, "ignoring exit of replaced session " + id);
+                return;
+            }
+            boolean quick = System.currentTimeMillis() - startedAt < 2000;
             MainActivity a = current;
             if (a != null) {
                 a.ui.post(() -> {
@@ -460,7 +464,6 @@ public final class MainActivity extends Activity {
         TerminalSession s = new TerminalSession(cb);
         cb.session = s;
         SESSIONS.put(id, s);
-        STARTS.put(id, System.currentTimeMillis());
         try {
             Log.i(TAG, "starting " + id + " session " + size[0] + "x" + size[1]
                     + " cwd=" + cwd + " session=" + session);
@@ -478,7 +481,6 @@ public final class MainActivity extends Activity {
             s.close();
         }
         SESSIONS.clear();
-        STARTS.clear();
         Thread t = new Thread(() -> RootShell.exec(Chroot.unmountScript(), 20_000), "reich-unmount");
         t.setDaemon(true);
         t.start();

@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-15 (PTY/shared-mount fix, SD card inside the chroot; app 0.0.93).
+Last updated: 2026-12-15 (PTY/shared-mount fix, SD card, restart race; app 0.0.94).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -73,7 +73,7 @@ a reboot. See the incident below.
   filesystem as the target and leaves every mount point alone. Run it as root
   from inside the chroot on `/proc/1/root/...`.
 
-## App (com.reicharch, 0.0.93 debug installed)
+## App (com.reicharch, 0.0.94 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -223,12 +223,12 @@ a reboot. See the incident below.
 
 ## Version / artifacts
 
-- versionCode 293, versionName 0.0.93 (debug, debuggable).
+- versionCode 294, versionName 0.0.94 (debug, debuggable).
 - `Paths.VERSION` now comes from `BuildConfig.VERSION_NAME` (it had drifted to
   `0.0.26` and was what the desktop and HTTP headers reported).
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 d71e457dd8e0cc10). Installed is 0.0.93 debug (in-place over 0.0.92;
-  app data preserved); 0.0.29–0.0.93 add
+  (sha256 2d1207cf33c24c52). Installed is 0.0.94 debug (in-place over 0.0.93;
+  app data preserved); 0.0.29–0.0.94 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -241,7 +241,7 @@ a reboot. See the incident below.
   the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
   in-place updates; the properly signed release requires uninstalling the
   debug-key build first.
-- Live rootfs and the installed 0.0.93 APK assets carry reichdesk **0.32.0**
+- Live rootfs and the installed 0.0.94 APK assets carry reichdesk **0.32.0**
   (`reich-comp`, `reich-display`, `reich-shell`, `reich-start`, `reich_ui.py`,
   `reich_start_menu.py`, terminal logo, ReichArch icon theme) and the shared
   `reich_apps.py`. Bootstrap installs the icon theme + GTK settings.
@@ -288,6 +288,7 @@ a reboot. See the incident below.
 | Native desktop input | verified through the app — tap/drag, long-press taskbar menu, typing filters the Start menu, Escape closes it; Bluetooth mouse paths implemented |
 | Start menu | verified — terminal orb opens the compact menu (no dim); closes via ✕, Escape, click/pointer leave, focus loss and the orb; typing filters programs |
 | Start menu (C) | verified — resident `reich-start` daemon; panel click → new frame ~35 ms (30 fps cap), steady toggle ~15 ms, Escape/click-outside ~15 ms; search/Enter launches apps |
+| Restart | verified — 0.0.94: after a restart the Shell tab starts `reichsh` with no stale "[shell exited immediately]" text; exits from the replaced session are ignored; code tab resumed its opencode session |
 | SD card | verified — Android `/sdcard` is bind-mounted once at `/mnt/sdcard` (11 stacked layers removed) and exposed as a `/sdcard` symlink; read/write as `reich` works (`Download/` lists) |
 | NetHunter independence | code fixed in 0.0.92 — no path, probe or script references `/data/local/nhsystem`; the chroot no longer unmounts (or over-mounts) Android's shared `/dev`, `/dev/pts`, `/dev/shm` or `/sdcard`; PTY allocation verified in the chroot |
 | Safe nhsystem removal | data removed 2026-12-15 with `scripts/purge-tree.py` (32 115 files, 0 errors, 2.4 s; 1.3 GB freed, free space 18 → 19.2 GB); its 9 mount stubs keep pinning empty directories until a reboot; PTYs, `/dev` and the four NetHunter apps stayed intact |

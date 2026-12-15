@@ -2,6 +2,17 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.94
+
+- **Restart no longer makes a live tab look broken.** Closing a session for a
+  Restart fires its exit callback after the replacement session exists, so the
+  terminal printed "[shell exited immediately: 1]" above the new prompt (and the
+  "grant root access" hint) even though the new shell was running. Exits of
+  sessions that were deliberately closed or replaced are now ignored, and the
+  "exited immediately" window is measured from each session's own start time
+  instead of a shared map that the replacement had already overwritten.
+- Debug-only build.
+
 ## 0.0.93
 
 - **SD card is usable inside the chroot.** `/sdcard` is bind-mounted at
