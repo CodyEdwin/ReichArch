@@ -10,21 +10,29 @@ MODE=${1:-shell}
 DIR=${2:-/home/reich}
 SESSION=${3:-}
 
-mkdir -p "$R/proc" "$R/sys" "$R/dev" "$R/dev/pts" "$R/dev/shm" "$R/mnt/sdcard" 2>/dev/null
-mount -t proc proc "$R/proc" 2>/dev/null
-mount -t sysfs sysfs "$R/sys" 2>/dev/null
-mount -o bind /dev "$R/dev" 2>/dev/null
-mount -o bind /dev/pts "$R/dev/pts" 2>/dev/null
-# A host tmpfs or Android's ptmxmode=000 devpts leaves the chroot without a
-# usable /dev/pts/ptmx, so PTY allocation fails with ENODEV (foot, script).
-# Mount a private devpts on the rootfs path only; never touch global /dev/pts.
-if [ ! -e "$R/dev/pts/ptmx" ]; then
-    mount -t devpts devpts "$R/dev/pts" \
-        -o rw,nosuid,noexec,relatime,mode=0620,ptmxmode=0666,gid=5 2>/dev/null
+# Android's /dev, /dev/pts, /dev/shm and /sdcard live in shared peer groups: a
+# bind mount joins the source's peer group and Android denies MS_PRIVATE on
+# them (EPERM), so unmounting or over-mounting here propagates to Android and
+# breaks PTY allocation in every app ("Cannot open /dev/ptmx"). Create the
+# chroot mounts once, never stack a devpts/tmpfs on an existing /dev/pts or
+# /dev/shm, and never unmount them.
+is_mount() {
+    awk -v t="$1" '$5==t {l=$0} END{exit l==""}' /proc/self/mountinfo
+}
+
+mkdir -p "$R/proc" "$R/sys" "$R/dev" "$R/mnt/sdcard" 2>/dev/null
+is_mount "$R/proc" || mount -t proc proc "$R/proc" 2>/dev/null
+is_mount "$R/sys" || mount -t sysfs sysfs "$R/sys" 2>/dev/null
+# Bind Android's /dev (ptmx, null, pts, shm, binderfs) only when the rootfs has
+# none of its own; once bound, /dev/pts and /dev/shm come with it.
+if [ ! -c "$R/dev/null" ] || [ ! -c "$R/dev/ptmx" ]; then
+    is_mount "$R/dev" || mount -o bind /dev "$R/dev" 2>/dev/null
 fi
-mount -t tmpfs tmpfs "$R/dev/shm" 2>/dev/null
-chmod 1777 "$R/dev/shm" 2>/dev/null
-mount -o bind /sdcard "$R/mnt/sdcard" 2>/dev/null
+[ -c "$R/dev/null" ] || mknod -m 666 "$R/dev/null" c 1 3 2>/dev/null
+[ -c "$R/dev/ptmx" ] || mknod -m 666 "$R/dev/ptmx" c 5 2 2>/dev/null
+is_mount "$R/mnt/sdcard" || mount -o bind /sdcard "$R/mnt/sdcard" 2>/dev/null
+# Android calls it /sdcard; keep that name working inside the chroot too.
+[ -e "$R/sdcard" ] || ln -sfn mnt/sdcard "$R/sdcard" 2>/dev/null
 
 # Projects live inside the rootfs. Keep the legacy "host-projects" name as an
 # alias, but never bind a host tree into the chroot: on 2026-12-13 an rm on a
@@ -69,10 +77,13 @@ fi
 chroot "$R" /usr/local/bin/reich-init >/dev/null 2>&1 || true
 chroot "$R" /usr/bin/chown reich:reich /home/reich/projects 2>/dev/null || true
 
-# /data is nosuid: put a suid doas on a tmpfs.
+# /data is nosuid: put a suid doas on a tmpfs. Mount it once: stacking a new
+# tmpfs per session leaks mounts and hides the previous doas copy.
 mkdir -p "$R/run/reich" 2>/dev/null
-mount -t tmpfs -o mode=755,suid tmpfs "$R/run/reich" 2>/dev/null \
-    || mount -t tmpfs -o suid tmpfs "$R/run/reich" 2>/dev/null
+if ! is_mount "$R/run/reich"; then
+    mount -t tmpfs -o mode=755,suid tmpfs "$R/run/reich" 2>/dev/null \
+        || mount -t tmpfs -o suid tmpfs "$R/run/reich" 2>/dev/null
+fi
 if [ -x "$R/usr/bin/doas" ]; then
     cp -f "$R/usr/bin/doas" "$R/run/reich/doas" 2>/dev/null
     chmod 4755 "$R/run/reich/doas" 2>/dev/null

@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-15 (NetHunter/Kali rootfs removed; app 0.0.91).
+Last updated: 2026-12-15 (PTY/shared-mount fix, SD card inside the chroot; app 0.0.93).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -26,6 +26,8 @@ tab for coding inside the OS.
 | `/root/android-sdk` (inside) | Android SDK 35.0.1 + NDK 28.2 (moved from the host) |
 | `/usr/lib/jvm` (inside) | OpenJDK 21 JDK + 25 JRE (moved); `/usr/bin/java` → 25, `/usr/bin/javac` → 21 wrapper |
 | `~/.gradle` (inside) | Gradle 8.13 wrapper + dependency caches (moved) |
+| `/mnt/sdcard` (inside) | bind of Android `/sdcard`, mounted once |
+| `/sdcard` (inside) | symlink to `/mnt/sdcard` (Android naming) |
 | `/usr/local/bin/opencode` | opencode binary (266 MB, provisioned) |
 | `/run/reich/doas` | suid `doas` on tmpfs (workaround for `/data` nosuid) |
 | `/var/backups/reich` (inside) | config snapshots (`etc.tar.gz` + package lists) |
@@ -45,9 +47,32 @@ The project trees and the opencode history live **inside** the rootfs.
 used. The former Kali/NetHunter rootfs (`/data/local/nhsystem`, 13.6 GB) was
 deleted on 2026-12-15 after migrating the data ReichArch still needs (root SSH
 keys, gh config, shell history, the `runelite-automation` repo and RuneLite
-settings). ReichArch has **no runtime dependency** on NetHunter or Kali.
+settings). No code, script or symlink references it. The deletion was then
+reverted: unmounting the rootfs's child mounts had also unmounted Android's own
+`/dev/pts` (shared peer group) and broke PTY allocation in every terminal app,
+so the NetHunter rootfs was reinstalled (~1.3 GB) as a safety net. App 0.0.92
+no longer touches those shared mounts; see the incident below for the safe
+removal procedure.
 
-## App (com.reicharch, 0.0.91 debug installed)
+## Mount rules (learned the hard way)
+
+- Android's `/dev`, `/dev/pts`, `/dev/shm`, `/dev/binderfs` and `/sdcard` are
+  **shared** mounts. A bind of one of them joins the same peer group, and
+  Android denies `MS_PRIVATE` on those mounts (`EPERM`), so unmounting one peer
+  unmounts it for Android too. Unmounting the chroot's `/dev/pts` bind made
+  `forkpty` fail with "Cannot open /dev/ptmx" in Termux, NetHunter and
+  ReichArch at once.
+- The chroot therefore mounts its pseudo-filesystems once and never unmounts
+  them. `/dev/pts` and `/dev/shm` come from the `/dev` bind; a fresh devpts is
+  never stacked on the shared `/dev/pts` bind, because mounting there
+  propagates into Android's mount table too.
+- Never `rm -rf` a tree that contains these mounts, and never unmount them to
+  "clean up". Use `scripts/purge-tree.py` (installed in the rootfs as
+  `reich-purge-tree`): it deletes only files and directories on the same
+  filesystem as the target and leaves every mount point alone. Run it as root
+  from inside the chroot on `/proc/1/root/...`.
+
+## App (com.reicharch, 0.0.93 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -197,9 +222,12 @@ settings). ReichArch has **no runtime dependency** on NetHunter or Kali.
 
 ## Version / artifacts
 
-- versionCode 291, versionName 0.0.91 (debug, debuggable).
+- versionCode 293, versionName 0.0.93 (debug, debuggable).
+- `Paths.VERSION` now comes from `BuildConfig.VERSION_NAME` (it had drifted to
+  `0.0.26` and was what the desktop and HTTP headers reported).
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 1f89f892075020c4). Installed is 0.0.91 debug (in-place over 0.0.90; app data preserved); 0.0.29–0.0.91 add
+  (sha256 d71e457dd8e0cc10). Installed is 0.0.93 debug (in-place over 0.0.92;
+  app data preserved); 0.0.29–0.0.93 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -212,7 +240,7 @@ settings). ReichArch has **no runtime dependency** on NetHunter or Kali.
   the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
   in-place updates; the properly signed release requires uninstalling the
   debug-key build first.
-- Live rootfs and the installed 0.0.91 APK assets carry reichdesk **0.32.0**
+- Live rootfs and the installed 0.0.93 APK assets carry reichdesk **0.32.0**
   (`reich-comp`, `reich-display`, `reich-shell`, `reich-start`, `reich_ui.py`,
   `reich_start_menu.py`, terminal logo, ReichArch icon theme) and the shared
   `reich_apps.py`. Bootstrap installs the icon theme + GTK settings.
@@ -259,7 +287,9 @@ settings). ReichArch has **no runtime dependency** on NetHunter or Kali.
 | Native desktop input | verified through the app — tap/drag, long-press taskbar menu, typing filters the Start menu, Escape closes it; Bluetooth mouse paths implemented |
 | Start menu | verified — terminal orb opens the compact menu (no dim); closes via ✕, Escape, click/pointer leave, focus loss and the orb; typing filters programs |
 | Start menu (C) | verified — resident `reich-start` daemon; panel click → new frame ~35 ms (30 fps cap), steady toggle ~15 ms, Escape/click-outside ~15 ms; search/Enter launches apps |
-| NetHunter independence | verified 2026-12-15 — `/data/local/nhsystem` deleted (13.6 GB); SSH/gh/runelite data migrated; no code, script or symlink references it; session, binder and `pm` healthy |
+| SD card | verified — Android `/sdcard` is bind-mounted once at `/mnt/sdcard` (11 stacked layers removed) and exposed as a `/sdcard` symlink; read/write as `reich` works (`Download/` lists) |
+| NetHunter independence | code fixed in 0.0.92 — no path, probe or script references `/data/local/nhsystem`; the chroot no longer unmounts (or over-mounts) Android's shared `/dev`, `/dev/pts`, `/dev/shm` or `/sdcard`; PTY allocation verified in the chroot |
+| Safe nhsystem removal | data removed 2026-12-15 with `scripts/purge-tree.py` (32 115 files, 0 errors, 2.4 s; 1.3 GB freed, free space 18 → 19.2 GB); its 9 mount stubs keep pinning empty directories until a reboot; PTYs, `/dev` and the four NetHunter apps stayed intact |
 | Desktop file drops | partial — compositor DnD (pointer grab, drag icon, offers) and the desktop text/uri-list target are implemented; Engrampa's XdndDirectSave drag-out is X11-only (upstream #423), so it cannot drop onto the Wayland desktop |
 | Wheel scrolling | verified — wheel notches reach the client as `axis_discrete`; Firefox scrolls (page moved a full screen), foot scrollback scrolls, Android synthetic wheel reaches the helper |
 | Firefox / GTK3 launch | verified — Firefox 162 launches from the Start menu and renders; the panel no longer leaks `LD_PRELOAD=libgtk4-layer-shell.so` to apps |
@@ -365,16 +395,26 @@ settings). ReichArch has **no runtime dependency** on NetHunter or Kali.
 
 ## Incidents
 
-- 2026-12-15: removed the Kali/NetHunter rootfs to free space. Before deleting
-  `/data/local/nhsystem` (13.6 GB), copied `/root/.ssh`, `/root/.config/gh`,
-  shell history, `~/git/runelite-automation` (226 MB) and the RuneLite config
-  into the rootfs. Verified no processes, mounts, symlinks or scripts used it,
-  unmounted every child mount (sdcard/system/proc/sys/dev*) and deleted it with
-  plain `rm -rf` after confirming zero mounts remained. Free space went from
-  3.9 GB to 18 GB; binder, `pm`, the session and the desktop stayed healthy.
-  The sparse 5.1 GB GOG `.rar` in the old root was an all-zero, incomplete
-  download (8.5 MB on disk) and was discarded. The app's opencode provisioning
-  no longer probes the Kali binary.
+- 2026-12-15: the first Kali/NetHunter removal broke terminals. Before deleting
+  `/data/local/nhsystem` (13.6 GB) the data ReichArch still needs was copied
+  into the rootfs (`/root/.ssh`, `/root/.config/gh`, shell history,
+  `~/git/runelite-automation` 226 MB, RuneLite settings), then **every child
+  mount was unmounted** (sdcard/system/proc/sys/dev*) and the tree was deleted
+  with plain `rm -rf`. Free space went 3.9 GB → 18 GB, but ~3 minutes later
+  Termux, NetHunter's terminal and both ReichArch tabs failed with
+  `java.lang.RuntimeException: Cannot open /dev/ptmx`; `forkpty` threw inside
+  `TerminalSession`, which the UI reported as an "illegal" error. Cause: the
+  rootfs's `/dev` and `/dev/pts` mounts were `shared:2`/`shared:3` peers of
+  Android's own mounts, so unmounting them propagated and removed Android's
+  `/dev/pts`. `mount --make-private` is denied (`EPERM`) on those mounts, and
+  mounting a fresh devpts on the shared bind also propagates, so the mounts
+  must simply never be unmounted or over-mounted. The rootfs was reinstalled
+  (~1.3 GB) to restore PTYs; 0.0.92 removes the app's own `unmountScript()`
+  cleanup (it unmounted `/dev`, `/dev/pts`, `/dev/shm`, `/proc`, `/sys` on
+  Stop — the same failure waiting to happen) and makes the session bootstrap
+  mount-once-only. The sparse 5.1 GB GOG `.rar` in the old root was an all-zero,
+  incomplete download (8.5 MB on disk) and was discarded. The app's opencode
+  provisioning no longer probes the Kali binary.
 - 2026-12-14: migrated all projects (476 MB) and the full opencode history
   (20 chats) into the rootfs (`~/projects`, `~/.local/share/opencode`). Verified
   byte-for-byte with sha256 manifests and by exporting the migrated sessions;

@@ -444,3 +444,24 @@ keys, gh config, shell history, `runelite-automation` and RuneLite settings.
 Bootstrap no longer probes the Kali opencode binary; the only local source is
 the staged copy under `Paths.ROOT`, otherwise it downloads the npm tarball.
 This keeps fresh installs reproducible on any device without NetHunter.
+
+## ADR-044 — Never unmount or over-mount Android's shared mounts
+Android mounts `/dev`, `/dev/pts`, `/dev/shm`, `/dev/binderfs` and `/sdcard`
+as shared mounts. A bind mount of one of them joins the same peer group
+(`shared:2`, `shared:3`, …), and Android's SELinux/KernelSU context makes
+`mount --make-private` fail with `EPERM`, so the peer relationship cannot be
+broken from the app. Unmounting the chroot's `/dev/pts` bind therefore
+unmounted Android's `/dev/pts` and every `forkpty` on the device started
+failing with "Cannot open /dev/ptmx" (Termux, NetHunter and both ReichArch
+tabs). Mounting a new devpts *on top of* the shared bind propagates the same
+way.
+
+Decision: the chroot mounts `/proc`, `/sys` and `/sdcard` once, binds `/dev`
+only when the rootfs has no usable `/dev` of its own (which brings `/dev/pts`,
+`/dev/shm` and binderfs with it), and never unmounts or stacks anything on
+those paths. `Chroot.unmountScript()` stays a no-op even though the UI's Stop
+action calls it, and `bootstrap/session.sh` uses `mountinfo` guards so a
+restart cannot stack duplicate mounts. Cleanup of external trees such as the
+NetHunter rootfs must delete data only (`find -xdev` or
+`rm -r --one-file-system`), leaving the mount stubs behind; a reboot clears
+them.

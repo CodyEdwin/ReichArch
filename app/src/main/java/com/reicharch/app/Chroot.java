@@ -50,22 +50,49 @@ final class Chroot {
         return "'" + s.replace("'", "'\\''") + "'";
     }
 
-    /** Unmounts everything the session mounted; safe to run repeatedly. */
+    /**
+     * The chroot's mounts are intentionally left in place.
+     *
+     * /dev and /mnt/sdcard are bind mounts in Android's shared peer groups:
+     * unmounting them propagates to Android's own /dev and /storage mounts and
+     * breaks PTY allocation (forkpty fails with "Cannot open /dev/ptmx") for
+     * every app. The private devpts and /dev/shm instances are reused on the
+     * next session. None of these mounts holds user data.
+     */
     static String unmountScript() {
-        String r = Paths.ROOTFS;
-        return "for d in home/reich/projects mnt/sdcard dev/shm dev/pts dev sys proc; do "
-                + "umount -l \"" + r + "/$d\" 2>/dev/null; done; true";
+        return "true";
+    }
+
+    /**
+     * Mounts the chroot's pseudo-filesystems without ever unmounting them.
+     *
+     * Android's /dev, /dev/pts, /dev/shm and /sdcard live in shared peer
+     * groups: a bind mount joins the source's peer group, and Android denies
+     * MS_PRIVATE on those mounts (EPERM), so an unmount here would propagate
+     * to Android itself and break PTY allocation ("Cannot open /dev/ptmx") in
+     * every app. Mounting a fresh devpts on the shared /dev/pts bind also
+     * propagates, so this only binds /dev when the rootfs has no usable one
+     * and never stacks devpts/tmpfs over an existing /dev/pts or /dev/shm.
+     */
+    static String mountSetup(String r) {
+        return "R=" + r + "\n"
+                + "is_mount() { awk -v t=\"$1\" '$5==t {l=$0} END{exit l==\"\"}' /proc/self/mountinfo; }\n"
+                + "mkdir -p \"$R/proc\" \"$R/sys\" \"$R/dev\" \"$R/mnt/sdcard\" 2>/dev/null\n"
+                + "is_mount \"$R/proc\" || mount -t proc proc \"$R/proc\" 2>/dev/null\n"
+                + "is_mount \"$R/sys\" || mount -t sysfs sysfs \"$R/sys\" 2>/dev/null\n"
+                + "if [ ! -c \"$R/dev/null\" ] || [ ! -c \"$R/dev/ptmx\" ]; then\n"
+                + "  is_mount \"$R/dev\" || mount -o bind /dev \"$R/dev\" 2>/dev/null\n"
+                + "fi\n"
+                + "[ -c \"$R/dev/null\" ] || mknod -m 666 \"$R/dev/null\" c 1 3 2>/dev/null\n"
+                + "[ -c \"$R/dev/ptmx\" ] || mknod -m 666 \"$R/dev/ptmx\" c 5 2 2>/dev/null\n"
+                + "is_mount \"$R/mnt/sdcard\" || mount -o bind /sdcard \"$R/mnt/sdcard\" 2>/dev/null\n"
+                + "[ -e \"$R/sdcard\" ] || ln -sfn mnt/sdcard \"$R/sdcard\" 2>/dev/null\n";
     }
 
     /** One-time rootfs setup after unpacking the Arch Linux ARM tarball. */
     static String configureScript() {
         String r = Paths.ROOTFS;
-        return "R=" + r + "\n"
-                + "mkdir -p \"$R/dev\" \"$R/dev/pts\" \"$R/proc\" \"$R/sys\"\n"
-                + "mount -o bind /dev \"$R/dev\" 2>/dev/null\n"
-                + "mount -o bind /dev/pts \"$R/dev/pts\" 2>/dev/null\n"
-                + "mount -t proc proc \"$R/proc\" 2>/dev/null\n"
-                + "mount -t sysfs sysfs \"$R/sys\" 2>/dev/null\n"
+        return mountSetup(r)
                 + "rm -f \"$R/etc/resolv.conf\"\n"
                 + "printf 'nameserver 1.1.1.1\\nnameserver 8.8.8.8\\n' > \"$R/etc/resolv.conf\"\n"
                 + "echo reicharch > \"$R/etc/hostname\"\n"
@@ -82,22 +109,15 @@ final class Chroot {
                 + "touch \"$R/.reicharch-installed\"";
     }
 
-    static String sessionScript(String mode, String cwd, String session) {        String r = Paths.ROOTFS;
+    static String sessionScript(String mode, String cwd, String session) {
+        String r = Paths.ROOTFS;
         String target;
         if ("code".equals(mode)) {
             target = "exec /usr/local/bin/opencode" + (session.isEmpty() ? "" : " --session " + session);
         } else {
             target = "exec /bin/bash -l";
         }
-        return "R=" + r + "\n"
-                + "mkdir -p \"$R/proc\" \"$R/sys\" \"$R/dev\" \"$R/dev/pts\" \"$R/dev/shm\" \"$R/mnt/sdcard\" 2>/dev/null\n"
-                + "mount -t proc proc \"$R/proc\" 2>/dev/null\n"
-                + "mount -t sysfs sysfs \"$R/sys\" 2>/dev/null\n"
-                + "mount -o bind /dev \"$R/dev\" 2>/dev/null\n"
-                + "mount -o bind /dev/pts \"$R/dev/pts\" 2>/dev/null\n"
-                + "mount -t tmpfs tmpfs \"$R/dev/shm\" 2>/dev/null\n"
-                + "chmod 1777 \"$R/dev/shm\" 2>/dev/null\n"
-                + "mount -o bind /sdcard \"$R/mnt/sdcard\" 2>/dev/null\n"
+        return mountSetup(r)
                 + "rm -f \"$R/etc/resolv.conf\" 2>/dev/null\n"
                 + "printf 'nameserver 1.1.1.1\\nnameserver 8.8.8.8\\n' > \"$R/etc/resolv.conf\" 2>/dev/null\n"
                 + "chroot \"$R\" /usr/local/bin/reich-init >/dev/null 2>&1 || true\n"

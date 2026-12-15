@@ -2,6 +2,35 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.93
+
+- **SD card is usable inside the chroot.** `/sdcard` is bind-mounted at
+  `/mnt/sdcard` once and exposed as `/sdcard` (symlink) so Android's usual path
+  works for shell tools and apps; read/write as user `reich` verified.
+- The old bootstrap re-bound `/sdcard` on every session start, leaving 11
+  stacked mounts over `/mnt/sdcard`; the `mountinfo` guard keeps exactly one.
+- Debug-only build.
+
+## 0.0.92
+
+- **Fixed terminal start-up when Android's shared mounts are involved.** The
+  chroot used to bind `/dev/pts` from Android and unmount `/dev`, `/dev/pts`,
+  `/dev/shm`, `/proc` and `/sys` on Stop. Those mounts are peers of Android's
+  own (`shared:2`, `shared:3`, …) and `MS_PRIVATE` is denied, so the unmount
+  propagated and removed Android's `/dev/pts`; every `forkpty` then failed
+  with "Cannot open /dev/ptmx" (this is what broke the Shell and OpenCode tabs
+  right after the NetHunter rootfs was removed).
+- The session bootstrap now mounts `/proc`, `/sys`, `/dev` and `/sdcard` once,
+  guards every mount with a `mountinfo` check, never stacks devpts/tmpfs on an
+  existing `/dev/pts`/`/dev/shm`, and never unmounts. `Chroot.unmountScript()`
+  is a no-op for the same reason.
+- `SessionScript` keeps the hot-editable `/data/local/reicharch/session.sh` in
+  sync with the APK asset (hash-stamped, hand edits preserved), so an old copy
+  cannot reintroduce the shared-mount code.
+- `Paths.VERSION` now reads `BuildConfig.VERSION_NAME`; the reported version
+  had been stuck at `0.0.26` for 65 builds.
+- Debug-only build.
+
 ## 0.0.91
 
 - **Removed the NetHunter/Kali dependency.** Bootstrap no longer probes the
@@ -10,8 +39,9 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
 - The Kali rootfs (`/data/local/nhsystem`, 13.6 GB) was deleted on the device
   after migrating root SSH keys, gh config, shell history, the
   `runelite-automation` repo and RuneLite settings into the ReichArch rootfs.
-  Free space rose from 3.9 GB to 18 GB; the desktop session, binder and `pm`
-  stayed healthy.
+  Free space rose from 3.9 GB to 18 GB, but unmounting the rootfs's child
+  mounts also removed Android's `/dev/pts`, breaking every terminal app; the
+  rootfs was reinstalled and the safe removal is pending (see 0.0.92).
 - Debug-only build.
 
 ## 0.0.90

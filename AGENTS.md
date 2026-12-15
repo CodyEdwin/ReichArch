@@ -99,9 +99,19 @@ roadmap, and must stay modular (small modules, comments where the why matters).
   `/home/reich/projects` and opencode history is
   `/home/reich/.local/share/opencode`. Never re-introduce a host bind for
   `/home/reich/host-projects` (it is a symlink alias).
-- **NetHunter/Kali is gone.** `/data/local/nhsystem` was deleted on
-  2026-12-15. Never add a path, probe, binary source or script that depends on
-  it; ReichArch must stay self-contained inside its own rootfs.
+- **NetHunter/Kali is optional and currently only a safety net.**
+  `/data/local/nhsystem` was deleted on 2026-12-15, then reinstalled (~1.3 GB)
+  because unmounting its child mounts broke Android's PTYs. ReichArch code must
+  not add a path, probe, binary source or script that depends on it. To free
+  the space again, delete **data only** with `scripts/purge-tree.py`
+  (`reich-purge-tree` in the rootfs), which skips every mount point; never
+  unmount them.
+- **Never unmount or over-mount Android's shared mounts** (`/dev`, `/dev/pts`,
+  `/dev/shm`, `/dev/binderfs`, `/sdcard`). Binds of them join the same peer
+  group and `MS_PRIVATE` is denied (`EPERM`), so an unmount propagates and
+  breaks PTY allocation (`Cannot open /dev/ptmx`) in every app. Mount the
+  chroot's pseudo-filesystems once and leave them; `/dev/pts` and `/dev/shm`
+  come with the `/dev` bind.
 - On the Android host, `/data` is a symlink to `/proc/1/root/data`; `getcwd()`
   fails there for git/Python even after `cd`. Run git from inside the chroot.
 - The release keystore (`app/reicharch-release.keystore`) is gitignored and

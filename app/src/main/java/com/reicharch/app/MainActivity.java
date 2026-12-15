@@ -73,6 +73,13 @@ public final class MainActivity extends Activity {
         prefs = getSharedPreferences("reicharch", MODE_PRIVATE);
         installed = prefs.getBoolean("installed", false);
         Log.i(TAG, "onCreate installed=" + installed);
+        if (installed) {
+            // The device script overrides the compiled-in bootstrap, so a stale
+            // copy would keep old (unsafe) mount logic. Refresh it off the UI thread.
+            Thread sync = new Thread(() -> SessionScript.refresh(this), "reich-session-script");
+            sync.setDaemon(true);
+            sync.start();
+        }
 
         if (Build.VERSION.SDK_INT >= 19) {
             WebView.setWebContentsDebuggingEnabled(true);
