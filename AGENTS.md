@@ -60,10 +60,12 @@ agent). **Follow it before touching anything.**
   in the same session.
 - **If you make an architectural choice**, add an ADR to `docs/DECISIONS.md`.
 - **If you cut a release**, update `CHANGELOG.md`.
-- **Version policy**: the Android app increments `0.0.x` by one per build
-  (`versionCode` +1) — never bump major/minor. Component repositories use
-  semantic versions: patch bumps for incremental work and fixes, minor bumps
-  only at milestones, never a major bump.
+- **Version policy** (see `../reichide/VERSIONING.md`, the shared ReichArch
+  SemVer profile): `MAJOR.MINOR.PATCH` — PATCH for fixes/quality/docs only,
+  MINOR (reset PATCH to 0) for a new user-visible capability or milestone,
+  MAJOR for breaking user-visible changes or 1.0. Android `versionCode` stays
+  monotonic (+1 per build) and is independent of the SemVer name. The app's
+  `0.0.100` run is closing; the next feature milestone is `0.1.0`.
 - **Record incidents** (data loss risks, broken boot, mount damage, reverts)
   in the ledger immediately, with what was tried and what fixed it.
 - Prefer committing to git with a descriptive message. The ledger is for
