@@ -117,6 +117,19 @@ roadmap, and must stay modular (small modules, comments where the why matters).
 - The release keystore (`app/reicharch-release.keystore`) is gitignored and
   must never be committed.
 
+## Restarting the app (standing user rule)
+
+- **Never leave the app killed after an install or restart.** After every
+  `adb install -r` (which stops the app) or any time the app needs a restart,
+  immediately bring it back to the foreground so it resumes this session and
+  the user does not have to reopen it:
+  `./scripts/restart-app.sh app/build/outputs/apk/debug/app-debug.apk`
+  (or `./scripts/restart-app.sh` to just `am start -n
+  com.reicharch/.app.MainActivity`). Verify the activity/tab is up (logcat
+  `onCreate` / `first pty data`) before continuing.
+- The app's own Restart button reuses the same Code session; the agent's
+  `opencode serve --service` process outlives the activity, so this is safe.
+
 ## Verification before you finish
 
 Run the checks relevant to your change (see `STATE.md` → "Verification"):
