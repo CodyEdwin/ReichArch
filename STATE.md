@@ -51,8 +51,9 @@ settings). No code, script or symlink references it. The deletion was then
 reverted: unmounting the rootfs's child mounts had also unmounted Android's own
 `/dev/pts` (shared peer group) and broke PTY allocation in every terminal app,
 so the NetHunter rootfs was reinstalled (~1.3 GB) as a safety net. App 0.0.92
-no longer touches those shared mounts; see the incident below for the safe
-removal procedure.
+no longer touches those shared mounts; the data was then removed again with
+`scripts/purge-tree.py` (1.3 GB freed) and only empty mount stubs remain until
+a reboot. See the incident below.
 
 ## Mount rules (learned the hard way)
 
