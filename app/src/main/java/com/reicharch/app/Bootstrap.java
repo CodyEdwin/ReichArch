@@ -213,8 +213,9 @@ final class Bootstrap {
                         Paths.ROOTFS + "/usr/local/bin/reich-start", "755");
                 installAsset("bootstrap/reich-display",
                         Paths.ROOTFS + "/usr/local/bin/reich-display", "755");
-                // Force pcmanfm onto XWayland so our server-side titlebar (and
-                // its window menu) applies instead of GTK's CSD headerbar.
+                // pcmanfm runs natively on Wayland (dark GTK CSD); forcing
+                // GDK_BACKEND=x11 in its .desktop also forced every app it
+                // launched (Eclipse, ...) onto XWayland.
                 // Terminal theme: dark palette + theme-matched CSD titlebar
                 // (foot falls back to light CSDs when no server decoration
                 // manager is available).

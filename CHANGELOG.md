@@ -2,6 +2,21 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.98
+
+- **Eclipse runs again; workspace chooser sized correctly and splash has no
+  titlebar.** `pcmanfm.desktop` no longer forces `GDK_BACKEND=x11`: that env
+  leaked to every app opened from the file manager, so Eclipse ran on
+  XWayland. pcmanfm now runs natively on Wayland (dark CSD) and Eclipse uses
+  its Wayland backend (workspace chooser 900x620, main IDE window opens;
+  Launch clicked through the bridge, verified).
+- For apps that still use XWayland, reichdesk 0.32.4 fixes compositor-side
+  sizing: X11 `ConfigureRequest` sizes are honored before and after map
+  (SWT's 200x200 placeholder → 1011x384 chooser), and unmanaged window types
+  (splash, menus, docks, tooltips, notifications) get no titlebar/taskbar.
+  X11 Eclipse splash is borderless; bootstrap `reich-comp` refreshed.
+- Debug-only build.
+
 ## 0.0.97
 
 - **Fix: clicking the desktop did nothing after the cursor change.** The

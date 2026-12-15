@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-15 (cursor input fix; app 0.0.97).
+Last updated: 2026-12-15 (Eclipse/pcmanfm Wayland + X11 window fixes; app 0.0.98).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -231,12 +231,12 @@ a reboot. See the incident below.
 
 ## Version / artifacts
 
-- versionCode 297, versionName 0.0.97 (debug, debuggable).
+- versionCode 298, versionName 0.0.98 (debug, debuggable).
 - `Paths.VERSION` now comes from `BuildConfig.VERSION_NAME` (it had drifted to
   `0.0.26` and was what the desktop and HTTP headers reported).
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-  (sha256 aa324a23b9af3ec4). Installed is 0.0.97 debug (in-place over 0.0.96;
-  app data preserved); 0.0.29–0.0.97 add
+  (sha256 270d889d83c71448). Installed is 0.0.98 debug (in-place over 0.0.97;
+  app data preserved); 0.0.29–0.0.98 add
   bootstrap assets (XWayland, taskbar panel, fonts, settings/config,
   reich-comp default session + binary, desktop auto-start, user logs, SNI tray
   and dbusmenu, desktop icon grid with drag/rename/trash, layer menus,
@@ -249,7 +249,7 @@ a reboot. See the incident below.
   the release build (`ReichArch-0.0.55-release-compat.apk`) is installed for
   in-place updates; the properly signed release requires uninstalling the
   debug-key build first.
-- Live rootfs and the installed 0.0.97 APK assets carry reichdesk **0.32.3**
+- Live rootfs and the installed 0.0.98 APK assets carry reichdesk **0.32.4**
   (`reich-comp`, `reich-display`, `reich-shell`, `reich-start`, `reich_ui.py`,
   `reich_start_menu.py`, terminal logo, ReichArch icon theme) and the shared
   `reich_apps.py`. Bootstrap installs the icon theme + GTK settings.
@@ -296,6 +296,8 @@ a reboot. See the incident below.
 | Native desktop input | verified through the app — tap/drag, long-press taskbar menu, typing filters the Start menu, Escape closes it; Bluetooth mouse paths implemented |
 | Desktop text input / IME | verified — GTK4 `Gtk.Entry` under reich-comp received `Hello, `, `héllo wörld ✓` and a delete via bridge types 9/10 + text-input-v3/input-method-v2; protocol clean, keycode fallback kept for non-text-input clients |
 | Compositor cursor | verified — arrow present in raw BGRA frames at requested coordinates and moves; cursor nodes reject input so hit-testing reaches windows (GTK button click at 700,330 fired via bridge after 0.32.3 fix) |
+| Eclipse (Wayland) | verified — launched from shell/session env; workspace chooser 900x620 with Launch visible, clicked via bridge, main IDE window mapped (`eclipse-workspace - Eclipse IDE`); pcmanfm.desktop no longer leaks GDK_BACKEND=x11 |
+| X11 dialogs / splash | verified — Eclipse under XWayland: splash borderless 452x302 (unmanaged window type), workspace chooser honors pre-map ConfigureRequest 1011x384 and maps 1011x410 |
 | Wayland server-side decoration | verified — foot uses decor.c titlebar (mint buttons), not its own CSD |
 | Terminal scrollback search | verified in WebView via CDP — "Android" gives 2 matches, next/prev 1/2 ↔ 2/2, 3 decorations drawn, close hides bar; Home/End buttons present |
 | Start menu | verified — terminal orb opens the compact menu (no dim); closes via ✕, Escape, click/pointer leave, focus loss and the orb; typing filters programs |
