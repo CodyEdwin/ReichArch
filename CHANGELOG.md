@@ -2,6 +2,18 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.105
+
+- **Desktop menus stay usable after closing (reichdesk 0.32.8).** Fixed an
+  `reich-comp` xdg-popup configure loop: popup commits re-ran positioner
+  constraints, scheduling a configure on every commit and flooding GTK menus
+  with configure/ack/commit cycles. Placement (every commit) and constraint
+  scheduling (initial/map/parent move/reposition only) are now separate, so
+  GTK menus reopen reliably after closing (including closing by clicking the
+  desktop) across File/Edit/View/Java/Gradle/Help.
+- Refreshed `bootstrap/reich-comp`.
+- Debug-only build.
+
 ## 0.0.104
 
 - **Desktop freeze fix (reichdesk 0.32.7).** GTK4 tooltips and `Gtk.Popover`

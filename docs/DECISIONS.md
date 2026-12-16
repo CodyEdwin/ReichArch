@@ -518,3 +518,16 @@ widgets; menus and cards are separate `Gtk.Window`s initialized with
 gtk4-layer-shell (`reich-start`'s power menu uses one). `reichdesk`'s
 `tests/layer_shell_test.py` (run by `tests/syntax.sh`) scans every layer-shell
 client for these APIs so a hover-only freeze cannot regress silently.
+
+
+## ADR-049 — Split xdg popup placement from constraint scheduling
+`reich-comp` previously called `popup_position()` from `popup_commit()`; that
+helper both moved the scene node and called `wlr_xdg_popup_unconstrain_from_box()`.
+Unconstraining schedules an xdg configure, the client commits the configured
+geometry, and the next commit scheduled another configure — an endless loop
+that flooded GTK popups (e.g. the IDE menu bar) with configure events and left
+menus failing to reopen after dismissal. Popup placement (`popup_place`, every
+commit) and constraint scheduling (`popup_constrain`, once on initial
+commit/map via a `configured` flag, plus parent move/resize and explicit popup
+reposition) are now separate. Popup commits only update the scene node; no new
+configure is scheduled from them.

@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-16 (desktop layer-shell tooltip/popover freeze fixed — reichdesk 0.32.7; earlier: retractable bottom-right M/KB/✕ desktop controls, OpenCode chat touch scrolling, Eclipse/pcmanfm Wayland, GTK titlebar buttons, scroll direction; app 0.0.104).
+Last updated: 2026-12-16 (GTK menu reopen fixed via xdg popup configure-loop fix — reichdesk 0.32.8; desktop layer-shell tooltip/popover freeze fixed — reichdesk 0.32.7; earlier: retractable bottom-right M/KB/✕ desktop controls, OpenCode chat touch scrolling, Eclipse/pcmanfm Wayland, GTK titlebar buttons, scroll direction; app 0.0.105).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -403,6 +403,7 @@ a reboot. See the incident below.
 | xdg popups | verified — a GTK4 MenuButton/popover renders, selects and closes on Escape; outside clicks are grabbed (clicking the panel dismisses the popover without activating the panel control); pre-init unconstrain crash fixed; focus restored to the parent |
 | Popup safety | parentless xdg popups (GTK layer-surface tooltips/popovers) are ignored with a log instead of crashing; layer-shell clients must not use GTK tooltips/popovers (they block GTK waiting for a configure) and use layer cards / no tooltips instead; `reichdesk/tests/layer_shell_test.py` guards `reich-shell`, `reich_tray`, `reich-desktop`, `reich-launch`, `reich-bg` and `reich-start` (reichdesk 0.32.7) |
 | Layer-shell freeze recovery | verified — hovering panel/tray/desktop controls >1 s no longer blocks (`wchan do_sys_poll`); Start menu opens via real panel click, power layer card opens, Escape closes the card only, ✕ closes the menu, desktop right-click menu opens, and Terminal launches a new xdg window from the Start menu (app 0.0.104 / reichdesk 0.32.7) |
+| GTK menu popup configure loop | verified — xdg popup commits only move the scene node; initial/map/parent-move/reposition schedule one constrain configure. WAYLAND_DEBUG: one `xdg_popup.configure` per popup (was thousands/sec); File → click desktop → File reopens visibly; File/Edit/View/Java/Gradle/Help all open, close and reopen repeatedly (app 0.0.105 / reichdesk 0.32.8) |
 | Lifecycle regressions | fixed — unmap-before-destroy view removed on destroy (registered flag); xdg toplevel listeners removed on toplevel destroy (no wlroots assertion) |
 | Desktop limits | `screencap` is broken on this ROM (missing libjpeg-alpha); no native Android surface yet |
 | pacman colors / ILoveCandy | verified — `pacman-conf` reports both; search/info colored on a TTY |
