@@ -2,6 +2,20 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.104
+
+- **Desktop freeze fix (reichdesk 0.32.7).** GTK4 tooltips and `Gtk.Popover`
+  on a wlr-layer-shell surface create a parentless xdg popup; `reich-comp`
+  ignores it and GTK then blocks its main loop waiting for a configure, so
+  hovering panel/tray/desktop controls could freeze the panel (Start menu no
+  longer opened) or the desktop layer permanently. Removed tooltips from
+  `reich-shell`, `reich_tray`, `reich-desktop` and `reich-start`; the Start
+  menu power `GtkPopover` is now a layer-shell card. Added a regression guard
+  (`reichdesk/tests/layer_shell_test.py`).
+- Refreshed `bootstrap/reich-shell`, `bootstrap/reich-desktop`,
+  `bootstrap/reich_tray.py` and `bootstrap/reich-start`.
+- Debug-only build.
+
 ## 0.0.103
 
 - **Retractable bottom-right desktop controls.** The M / KB / ✕ desktop

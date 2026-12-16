@@ -503,3 +503,18 @@ movement may re-capture if M is still active. Mouse leaving the strip/corner
 hides immediately; touch corner gestures schedule a 3 s hide and reset the
 corner latch so the next corner tap works. A short 250 ms guard ignores
 synthetic hover events emitted while capture is released.
+
+
+## ADR-048 — No GTK tooltips or popovers on layer-shell surfaces
+GTK4's Wayland backend implements tooltips and `Gtk.Popover` as xdg popups
+whose parent must be an xdg toplevel. A `wlr-layer-shell` surface is not an
+xdg toplevel, so the compositor receives a parentless xdg popup and ignores
+it (it cannot be placed). GTK then blocks the client's main loop in a nested
+`wl_display_dispatch_queue` waiting for the popup configure that never comes,
+permanently freezing `reich-shell`, `reich-desktop` or `reich-start`.
+Layer-shell clients therefore do not set tooltips (`set_tooltip_text`,
+`gtk_widget_set_tooltip_text`) and never create `Gtk.Popover`/`Gtk.MenuButton`
+widgets; menus and cards are separate `Gtk.Window`s initialized with
+gtk4-layer-shell (`reich-start`'s power menu uses one). `reichdesk`'s
+`tests/layer_shell_test.py` (run by `tests/syntax.sh`) scans every layer-shell
+client for these APIs so a hover-only freeze cannot regress silently.
