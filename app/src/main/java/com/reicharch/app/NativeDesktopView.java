@@ -43,6 +43,17 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
     private static final long RETRY_MS = 1500L;
     private static final String TAG = "ReichDesktop";
 
+    /**
+     * Pointer/corner notifications delivered on the UI thread. Used by the
+     * activity to pop the compact M/KB/close controls from the bottom-right
+     * corner without keeping them permanently over the desktop.
+     */
+    interface PointerListener {
+        void onHotCornerChanged(boolean inside, boolean fromTouch);
+
+        void onPointerLifted(boolean fromTouch);
+    }
+
     private Status status;
     private volatile NativeDesktopClient client;
 
@@ -71,6 +82,9 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
     private float mouseY;
     private int requestedW;
     private int requestedH;
+    private final CornerHotspot cornerHotspot = new CornerHotspot(0f);
+    private PointerListener pointerListener;
+    private boolean pointerOverlayVisible;
 
     private boolean touchActive;
     private boolean scrolling;
@@ -125,6 +139,36 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
 
     boolean isCursorMode() {
         return cursorMode;
+    }
+
+    void setPointerListener(PointerListener listener) {
+        pointerListener = listener;
+    }
+
+    void setHotCornerZone(float zonePx) {
+        cornerHotspot.setZonePx(zonePx);
+    }
+
+    /** Forget the corner state (finger lifted after a transient overlay). */
+    void resetHotCornerState() {
+        cornerHotspot.reset();
+    }
+
+    /**
+     * Called when the activity shows/hides the corner controls. Showing the
+     * overlay releases Android pointer capture so the physical mouse can
+     * reach the M/KB/close buttons instead of feeding relative events to the
+     * desktop view.
+     */
+    void setPointerOverlayVisible(boolean visible) {
+        pointerOverlayVisible = visible;
+        if (visible) {
+            if (hasPointerCapture()) {
+                releasePointerCapture();
+            }
+            pointerCaptured = false;
+            captureRequested = false;
+        }
     }
 
     /** Relative mouse capture: hides Android's own pointer so only the
@@ -284,8 +328,8 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
     private void maybeCapturePointer(float x, float y) {
         mouseX = x;
         mouseY = y;
-        if (!cursorMode || pointerCaptured || captureRequested ||
-                !isAttachedToWindow()) {
+        if (pointerOverlayVisible || !cursorMode || pointerCaptured ||
+                captureRequested || !isAttachedToWindow()) {
             return;
         }
         captureRequested = true;
@@ -304,6 +348,15 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
         pointerCaptured = hasCapture;
         captureRequested = hasCapture;
         Log.i(TAG, "pointer capture " + hasCapture);
+    }
+
+    /** Feed absolute/captured pointer position into the hot-corner detector. */
+    private void trackPointer(float x, float y, boolean fromTouch) {
+        if (cornerHotspot.update(x, y, viewW, viewH) &&
+                pointerListener != null) {
+            pointerListener.onHotCornerChanged(cornerHotspot.isInside(),
+                    fromTouch);
+        }
     }
 
     private int clampMouseX(float value) {
@@ -325,6 +378,10 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
                 || action == MotionEvent.ACTION_HOVER_MOVE) {
             mouseX = clampMouseX(mouseX + e.getX());
             mouseY = clampMouseY(mouseY + e.getY());
+            trackPointer(mouseX, mouseY, false);
+            if (pointerOverlayVisible) {
+                return true;
+            }
             int[] p = mapPoint(mouseX, mouseY);
             c.motion(p[0], p[1]);
         }
@@ -365,6 +422,10 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
         boolean mouse = (e.getSource() & InputDevice.SOURCE_MOUSE)
                 == InputDevice.SOURCE_MOUSE;
         if (mouse) {
+            trackPointer(e.getX(), e.getY(), false);
+            if (pointerOverlayVisible) {
+                return true;
+            }
             if (!pointerCaptured) {
                 int[] p = mapPoint(e.getX(), e.getY());
                 c.motion(p[0], p[1]);
@@ -385,6 +446,12 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
                 scrolling = false;
                 downX = e.getX();
                 downY = e.getY();
+                trackPointer(downX, downY, true);
+                if (pointerOverlayVisible) {
+                    touchActive = false;
+                    leftDown = false;
+                    return true;
+                }
                 int[] p = mapPoint(downX, downY);
                 c.motion(p[0], p[1]);
                 c.button(NativeDesktopClient.BTN_LEFT, true);
@@ -417,6 +484,16 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
                         }
                     }
                 } else if (touchActive) {
+                    trackPointer(e.getX(), e.getY(), true);
+                    if (pointerOverlayVisible) {
+                        removeCallbacks(longPress);
+                        if (leftDown) {
+                            c.button(NativeDesktopClient.BTN_LEFT, false);
+                            leftDown = false;
+                        }
+                        touchActive = false;
+                        return true;
+                    }
                     if (Math.hypot(e.getX() - downX, e.getY() - downY) > touchSlop) {
                         removeCallbacks(longPress);
                     }
@@ -435,12 +512,16 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL: {
                 removeCallbacks(longPress);
+                trackPointer(e.getX(), e.getY(), true);
                 if (leftDown) {
                     c.button(NativeDesktopClient.BTN_LEFT, false);
                     leftDown = false;
                 }
                 touchActive = false;
                 scrolling = false;
+                if (pointerListener != null) {
+                    pointerListener.onPointerLifted(true);
+                }
                 return true;
             }
             default:
@@ -486,6 +567,10 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
         }
         int action = e.getActionMasked();
         if (action == MotionEvent.ACTION_SCROLL) {
+            trackPointer(e.getX(), e.getY(), false);
+            if (pointerOverlayVisible) {
+                return true;
+            }
             if (!pointerCaptured) {
                 int[] p = mapPoint(e.getX(), e.getY());
                 c.motion(p[0], p[1]);
@@ -519,6 +604,10 @@ public final class NativeDesktopView extends View implements NativeDesktopClient
                 || action == MotionEvent.ACTION_MOVE
                 || action == MotionEvent.ACTION_BUTTON_PRESS
                 || action == MotionEvent.ACTION_BUTTON_RELEASE) {
+            trackPointer(e.getX(), e.getY(), false);
+            if (pointerOverlayVisible) {
+                return true;
+            }
             int[] p = mapPoint(e.getX(), e.getY());
             c.motion(p[0], p[1]);
             syncButtons(e.getButtonState(), c);

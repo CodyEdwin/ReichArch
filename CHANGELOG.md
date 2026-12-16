@@ -2,6 +2,19 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.103
+
+- **Retractable bottom-right desktop controls.** The M / KB / ✕ desktop
+  overlay is hidden by default. Moving the pointer (mouse or touch) into a
+  48 dp hot corner at the absolute bottom-right of the desktop pops it up in
+  that corner (6 dp inset so a corner click does not land on ✕). Mouse leave
+  hides it immediately; touch gestures auto-hide after 3 s and reset the
+  corner latch so the next corner tap reopens it. Showing the overlay during
+  mouse capture releases Android pointer capture so the mouse can press the
+  controls; mouse capture auto-resumes on the next desktop movement.
+  Pure `CornerHotspot` transition/geometry helper keeps detection testable.
+- Debug-only build.
+
 ## 0.0.102
 
 - **Fix OpenCode chat scrolling after Activity/WebView recreation.** The

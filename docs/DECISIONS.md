@@ -486,3 +486,20 @@ For running code tabs (always opencode) the terminal page now writes the
 opencode mode sequence (?1049h, ?2004h, ?1000/?1002/?1003h, ?1006h) on the
 fresh terminal before replay/redraw, and rescans those modes for swipe wheel
 forwarding. Shell tabs do not get TUI modes.
+
+## ADR-047 — Retractable bottom-right pointer overlay
+
+The desktop control strip (M/KB/✕) used to sit permanently over the lower
+right of the desktop, and while Android pointer capture was active its buttons
+were touch-only. The strip is now GONE until the pointer enters a 48 dp hot
+corner at the bottom-right of `NativeDesktopView`; a pure `CornerHotspot`
+tracks inside/outside transitions and `NativeDesktopView` reports them to
+`DesktopActivity` while also suppressing desktop motion/click forwarding for
+the corner gesture. The strip is anchored bottom-end with a 6 dp inset so an
+exact corner click does not hit the close button. Showing the strip calls
+`setPointerOverlayVisible(true)`, releasing pointer capture so the physical
+mouse can click the buttons; hiding it clears the flag so the next desktop
+movement may re-capture if M is still active. Mouse leaving the strip/corner
+hides immediately; touch corner gestures schedule a 3 s hide and reset the
+corner latch so the next corner tap works. A short 250 ms guard ignores
+synthetic hover events emitted while capture is released.

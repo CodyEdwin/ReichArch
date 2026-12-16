@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-15 (OpenCode chat touch scrolling; earlier: Eclipse/pcmanfm Wayland, GTK titlebar buttons, scroll direction; app 0.0.102).
+Last updated: 2026-12-16 (retractable bottom-right M/KB/✕ desktop controls; earlier: OpenCode chat touch scrolling, Eclipse/pcmanfm Wayland, GTK titlebar buttons, scroll direction; app 0.0.103).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -320,7 +320,7 @@ a reboot. See the incident below.
 | Runtime output sizing | verified — `output 1280 720` live-resizes reich-comp (grim 1280x720), windows clamp, `output 1534 720` restores; `REICHDESK_OUTPUT` supported for portable Arch |
 | App live resize | verified — with the app connected, external 1280x720 letterboxes live; back/reopen sends 1534x720 and the desktop refills |
 | Phone-sized desktop | verified — output 1534x720 (app view) with no letterbox; panel/window layout adapts; screenshots confirm |
-| Mouse freedom / opt-in cursors | verified — default has no pointer capture and Android's cursor can leave; the bottom-right M toggle shows the composited I-beam cursor and a "mouse capture on" state; capture is best-effort (touch M to release) |
+| Mouse freedom / opt-in cursors | verified — default has no pointer capture and Android's cursor can leave; the bottom-right M toggle shows the composited I-beam cursor and a "mouse capture on" state; the M/KB/✕ overlay is hidden until the pointer reaches the bottom-right 48 dp hot corner, then pops up at that corner and releases capture so mouse/touch can use it (0.0.103) |
 | Full cursors | verified — compositor renders Adwaita/client cursors into frames: default arrow, terminal I-beam, horizontal resize arrow on X11 edges, 4-way fleur on titlebars; 30 fps motion captures |
 | Pointer capture | verified — Android `input mouse` triggers `pointer capture true`; system arrow hidden; compositor I-beam visible in the app over the terminal |
 | Drag-to-edge snapping | verified — left/right releases become half-workarea windows, top release maximizes; titlebar double-click maximizes both X11 and CSD windows |
@@ -459,8 +459,11 @@ a reboot. See the incident below.
   reserve a three-finger swipe for screenshots; if the system takes it, the
   key bar toggle will not fire.
 - **Pointer capture** is best-effort: Android may refuse synthetic mouse
-  events; the physical mouse hover grants it. While captured, the Android
-  overlay buttons are touch-only (use M to release).
+  events; the physical mouse hover grants it. The M/KB/✕ overlay is hidden
+  by default and appears at the bottom-right corner when the pointer reaches
+  the 48 dp corner hot zone; showing it releases capture so the mouse can
+  click the buttons, and capture re-arms after the overlay hides. Touch
+  corner taps also open it (3 s auto-hide).
 - **Output size** defaults to 1534x720; runtime `output W H` / `REICHDESK_OUTPUT`
   now covers other surfaces and the portable Arch build. The 70 px right strip
   in screenshots is the device cutout area outside the app window.

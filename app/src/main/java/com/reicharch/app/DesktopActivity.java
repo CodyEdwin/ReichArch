@@ -3,7 +3,12 @@ package com.reicharch.app;
 import android.app.Activity;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.text.InputType;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -24,6 +29,13 @@ public final class DesktopActivity extends Activity implements NativeDesktopView
     private TextView status;
     private LinearLayout keys;
     private EditText input;
+    private LinearLayout overlay;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final Runnable hideOverlayRun = () -> hidePointerOverlay(true);
+    private boolean overlayShown;
+    private long overlayShownAtMs;
+    private static final long OVERLAY_HOLD_MS = 3000L;
+    private static final float HOT_CORNER_DP = 48f;
     private String sentText = "";
     private boolean syncingInput;
     private Button ctrlBtn;
@@ -56,32 +68,83 @@ public final class DesktopActivity extends Activity implements NativeDesktopView
         sp.bottomMargin = 64;
         root.addView(status, sp);
 
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.END);
+        overlay = new LinearLayout(this);
+        overlay.setOrientation(LinearLayout.HORIZONTAL);
+        overlay.setGravity(Gravity.END);
+        overlay.setVisibility(View.GONE);
         mouseBtn = iconButton("M");
         mouseBtn.setContentDescription("Mouse capture");
-        mouseBtn.setOnClickListener(v -> toggleCursorMode());
+        mouseBtn.setOnClickListener(v -> {
+            toggleCursorMode();
+            hidePointerOverlay(false);
+        });
         TextView keyboard = iconButton("KB");
         keyboard.setContentDescription("Keyboard");
-        keyboard.setOnClickListener(v -> toggleKeys());
+        keyboard.setOnClickListener(v -> {
+            toggleKeys();
+            hidePointerOverlay(false);
+        });
         TextView close = iconButton("✕");
         close.setContentDescription("Close desktop");
         close.setOnClickListener(v -> finish());
-        top.addView(mouseBtn);
-        top.addView(keyboard);
-        top.addView(close);
+        overlay.addView(mouseBtn);
+        overlay.addView(keyboard);
+        overlay.addView(close);
         FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT);
-        /* Bottom-right: the desktop panel occupies the top-right, so the
-         * Android overlay must not cover it. */
+        /* Hidden until the pointer reaches the bottom-right hot corner, then
+         * appears right in that corner. A tiny inset keeps a click on the
+         * exact screen corner from landing straight on the close button. */
         tp.gravity = Gravity.BOTTOM | Gravity.END;
-        tp.bottomMargin = 64;
-        root.addView(top, tp);
+        float density = getResources().getDisplayMetrics().density;
+        int inset = Math.round(6f * density);
+        tp.rightMargin = inset;
+        tp.bottomMargin = inset;
+        root.addView(overlay, tp);
 
         root.addView(buildKeys(), bottomParams());
         setContentView(root);
+        View.OnTouchListener resetCornerOnFinger = (v, event) -> {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_UP
+                    || action == MotionEvent.ACTION_CANCEL) {
+                if ((event.getSource() & InputDevice.SOURCE_MOUSE)
+                        != InputDevice.SOURCE_MOUSE) {
+                    view.resetHotCornerState();
+                }
+            }
+            return false;
+        };
+        mouseBtn.setOnTouchListener(resetCornerOnFinger);
+        keyboard.setOnTouchListener(resetCornerOnFinger);
+        close.setOnTouchListener(resetCornerOnFinger);
+        view.setHotCornerZone(HOT_CORNER_DP * density);
+        view.setPointerListener(new NativeDesktopView.PointerListener() {
+            @Override
+            public void onHotCornerChanged(boolean inside, boolean fromTouch) {
+                if (inside) {
+                    showPointerOverlay(fromTouch);
+                } else {
+                    /* Ignore the synthetic hover that can arrive while a
+                     * pointer capture is being released for the overlay. */
+                    if (!fromTouch && overlayShown
+                            && SystemClock.uptimeMillis() - overlayShownAtMs
+                            < 250L) {
+                        return;
+                    }
+                    hidePointerOverlay(false);
+                }
+            }
+
+            @Override
+            public void onPointerLifted(boolean fromTouch) {
+                if (fromTouch && overlayShown) {
+                    ui.removeCallbacks(hideOverlayRun);
+                    ui.postDelayed(hideOverlayRun, OVERLAY_HOLD_MS);
+                }
+            }
+        });
         hideSystemUi();
         // Bring up the session if it is not already running; the native view
         // retries while the compositor and reich-display start.
@@ -113,11 +176,46 @@ public final class DesktopActivity extends Activity implements NativeDesktopView
 
     @Override
     protected void onDestroy() {
+        ui.removeCallbacks(hideOverlayRun);
+        if (view != null) {
+            view.setPointerListener(null);
+        }
         if (audio != null) {
             audio.stop();
             audio = null;
         }
         super.onDestroy();
+    }
+
+    private void showPointerOverlay(boolean fromTouch) {
+        ui.removeCallbacks(hideOverlayRun);
+        if (!overlayShown) {
+            overlayShown = true;
+            overlayShownAtMs = SystemClock.uptimeMillis();
+            overlay.bringToFront();
+            overlay.setVisibility(View.VISIBLE);
+            view.setPointerOverlayVisible(true);
+        }
+        if (fromTouch) {
+            ui.postDelayed(hideOverlayRun, OVERLAY_HOLD_MS);
+        }
+    }
+
+    private void hidePointerOverlay(boolean resetHotCorner) {
+        ui.removeCallbacks(hideOverlayRun);
+        if (resetHotCorner && view != null) {
+            view.resetHotCornerState();
+        }
+        if (!overlayShown) {
+            return;
+        }
+        overlayShown = false;
+        if (overlay != null) {
+            overlay.setVisibility(View.GONE);
+        }
+        if (view != null) {
+            view.setPointerOverlayVisible(false);
+        }
     }
 
     private FrameLayout.LayoutParams match() {
@@ -236,7 +334,9 @@ public final class DesktopActivity extends Activity implements NativeDesktopView
         view.setCursorMode(on);
         mouseBtn.setBackgroundColor(on ? 0xff7b2cbf : 0x88000000);
         mouseBtn.setTextColor(on ? 0xff04121c : 0xffd7dde5);
-        status.setText(on ? "Mouse capture on — touch M to release" : "");
+        status.setText(on
+                ? "Mouse capture on — bottom-right corner opens controls"
+                : "");
         status.postDelayed(() -> status.setText(""), 4000);
     }
 
@@ -372,7 +472,9 @@ public final class DesktopActivity extends Activity implements NativeDesktopView
 
     @Override
     public void onBackPressed() {
-        if (keys != null && keys.getVisibility() == View.VISIBLE) {
+        if (overlayShown) {
+            hidePointerOverlay(true);
+        } else if (keys != null && keys.getVisibility() == View.VISIBLE) {
             toggleKeys();
         } else {
             finish();
