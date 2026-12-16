@@ -476,3 +476,13 @@ and, for a vertical single-finger swipe over a mouse-aware terminal, emits
 SGR (or legacy X10) wheel sequences at the touched cell. Normal shells keep
 xterm's native scrollback touch handling; three-finger keybar toggling and
 taps are unaffected.
+
+## ADR-046 — Re-assert TUI terminal modes after WebView recreation
+Code PTYs outlive the Activity/WebView (foreground service sessions), but a
+fresh xterm starts in normal screen with mouse reporting off. Android forces a
+repaint with a SIGWINCH size toggle, which restores pixels but not the TUI's
+one-time DECSETs, leaving redraw in normal scrollback with no mouse input.
+For running code tabs (always opencode) the terminal page now writes the
+opencode mode sequence (?1049h, ?2004h, ?1000/?1002/?1003h, ?1006h) on the
+fresh terminal before replay/redraw, and rescans those modes for swipe wheel
+forwarding. Shell tabs do not get TUI modes.

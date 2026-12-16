@@ -917,6 +917,7 @@
       mouseModes: {}, sgrModes: {}, mouseOn: false, sgrMouse: false, scanTail: ''
     };
 
+    ensureTuiModes(T[id]);
     if (backlogJS[id]) {
       var initial = unb64(backlogJS[id]);
       scanTerminalModes(T[id], initial);
@@ -1096,6 +1097,7 @@
 
     refreshChrome();
     renderTabs();
+    Object.keys(T).forEach(function (id) { ensureTuiModes(T[id]); });
 
     if (!s.installed) welcome(active);
 
@@ -1637,6 +1639,26 @@
       t.scanTail = tail.slice(esc);
       if (t.scanTail.length > 64) t.scanTail = t.scanTail.slice(0, 64);
     }
+  }
+
+  /* Code tabs always run the opencode TUI. If the WebView/Activity is
+   * recreated while the PTY survives, Android repaints the screen with a
+   * SIGWINCH toggle, but the one-time startup DECSETs (alt screen, mouse
+   * reporting, SGR encoding, bracketed paste) are gone. Re-assert them on
+   * the fresh xterm before replaying/redrawing so wheel/swipe input reaches
+   * the TUI and the alternate screen has no stale scrollback. */
+  function restoreTuiModes(t) {
+    if (!t || !t.term || t.tuiRestored) return;
+    var seq = '\x1b[?1049h\x1b[?2004h\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006h';
+    scanTerminalModes(t, seq);
+    t.term.write(seq);
+    t.tuiRestored = true;
+  }
+
+  function ensureTuiModes(t) {
+    if (!t || !t.id) return;
+    var tab = tabById(t.id);
+    if (tab && tab.kind === 'code' && isRunning(t.id)) restoreTuiModes(t);
   }
 
   function termMouseReporting(t) {

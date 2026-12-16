@@ -2,6 +2,15 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.102
+
+- **Fix OpenCode chat scrolling after Activity/WebView recreation.** The
+  persistent PTY kept running opencode, but the fresh xterm lost the TUI's
+  one-time DECSET modes (alternate screen, mouse reporting, SGR mouse,
+  bracketed paste), so redraw showed the chat in normal scrollback with no
+  touch wheel handling. Code terminals now re-assert those modes before
+  replay/redraw; swipe scrolling continues to work after recreation.
+
 ## 0.0.101
 
 - **Touch scrolling in the OpenCode chat panel.** Full-screen TUIs enable
