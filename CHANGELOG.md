@@ -2,6 +2,17 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.101
+
+- **Touch scrolling in the OpenCode chat panel.** Full-screen TUIs enable
+  terminal mouse reporting + the alternate screen; xterm.js disables touch
+  scrollback in that state, so swiping over the OpenCode chat did nothing.
+  The terminal page now tracks mouse/SGR modes from PTY output and translates
+  vertical one-finger swipes into SGR wheel events at the touched cell, so
+  swipe up/down scrolls the OpenCode transcript. Normal-shell scrollback keeps
+  xterm's native touch handling.
+- Debug-only build.
+
 ## 0.0.100
 
 - **Settings → Input: mouse-wheel scroll direction.** Choose Normal

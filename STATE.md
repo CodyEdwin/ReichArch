@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-15 (Eclipse/pcmanfm Wayland, GTK titlebar buttons, scroll direction setting; app 0.0.100).
+Last updated: 2026-12-15 (OpenCode chat touch scrolling; earlier: Eclipse/pcmanfm Wayland, GTK titlebar buttons, scroll direction; app 0.0.101).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -473,6 +473,11 @@ a reboot. See the incident below.
   autocomplete composition, sends one PTY resize per grid change, debounces
   keyboard resize, and has an explicit **↵** key. Verified from
   `file:///android_asset/terminal/index.html` after removing the dev override.
+- OpenCode chat scrolling (0.0.101): opencode enables mouse reporting and the
+  alternate screen; swiping over a mouse-aware TUI now emits xterm SGR wheel
+  events per vertical finger drag. Shells keep native scrollback touch scroll.
+  The accessory bar PgUp/PgDn keys also remain OpenCode's documented scroll
+  bindings.
 - Inactive Code tabs keep their OpenCode TUI and agent alive. If the app
   reopens on an old tab, that agent can start a long build in the background
   (this filled RAM and made the WebView reload/garbled input on 2026-12-14).

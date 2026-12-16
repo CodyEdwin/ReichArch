@@ -465,3 +465,14 @@ restart cannot stack duplicate mounts. Cleanup of external trees such as the
 NetHunter rootfs must delete data only (`find -xdev` or
 `rm -r --one-file-system`), leaving the mount stubs behind; a reboot clears
 them.
+
+## ADR-045 — Touch swipes become terminal wheel events for mouse-aware TUIs
+OpenCode's TUI enables mouse reporting (?1000/?1002/?1003 plus SGR ?1006) and
+switches to the alternate screen. xterm.js intentionally skips its touch
+scrollback handlers while mouse reporting is active and has no scrollback in
+the alternate buffer, so finger swipes on the phone did nothing. The terminal
+page now scans PTY output for those DEC private modes (chunk-boundary safe)
+and, for a vertical single-finger swipe over a mouse-aware terminal, emits
+SGR (or legacy X10) wheel sequences at the touched cell. Normal shells keep
+xterm's native scrollback touch handling; three-finger keybar toggling and
+taps are unaffected.

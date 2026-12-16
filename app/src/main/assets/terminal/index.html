@@ -80,7 +80,7 @@
   button.icon.haslink { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(157,78,221,.35); }
 
   #terms { flex: 1 1 auto; min-height: 0; position: relative; }
-  .termwrap { position: absolute; inset: 0; padding: 6px 4px 0 8px; }
+  .termwrap { position: absolute; inset: 0; padding: 6px 4px 0 8px; touch-action: none; }
   .termwrap[hidden] { display: none; }
   .termwrap .xterm { height: 100%; }
   .termwrap .xterm-viewport { background: transparent !important; }
@@ -912,10 +912,15 @@
       N.resize(id, size.cols, size.rows);
     });
 
-    T[id] = { id: id, term: term, fit: fit, search: search, el: el, started: false };
+    T[id] = {
+      id: id, term: term, fit: fit, search: search, el: el, started: false,
+      mouseModes: {}, sgrModes: {}, mouseOn: false, sgrMouse: false, scanTail: ''
+    };
 
     if (backlogJS[id]) {
-      term.write(unb64(backlogJS[id]));
+      var initial = unb64(backlogJS[id]);
+      scanTerminalModes(T[id], initial);
+      term.write(initial);
       delete backlogJS[id];
     }
     return T[id];
@@ -1112,7 +1117,9 @@
         if (backlogJS[id].length > 300000) backlogJS[id] = backlogJS[id].slice(-150000);
         return;
       }
-      t.term.write(unb64(data));
+      var raw = unb64(data);
+      scanTerminalModes(t, raw);
+      t.term.write(raw);
       if (id === active) noteLinks();
     },
 
@@ -1589,6 +1596,167 @@
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', function () { scheduleFit(200); });
   }
+
+  /* ---------------- touch scrolling for mouse-aware TUIs ----------------
+   * Full-screen TUIs like opencode enable mouse reporting (?1000/?1002/
+   * ?1003 + SGR ?1006) and alternate-screen mode. xterm.js intentionally
+   * ignores touch handlers while mouse reporting is active, and its
+   * scrollback is disabled on the alternate screen, so finger swipes did
+   * nothing in the chat panel. Track the modes from PTY output and translate
+   * a vertical one-finger swipe into SGR wheel events (the same bytes xterm
+   * emits for a real mouse wheel) at the touched cell. Normal-screen shells
+   * keep xterm's native scrollback touch behaviour. */
+  function scanTerminalModes(t, raw) {
+    if (!t || !raw) return;
+    var text = (t.scanTail || '') + raw;
+    t.scanTail = '';
+    var re = /\x1b\[\?([0-9;]+)([hl])/g;
+    var m;
+    var last = 0;
+    while ((m = re.exec(text)) !== null) {
+      last = re.lastIndex;
+      var on = m[2] === 'h';
+      var params = m[1].split(';');
+      for (var i = 0; i < params.length; i++) {
+        var p = params[i];
+        if (p === '1000' || p === '1002' || p === '1003') {
+          if (!t.mouseModes) t.mouseModes = {};
+          t.mouseModes[p] = on;
+          t.mouseOn = !!(t.mouseModes['1000'] || t.mouseModes['1002'] ||
+                         t.mouseModes['1003']);
+        } else if (p === '1006' || p === '1016') {
+          if (!t.sgrModes) t.sgrModes = {};
+          t.sgrModes[p] = on;
+          t.sgrMouse = !!(t.sgrModes['1006'] || t.sgrModes['1016']);
+        }
+      }
+    }
+    var tail = text.slice(last);
+    var esc = tail.lastIndexOf('\x1b');
+    if (esc >= 0) {
+      t.scanTail = tail.slice(esc);
+      if (t.scanTail.length > 64) t.scanTail = t.scanTail.slice(0, 64);
+    }
+  }
+
+  function termMouseReporting(t) {
+    if (!t) return false;
+    if (t.mouseOn) return true;
+    try {
+      var mode = t.term.modes && t.term.modes.mouseTrackingMode;
+      return !!mode && mode !== 'none';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function emitTerminalWheel(t, dir, clientX, clientY) {
+    if (!t || !t.el) return;
+    var cols = Math.max(1, t.term.cols || 1);
+    var rows = Math.max(1, t.term.rows || 1);
+    var screen = t.el.querySelector('.xterm-screen') || t.el;
+    var rect = screen.getBoundingClientRect();
+    if (!(rect.width > 0) || !(rect.height > 0)) return;
+    var col = Math.floor((clientX - rect.left) / (rect.width / cols));
+    var row = Math.floor((clientY - rect.top) / (rect.height / rows));
+    col = Math.max(0, Math.min(cols - 1, col));
+    row = Math.max(0, Math.min(rows - 1, row));
+    var button = dir < 0 ? 64 : 65; /* wheel up / wheel down */
+    if (t.sgrMouse) {
+      send(t.id, '\x1b[<' + button + ';' + (col + 1) + ';' + (row + 1) + 'M');
+    } else {
+      var cb = Math.min(255, (button + 32) & 255);
+      var cx = Math.min(255, col + 1 + 32);
+      var cy = Math.min(255, row + 1 + 32);
+      send(t.id, '\x1b[M' + String.fromCharCode(cb) +
+           String.fromCharCode(cx) + String.fromCharCode(cy));
+    }
+  }
+
+  var touchSwipe = null;
+
+  function findTouchById(list, id) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].identifier === id) return list[i];
+    }
+    return null;
+  }
+
+  function onTermSwipeStart(e) {
+    if (e.touches.length !== 1) {
+      touchSwipe = null;
+      return;
+    }
+    var t = T[active];
+    if (!t || !t.el || t.el.hidden || !termMouseReporting(t)) return;
+    var touch = e.touches[0];
+    touchSwipe = {
+      t: t, id: touch.identifier,
+      startX: touch.clientX, startY: touch.clientY, lastY: touch.clientY,
+      acc: 0, locked: false, step: 16
+    };
+  }
+
+  function onTermSwipeMove(e) {
+    if (!touchSwipe) return;
+    if (e.touches.length !== 1) {
+      touchSwipe = null;
+      return;
+    }
+    var touch = findTouchById(e.touches, touchSwipe.id);
+    if (!touch) {
+      touchSwipe = null;
+      return;
+    }
+    var dx = touch.clientX - touchSwipe.startX;
+    var dy = touch.clientY - touchSwipe.startY;
+    if (!touchSwipe.locked) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx) * 1.25 && Math.abs(dy) >= 9) {
+        touchSwipe.locked = true;
+        var screen = touchSwipe.t.el.querySelector('.xterm-screen') ||
+                     touchSwipe.t.el;
+        var rect = screen.getBoundingClientRect();
+        var rows = Math.max(1, touchSwipe.t.term.rows || 1);
+        var ch = rect.height > 0 ? rect.height / rows : 16;
+        touchSwipe.step = Math.max(12, Math.min(26, ch));
+        touchSwipe.lastY = touch.clientY;
+        touchSwipe.acc = 0;
+      } else {
+        touchSwipe = null;
+        return;
+      }
+    }
+    if (e.cancelable) e.preventDefault();
+    var delta = touch.clientY - touchSwipe.lastY;
+    touchSwipe.lastY = touch.clientY;
+    if (touchSwipe.acc !== 0 && (touchSwipe.acc > 0) !== (delta > 0)) {
+      touchSwipe.acc = 0;
+    }
+    touchSwipe.acc += delta;
+    while (Math.abs(touchSwipe.acc) >= touchSwipe.step) {
+      /* Finger up = scroll toward newer messages (wheel down); finger down =
+       * scroll back toward older messages (wheel up). */
+      var dir = touchSwipe.acc < 0 ? 1 : -1;
+      emitTerminalWheel(touchSwipe.t, dir, touch.clientX, touch.clientY);
+      touchSwipe.acc -= dir * touchSwipe.step;
+    }
+  }
+
+  function onTermSwipeEnd(e) {
+    if (!touchSwipe) return;
+    if (findTouchById(e.touches, touchSwipe.id)) return;
+    touchSwipe = null;
+  }
+
+  termsEl.addEventListener('touchstart', onTermSwipeStart,
+                           { capture: true, passive: true });
+  termsEl.addEventListener('touchmove', onTermSwipeMove,
+                           { capture: true, passive: false });
+  termsEl.addEventListener('touchend', onTermSwipeEnd,
+                           { capture: true, passive: true });
+  termsEl.addEventListener('touchcancel', onTermSwipeEnd,
+                           { capture: true, passive: true });
 
   // Three-finger swipe down toggles the accessory key bar (Esc/Tab/…).
   // Capture phase and preventDefault after the threshold keep xterm from
