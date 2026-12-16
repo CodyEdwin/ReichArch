@@ -531,3 +531,14 @@ commit) and constraint scheduling (`popup_constrain`, once on initial
 commit/map via a `configured` flag, plus parent move/resize and explicit popup
 reposition) are now separate. Popup commits only update the scene node; no new
 configure is scheduled from them.
+
+## ADR-050 — Honour pending xdg maximize/fullscreen at map time
+GTK4 apps such as ReichIDE request maximize before `gtk_window_present()`, so
+`request_maximize` fires while the xdg surface is still unmapped. The listener
+ignored unmapped views, the compositor mapped the client at the default
+900×620 geometry, and the client's own maximized state then diverged from the
+compositor configure — leaving the titlebar maximize button acting as a no-op
+restore request. `xdg_view_map()` now applies `toplevel->requested.maximized`
+(or fullscreen) after registering the view. Decorations are resolved through a
+single `view_decor()` helper instead of aliasing `xdg_view` as `x11_view` in
+titlebar hit-testing.

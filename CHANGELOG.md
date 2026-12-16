@@ -2,6 +2,16 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.106
+
+- **Initial maximize honoured at xdg map time (reichdesk 0.32.9).** GTK apps
+  that call `gtk_window_maximize()` before presenting are now mapped with the
+  pending maximized/fullscreen state applied, instead of dropping the request
+  and leaving the titlebar maximize button out of sync. Also adds
+  `view_decor()` for safe per-kind decoration lookup in titlebar hit-testing.
+- Refreshed `bootstrap/reich-comp`.
+- Debug-only build.
+
 ## 0.0.105
 
 - **Desktop menus stay usable after closing (reichdesk 0.32.8).** Fixed an
