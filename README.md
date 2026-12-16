@@ -74,6 +74,8 @@ The OS is split into focused projects, each with its own `AGENTS.md`,
 - [reich-aur](https://github.com/CodyEdwin/reich-aur) — paru-like AUR helper
 - [reichdesk](https://github.com/CodyEdwin/reichdesk) — headless Wayland desktop
   and the native viewer
+- [reichide](https://github.com/CodyEdwin/reichide) — native C/GTK4 + Java-engine
+  Java IDE (Gradle, jdtls LSP, terminal, OpenCode ACP agent)
 - [reich-os](https://github.com/CodyEdwin/reich-os) — services, firstboot,
   snapshots, session bootstrap, rootfs builder
 
