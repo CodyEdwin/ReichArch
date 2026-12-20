@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-16 (initial xdg maximize/fullscreen honoured at map — reichdesk 0.32.9; GTK menu reopen fixed via xdg popup configure-loop fix — reichdesk 0.32.8; earlier: desktop layer-shell tooltip/popover freeze, retractable desktop controls, OpenCode chat touch scrolling, Eclipse/pcmanfm Wayland, GTK titlebar buttons, scroll direction; app 0.0.106).
+Last updated: 2026-12-20 (post-reboot PTY fix: guarded private devpts/tmpfs instances inside the chroot because a plain `/dev` bind carries no submounts — app 0.0.107; earlier: initial xdg maximize at map — reichdesk 0.32.9; GTK menu reopen — reichdesk 0.32.8; app 0.0.106).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -64,16 +64,26 @@ a reboot. See the incident below.
   `forkpty` fail with "Cannot open /dev/ptmx" in Termux, NetHunter and
   ReichArch at once.
 - The chroot therefore mounts its pseudo-filesystems once and never unmounts
-  them. `/dev/pts` and `/dev/shm` come from the `/dev` bind; a fresh devpts is
-  never stacked on the shared `/dev/pts` bind, because mounting there
-  propagates into Android's mount table too.
+  them. A plain bind of `/dev` carries only the `/dev` tmpfs, **not** Android's
+  `/dev/pts` or `/dev/shm` submounts (those are separate mounts on the device
+  side). Inside the chroot's mount namespace `session.sh` (and
+  `Chroot.mountSetup()`) therefore mounts private instances on the rootfs
+  paths: `devpts -o newinstance,ptmxmode=0666,mode=0620,gid=5` at
+  `$R/dev/pts` and a tmpfs (`mode=1777`) at `$R/dev/shm`, but only when the
+  path is a plain directory (not an existing mount) and the containing mount
+  is not shared (`shared:` absent from mountinfo; the `/dev` bind is a slave
+  `master:2`). A mount under a slave/private mount stays in the chroot's
+  namespace; a fresh devpts is never stacked on a shared `/dev/pts` bind,
+  because mounting there propagates into Android's mount table too. Without a
+  devpts in its namespace, opening `/dev/ptmx` fails with `ENODEV` and
+  `script` reports `failed to create pseudo-terminal: No such device`.
 - Never `rm -rf` a tree that contains these mounts, and never unmount them to
   "clean up". Use `scripts/purge-tree.py` (installed in the rootfs as
   `reich-purge-tree`): it deletes only files and directories on the same
   filesystem as the target and leaves every mount point alone. Run it as root
   from inside the chroot on `/proc/1/root/...`.
 
-## App (com.reicharch, 0.0.94 debug installed)
+## App (com.reicharch, 0.0.107 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -388,7 +398,7 @@ a reboot. See the incident below.
 | Taskbar window menu | verified — right-click task shows Activate/Maximize·Restore/Minimize/Close; minimize dims the task and restores from the taskbar; max/restore fills the workarea |
 | Audio | working — PipeWire null sink `reich_sink` (Android owns the real ALSA PCM); `reich-audio` streams the monitor on :5902 and the app plays it via AudioTrack. Playback only: no mic capture, no desktop volume UI (Android media volume). |
 | App desktop auto-start | verified — starting `DesktopActivity` brings up reich-comp + reich-display + panel + desktop; the native client retries while it starts |
-| Chroot devpts repair | verified — app-side start previously hit `foot: failed to open PTY (ENODEV)` when /dev/pts was a host tmpfs; session.sh now mounts a private devpts on the rootfs path only |
+| Chroot devpts repair | verified — 0.0.107: after a reboot the plain `/dev` bind left the chroot with no devpts in its namespace (`script: failed to create pseudo-terminal: No such device`; opening `/dev/ptmx` returned ENODEV). `session.sh` / `Chroot.mountSetup()` mount private devpts (`newinstance,ptmxmode=0666,mode=0620,gid=5`) at `$R/dev/pts` and a tmpfs (`mode=1777`) at `$R/dev/shm` only when those are plain directories under a non-shared mount. Verified in the chroot namespace: `script` and `pty.openpty()` as reich → `/dev/pts/N`, Android's `/dev/pts` mount and ptys unchanged |
 | Session menu | verified — layer-shell card below the power button (Settings/Restart/Close), hides on leave/action; no parentless-popup crash |
 | Panel position | verified — `panel_position=top/bottom` sets the anchored edge, compositor workarea, desktop grid reserve and menu side; a live SIGHUP re-execs the panel and switches both ways without a session restart |
 | Panel height | verified — panel 30↔38 px live via ui.conf/SIGHUP; compositor workarea follows on SIGUSR1; Settings spin 24–48 |
@@ -399,7 +409,7 @@ a reboot. See the incident below.
 | Taskbar window menu | verified — right-click task shows Activate/Maximize·Restore/Minimize/Close; minimize dims the task and restores from the taskbar; max/restore fills the workarea |
 | Audio | working — PipeWire null sink `reich_sink` (Android owns the real ALSA PCM); `reich-audio` streams the monitor on :5902 and the app plays it via AudioTrack. Playback only: no mic capture, no desktop volume UI (Android media volume). |
 | App desktop auto-start | verified — starting `DesktopActivity` brings up reich-comp + reich-display + panel + desktop; the native client retries while it starts |
-| Chroot devpts repair | verified — app-side start previously hit `foot: failed to open PTY (ENODEV)` when /dev/pts was a host tmpfs; session.sh now mounts a private devpts on the rootfs path only |
+| Chroot devpts repair | verified — 0.0.107: after a reboot the plain `/dev` bind left the chroot with no devpts in its namespace (`script: failed to create pseudo-terminal: No such device`; opening `/dev/ptmx` returned ENODEV). `session.sh` / `Chroot.mountSetup()` mount private devpts (`newinstance,ptmxmode=0666,mode=0620,gid=5`) at `$R/dev/pts` and a tmpfs (`mode=1777`) at `$R/dev/shm` only when those are plain directories under a non-shared mount. Verified in the chroot namespace: `script` and `pty.openpty()` as reich → `/dev/pts/N`, Android's `/dev/pts` mount and ptys unchanged |
 | xdg popups | verified — a GTK4 MenuButton/popover renders, selects and closes on Escape; outside clicks are grabbed (clicking the panel dismisses the popover without activating the panel control); pre-init unconstrain crash fixed; focus restored to the parent |
 | Popup safety | parentless xdg popups (GTK layer-surface tooltips/popovers) are ignored with a log instead of crashing; layer-shell clients must not use GTK tooltips/popovers (they block GTK waiting for a configure) and use layer cards / no tooltips instead; `reichdesk/tests/layer_shell_test.py` guards `reich-shell`, `reich_tray`, `reich-desktop`, `reich-launch`, `reich-bg` and `reich-start` (reichdesk 0.32.7) |
 | Layer-shell freeze recovery | verified — hovering panel/tray/desktop controls >1 s no longer blocks (`wchan do_sys_poll`); Start menu opens via real panel click, power layer card opens, Escape closes the card only, ✕ closes the menu, desktop right-click menu opens, and Terminal launches a new xdg window from the Start menu (app 0.0.104 / reichdesk 0.32.7) |
@@ -416,6 +426,18 @@ a reboot. See the incident below.
 
 ## Incidents
 
+- 2026-12-20: after a phone reboot every Shell/Code tab died immediately with
+  `script: failed to create pseudo-terminal: No such device` (and the UI
+  restarted it in a loop). 0.0.93 had replaced the old devpts setup with a
+  plain `mount -o bind /dev "$R/dev"` and assumed `/dev/pts` and `/dev/shm`
+  came with it; a plain bind carries only the `/dev` tmpfs, not its submounts.
+  Before the reboot the pre-0.0.93 devpts mount was still in the chroot's
+  mount namespace, which hid the bug. Repaired live in the chroot namespace by
+  mounting a private `devpts -o newinstance,ptmxmode=0666,mode=0620,gid=5` at
+  `$R/dev/pts` and a tmpfs at `$R/dev/shm` (parent `/dev` bind is a slave
+  `master:2`, so nothing propagated; Android's `/dev/pts` mount and ptys were
+  verified unchanged). 0.0.107 adds the same guarded mounts to `session.sh`
+  and `Chroot.mountSetup()`.
 - 2026-12-15: the first Kali/NetHunter removal broke terminals. Before deleting
   `/data/local/nhsystem` (13.6 GB) the data ReichArch still needs was copied
   into the rootfs (`/root/.ssh`, `/root/.config/gh`, shell history,

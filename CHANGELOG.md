@@ -2,6 +2,23 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.107
+
+- **Fix Shell/Code tabs dying with `script: failed to create pseudo-terminal:
+  No such device` after a reboot.** Since 0.0.93 the bootstrap bound Android's
+  `/dev` with a plain bind and assumed `/dev/pts` and `/dev/shm` came with it.
+  A plain bind carries only the `/dev` tmpfs, not its submounts; before the
+  reboot the old devpts mount was still around, but a fresh boot left the
+  chroot without a devpts in its mount namespace, so opening `/dev/ptmx`
+  failed with `ENODEV` and every session exited immediately. `session.sh` and
+  `Chroot.mountSetup()` now mount private instances (`devpts -o
+  newinstance,ptmxmode=0666,mode=0620,gid=5` at `$R/dev/pts`, tmpfs
+  `mode=1777` at `$R/dev/shm`) when those paths are plain directories and the
+  containing mount is not shared (`shared:` in mountinfo). A slave/private
+  mount cannot propagate into Android's namespace, so Android's own shared
+  `/dev/pts` and `/dev/shm` are never over-mounted or unmounted.
+- Debug-only build.
+
 ## 0.0.106
 
 - **Initial maximize honoured at xdg map time (reichdesk 0.32.9).** GTK apps

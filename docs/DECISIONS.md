@@ -457,9 +457,11 @@ tabs). Mounting a new devpts *on top of* the shared bind propagates the same
 way.
 
 Decision: the chroot mounts `/proc`, `/sys` and `/sdcard` once, binds `/dev`
-only when the rootfs has no usable `/dev` of its own (which brings `/dev/pts`,
-`/dev/shm` and binderfs with it), and never unmounts or stacks anything on
-those paths. `Chroot.unmountScript()` stays a no-op even though the UI's Stop
+only when the rootfs has no usable `/dev` of its own, and never unmounts or
+stacks anything on those paths. (Correction, ADR-051: a plain bind of `/dev`
+does **not** bring `/dev/pts`, `/dev/shm` or binderfs with it; private devpts
+and `/dev/shm` instances are mounted on the rootfs paths under the guards in
+ADR-051.) `Chroot.unmountScript()` stays a no-op even though the UI's Stop
 action calls it, and `bootstrap/session.sh` uses `mountinfo` guards so a
 restart cannot stack duplicate mounts. Cleanup of external trees such as the
 NetHunter rootfs must delete data only (`find -xdev` or
@@ -542,3 +544,25 @@ restore request. `xdg_view_map()` now applies `toplevel->requested.maximized`
 (or fullscreen) after registering the view. Decorations are resolved through a
 single `view_decor()` helper instead of aliasing `xdg_view` as `x11_view` in
 titlebar hit-testing.
+
+## ADR-051 — Private devpts and /dev/shm inside the chroot's mount namespace
+A plain `mount -o bind /dev "$R/dev"` carries only the `/dev` tmpfs; Android's
+`/dev/pts` (devpts, `ptmxmode=000`) and `/dev/shm` are separate submounts and
+do not appear in the chroot's mount namespace. Opening `/dev/ptmx` looks up
+`/dev/pts` in the caller's namespace, so without a devpts there it fails with
+`ENODEV` (`script: failed to create pseudo-terminal: No such device`) and
+every Shell/Code tab exits immediately. This was latent from 0.0.93 until the
+2026-12-20 reboot cleared the old devpts mount.
+
+Decision: after the `/dev` bind, `session.sh` and `Chroot.mountSetup()` mount
+private instances at the rootfs paths — `devpts -o
+rw,nosuid,noexec,relatime,mode=0620,ptmxmode=0666,gid=5,newinstance` on
+`$R/dev/pts`, and `tmpfs -o rw,nosuid,nodev,mode=1777` on `$R/dev/shm` — but
+only when the path is a plain directory (not already a mount; an existing
+devpts with a `ptmx` node is left alone) and the containing mount is not
+shared (no `shared:` in its mountinfo optional fields). The chroot's `/dev`
+bind is a slave (`master:2`) of Android's shared `/dev`, so mounts created
+under it stay in the chroot's namespace and cannot propagate to Android. The
+private devpts uses `newinstance` so its PTYs are independent of Android's
+pty namespace. Android's own `/dev`, `/dev/pts` and `/dev/shm` are never
+mounted, over-mounted or unmounted.

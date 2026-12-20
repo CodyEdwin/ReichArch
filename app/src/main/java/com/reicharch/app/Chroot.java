@@ -68,16 +68,23 @@ final class Chroot {
      *
      * Android's /dev, /dev/pts, /dev/shm and /sdcard live in shared peer
      * groups: a bind mount joins the source's peer group, and Android denies
-     * MS_PRIVATE on those mounts (EPERM), so an unmount here would propagate
-     * to Android itself and break PTY allocation ("Cannot open /dev/ptmx") in
-     * every app. Mounting a fresh devpts on the shared /dev/pts bind also
-     * propagates, so this only binds /dev when the rootfs has no usable one
-     * and never stacks devpts/tmpfs over an existing /dev/pts or /dev/shm.
+     * MS_PRIVATE on those mounts (EPERM), so an unmount or an over-mount on a
+     * shared mount propagates to Android itself and breaks PTY allocation
+     * ("Cannot open /dev/ptmx") in every app.
+     *
+     * A plain bind of /dev carries only the /dev tmpfs, not Android's
+     * /dev/pts and /dev/shm submounts. Without a devpts in the chroot's mount
+     * namespace opening /dev/ptmx fails with ENODEV, so private devpts/tmpfs
+     * instances are mounted on the rootfs paths when those are plain
+     * directories under a mount that is not shared (a slave or private mount
+     * cannot propagate into Android's namespace).
      */
     static String mountSetup(String r) {
         return "R=" + r + "\n"
                 + "is_mount() { awk -v t=\"$1\" '$5==t {l=$0} END{exit l==\"\"}' /proc/self/mountinfo; }\n"
-                + "mkdir -p \"$R/proc\" \"$R/sys\" \"$R/dev\" \"$R/mnt/sdcard\" 2>/dev/null\n"
+                + "under_shared_mount() { awk -v p=\"$1\" 'function prefix(m){return m==\"/\"||p==m||index(p,m\"/\")==1} {if(!prefix($5))next; if(length($5)>best){best=length($5); shared=0; for(i=7;i<=NF&&$i!=\"-\";i++) if($i ~ /^shared:/) shared=1}} END{exit shared?0:1}' /proc/self/mountinfo; }\n"
+                + "is_fs_mount() { awk -v t=\"$1\" -v fs=\"$2\" '$5==t {for(i=7;i<=NF;i++) if($i==\"-\"){if($(i+1)==fs)ok=1; break}} END{exit ok?0:1}' /proc/self/mountinfo; }\n"
+                + "mkdir -p \"$R/proc\" \"$R/sys\" \"$R/dev\" \"$R/dev/pts\" \"$R/dev/shm\" \"$R/mnt/sdcard\" 2>/dev/null\n"
                 + "is_mount \"$R/proc\" || mount -t proc proc \"$R/proc\" 2>/dev/null\n"
                 + "is_mount \"$R/sys\" || mount -t sysfs sysfs \"$R/sys\" 2>/dev/null\n"
                 + "if [ ! -c \"$R/dev/null\" ] || [ ! -c \"$R/dev/ptmx\" ]; then\n"
@@ -85,6 +92,13 @@ final class Chroot {
                 + "fi\n"
                 + "[ -c \"$R/dev/null\" ] || mknod -m 666 \"$R/dev/null\" c 1 3 2>/dev/null\n"
                 + "[ -c \"$R/dev/ptmx\" ] || mknod -m 666 \"$R/dev/ptmx\" c 5 2 2>/dev/null\n"
+                + "if [ ! -e \"$R/dev/pts/ptmx\" ] && ! is_mount \"$R/dev/pts\" && ! under_shared_mount \"$R/dev/pts\"; then\n"
+                + "  mount -t devpts -o rw,nosuid,noexec,relatime,mode=0620,ptmxmode=0666,gid=5,newinstance devpts \"$R/dev/pts\" 2>/dev/null\n"
+                + "fi\n"
+                + "if ! is_fs_mount \"$R/dev/shm\" tmpfs && ! is_mount \"$R/dev/shm\" && ! under_shared_mount \"$R/dev/shm\"; then\n"
+                + "  mount -t tmpfs -o rw,nosuid,nodev,mode=1777 tmpfs \"$R/dev/shm\" 2>/dev/null\n"
+                + "  chmod 1777 \"$R/dev/shm\" 2>/dev/null\n"
+                + "fi\n"
                 + "is_mount \"$R/mnt/sdcard\" || mount -o bind /sdcard \"$R/mnt/sdcard\" 2>/dev/null\n"
                 + "[ -e \"$R/sdcard\" ] || ln -sfn mnt/sdcard \"$R/sdcard\" 2>/dev/null\n";
     }

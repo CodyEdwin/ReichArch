@@ -112,8 +112,11 @@ roadmap, and must stay modular (small modules, comments where the why matters).
   `/dev/shm`, `/dev/binderfs`, `/sdcard`). Binds of them join the same peer
   group and `MS_PRIVATE` is denied (`EPERM`), so an unmount propagates and
   breaks PTY allocation (`Cannot open /dev/ptmx`) in every app. Mount the
-  chroot's pseudo-filesystems once and leave them; `/dev/pts` and `/dev/shm`
-  come with the `/dev` bind.
+  chroot's pseudo-filesystems once and leave them. A plain bind of `/dev` does
+  **not** carry `/dev/pts` or `/dev/shm`; `session.sh` mounts private instances
+  (devpts `newinstance`, tmpfs) on the rootfs paths when they are plain
+  directories under a non-shared mount (slave/private), never over an existing
+  mount and never under a `shared:` mount.
 - On the Android host, `/data` is a symlink to `/proc/1/root/data`; `getcwd()`
   fails there for git/Python even after `cd`. Run git from inside the chroot.
 - The release keystore (`app/reicharch-release.keystore`) is gitignored and

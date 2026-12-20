@@ -14,22 +14,65 @@ SESSION=${3:-}
 # bind mount joins the source's peer group and Android denies MS_PRIVATE on
 # them (EPERM), so unmounting or over-mounting here propagates to Android and
 # breaks PTY allocation in every app ("Cannot open /dev/ptmx"). Create the
-# chroot mounts once, never stack a devpts/tmpfs on an existing /dev/pts or
-# /dev/shm, and never unmount them.
+# chroot mounts once and never unmount them. A plain bind of /dev carries only
+# the /dev tmpfs, not Android's /dev/pts or /dev/shm submounts, so private
+# devpts/tmpfs instances are mounted on the rootfs paths when those are plain
+# directories under a non-shared mount.
 is_mount() {
     awk -v t="$1" '$5==t {l=$0} END{exit l==""}' /proc/self/mountinfo
 }
 
-mkdir -p "$R/proc" "$R/sys" "$R/dev" "$R/mnt/sdcard" 2>/dev/null
+# True when the mount containing path is shared in this namespace. Mounting
+# below a shared mount propagates to its peers (possibly Android's own /dev/pts
+# or /dev/shm); a slave (master:N) or private mount is safe.
+under_shared_mount() {
+    awk -v p="$1" '
+        function prefix(m) { return m == "/" || p == m || index(p, m "/") == 1 }
+        {
+            if (!prefix($5)) next
+            if (length($5) > best) {
+                best = length($5)
+                shared = 0
+                for (i = 7; i <= NF && $i != "-"; i++) if ($i ~ /^shared:/) shared = 1
+            }
+        }
+        END { exit shared ? 0 : 1 }
+    ' /proc/self/mountinfo
+}
+
+# True when path is already a mount of the given filesystem type.
+is_fs_mount() {
+    awk -v t="$1" -v fs="$2" '
+        $5 == t {
+            for (i = 7; i <= NF; i++) if ($i == "-") { if ($(i + 1) == fs) ok = 1; break }
+        }
+        END { exit ok ? 0 : 1 }
+    ' /proc/self/mountinfo
+}
+
+mkdir -p "$R/proc" "$R/sys" "$R/dev" "$R/dev/pts" "$R/dev/shm" "$R/mnt/sdcard" 2>/dev/null
 is_mount "$R/proc" || mount -t proc proc "$R/proc" 2>/dev/null
 is_mount "$R/sys" || mount -t sysfs sysfs "$R/sys" 2>/dev/null
-# Bind Android's /dev (ptmx, null, pts, shm, binderfs) only when the rootfs has
-# none of its own; once bound, /dev/pts and /dev/shm come with it.
+# Bind Android's /dev (ptmx, null, ...) only when the rootfs has none of its
+# own. Submounts do not come with a plain bind; see the private instances
+# below.
 if [ ! -c "$R/dev/null" ] || [ ! -c "$R/dev/ptmx" ]; then
     is_mount "$R/dev" || mount -o bind /dev "$R/dev" 2>/dev/null
 fi
 [ -c "$R/dev/null" ] || mknod -m 666 "$R/dev/null" c 1 3 2>/dev/null
 [ -c "$R/dev/ptmx" ] || mknod -m 666 "$R/dev/ptmx" c 5 2 2>/dev/null
+# Without a devpts mount in this namespace, opening /dev/ptmx fails with
+# ENODEV ("script: failed to create pseudo-terminal: No such device").
+# Mount a private devpts only when /dev/pts is a plain directory whose
+# containing mount is not shared; never stack over an existing mount.
+if [ ! -e "$R/dev/pts/ptmx" ] && ! is_mount "$R/dev/pts" && ! under_shared_mount "$R/dev/pts"; then
+    mount -t devpts -o rw,nosuid,noexec,relatime,mode=0620,ptmxmode=0666,gid=5,newinstance devpts "$R/dev/pts" 2>/dev/null
+fi
+# Same for /dev/shm: a private tmpfs, never over an existing mount.
+if ! is_fs_mount "$R/dev/shm" tmpfs && ! is_mount "$R/dev/shm" && ! under_shared_mount "$R/dev/shm"; then
+    mount -t tmpfs -o rw,nosuid,nodev,mode=1777 tmpfs "$R/dev/shm" 2>/dev/null
+    chmod 1777 "$R/dev/shm" 2>/dev/null
+fi
 is_mount "$R/mnt/sdcard" || mount -o bind /sdcard "$R/mnt/sdcard" 2>/dev/null
 # Android calls it /sdcard; keep that name working inside the chroot too.
 [ -e "$R/sdcard" ] || ln -sfn mnt/sdcard "$R/sdcard" 2>/dev/null

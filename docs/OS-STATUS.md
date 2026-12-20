@@ -28,7 +28,7 @@ Legend: **done** = implemented and verified; **partial** = works with caveats;
 | Component | Status | Notes |
 | --- | --- | --- |
 | Root filesystem | done | ext4 under `/data/local/reicharch/rootfs` (~14 GB with SDK/JDK/Gradle caches), persistent. |
-| `/proc`, `/sys`, `/dev`, `/dev/pts`, `/dev/shm` | done | Mounted once by `session.sh` and never unmounted; `/dev` is a bind of Android's (no udev, no hotplug), `/dev/pts` and `/dev/shm` come with it. Android's mounts are shared, so unmounting a peer breaks PTYs device-wide. |
+| `/proc`, `/sys`, `/dev`, `/dev/pts`, `/dev/shm` | done | Mounted once by `session.sh` and never unmounted; `/dev` is a bind of Android's (no udev, no hotplug). A plain bind does not carry submounts, so `session.sh` mounts private devpts (`newinstance`) at `/dev/pts` and a private tmpfs at `/dev/shm` when they are plain directories under a non-shared mount. Android's mounts are shared, so unmounting a peer breaks PTYs device-wide. |
 | `/sdcard` | done | Bind-mounted once at `/mnt/sdcard` and symlinked as `/sdcard`; read/write as user `reich` when Android's FUSE mount is healthy. |
 | Host projects | done | `~/host-projects` is an alias symlink to `~/projects`; the Kali/NetHunter rootfs data was removed on 2026-12-15 (mount stubs may remain until reboot). |
 | `fstab` / mount units | n/a | Mounts are session-scoped, not systemd units. |
