@@ -2,6 +2,19 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.108
+
+- **Fix duplicated/shuffled characters when typing in Code tabs on Android
+  soft keyboards.** xterm.js's hidden textarea relies on both a keyCode-229
+  textarea-diff fallback and composition/input events; WebView/Gboard can
+  deliver both for the same keystroke, racing each other into the PTY. The
+  terminal asset now owns Android IME input with capture-phase listeners on
+  the terminal wrapper (running before xterm's target listeners), buffers
+  composition and sends only the committed text once, maps soft-keyboard
+  delete/forward-delete/newline input, and disables xterm's keyCode-229 diff
+  fallback. Hardware keydown shortcuts still go through xterm.js.
+- Debug-only build.
+
 ## 0.0.107
 
 - **Fix Shell/Code tabs dying with `script: failed to create pseudo-terminal:

@@ -902,6 +902,7 @@
       ta.setAttribute('spellcheck', 'false');
       ta.setAttribute('enterkeyhint', 'enter');
     }
+    installAndroidIme(term, id, el);
     term.onData(function (d) { onData(id, d); });
     var lastCols = 0;
     var lastRows = 0;
@@ -933,6 +934,97 @@
     if (t.term.dispose) t.term.dispose();
     if (t.el && t.el.parentNode) t.el.parentNode.removeChild(t.el);
     delete T[id];
+  }
+
+  /*
+   * Android WebView IME input is handled here instead of xterm.js's hidden
+   * textarea listeners. Gboard/WebView can emit both xterm's keyCode-229
+   * textarea-diff fallback and input/composition events for the same key,
+   * duplicating or shuffling typed characters. Capture listeners on the
+   * terminal wrapper (which run before xterm's target listeners) own
+   * composition/input, while xterm keeps handling hardware keydown shortcuts.
+   */
+  function installAndroidIme(term, id, el) {
+    if (!/Android/i.test(navigator.userAgent || '')) return;
+    var ta = term.textarea;
+    if (!ta) return;
+    var helper = term._compositionHelper;
+    if (helper && !helper.__reichAndroidIme) {
+      var origKeydown = helper.keydown ? helper.keydown.bind(helper) : null;
+      helper.keydown = function (ev) {
+        if (ev.keyCode === 229) return false;
+        return origKeydown ? origKeydown(ev) : true;
+      };
+      helper.__reichAndroidIme = true;
+    }
+    var composing = false;
+    var composeData = '';
+    var pendingCommit = '';
+    var pendingCommitTimer = 0;
+    function stop(ev) {
+      ev.stopImmediatePropagation();
+      ev.stopPropagation();
+    }
+    function sendText(text) {
+      if (text) onData(id, text);
+    }
+    el.addEventListener('compositionstart', function (ev) {
+      stop(ev);
+      composing = true;
+      composeData = '';
+    }, true);
+    el.addEventListener('compositionupdate', function (ev) {
+      stop(ev);
+      if (ev.data) composeData = ev.data;
+    }, true);
+    el.addEventListener('compositionend', function (ev) {
+      stop(ev);
+      var commit = (ev.data !== undefined && ev.data !== null && ev.data !== '')
+          ? ev.data : composeData;
+      composing = false;
+      composeData = '';
+      if (commit) {
+        pendingCommit = commit;
+        sendText(commit);
+        if (pendingCommitTimer) clearTimeout(pendingCommitTimer);
+        pendingCommitTimer = setTimeout(function () {
+          pendingCommit = '';
+          pendingCommitTimer = 0;
+          if (!composing) ta.value = '';
+        }, 0);
+      } else if (!composing) {
+        ta.value = '';
+      }
+    }, true);
+    el.addEventListener('input', function (ev) {
+      if (ev.target !== ta) return;
+      stop(ev);
+      if (composing || ev.isComposing) return;
+      var type = ev.inputType || '';
+      if (type === 'insertCompositionText' ||
+          type === 'deleteCompositionText' ||
+          type === 'insertFromComposition') {
+        return;
+      }
+      var data = ev.data;
+      if (pendingCommit && data && pendingCommit.indexOf(data) >= 0) {
+        pendingCommit = '';
+        return;
+      }
+      pendingCommit = '';
+      if (type === 'deleteContentBackward') {
+        sendText('\x7f');
+      } else if (type === 'deleteContentForward') {
+        sendText('\x1b[3~');
+      } else if (type === 'insertLineBreak' || type === 'insertParagraph') {
+        sendText('\r');
+      } else if (data) {
+        sendText(data);
+      } else if (ta.value) {
+        sendText(ta.value);
+      }
+      ta.value = '';
+    }, true);
   }
 
   function onData(id, d) {

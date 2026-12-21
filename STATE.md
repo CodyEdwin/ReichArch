@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-20 (post-reboot PTY fix: guarded private devpts/tmpfs instances inside the chroot because a plain `/dev` bind carries no submounts — app 0.0.107; earlier: initial xdg maximize at map — reichdesk 0.32.9; GTK menu reopen — reichdesk 0.32.8; app 0.0.106).
+Last updated: 2026-12-20 (Code-tab Android IME input fix: capture-phase composition/input ownership + pending-commit dedup in terminal asset — app 0.0.108; earlier: post-reboot private devpts/tmpfs fix — app 0.0.107; initial xdg maximize at map — reichdesk 0.32.9).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -83,7 +83,7 @@ a reboot. See the incident below.
   filesystem as the target and leaves every mount point alone. Run it as root
   from inside the chroot on `/proc/1/root/...`.
 
-## App (com.reicharch, 0.0.107 debug installed)
+## App (com.reicharch, 0.0.108 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -497,10 +497,16 @@ a reboot. See the incident below.
   Preedit strings and IME popup surfaces are forwarded/accepted but not yet
   rendered or positioned by reich-comp; typing without a text-input-v3 field
   still uses hardware keycodes or the US-layout character path.
-- Terminal input (0.0.57): the APK asset disables IME autocorrect/spellcheck/
-  autocomplete composition, sends one PTY resize per grid change, debounces
-  keyboard resize, and has an explicit **↵** key. Verified from
-  `file:///android_asset/terminal/index.html` after removing the dev override.
+- Terminal input (0.0.57, hardened 0.0.108): the APK asset disables IME
+  autocorrect/spellcheck/autocomplete composition, sends one PTY resize per
+  grid change, debounces keyboard resize, and has an explicit **↵** key.
+  Since 0.0.108 Android WebView IME input is owned by capture-phase listeners
+  on the terminal wrapper: composition is buffered and committed once on
+  `compositionend`, soft-keyboard delete/newline `inputType`s are mapped, and
+  xterm's keyCode-229 textarea-diff fallback is disabled. This prevents
+  WebView/Gboard from sending both the fallback diff and composition/input for
+  one keystroke (duplicated/shuffled characters). Hardware keydown shortcuts
+  still go through xterm.js.
 - OpenCode chat scrolling (0.0.101): opencode enables mouse reporting and the
   alternate screen; swiping over a mouse-aware TUI now emits xterm SGR wheel
   events per vertical finger drag. Shells keep native scrollback touch scroll.
