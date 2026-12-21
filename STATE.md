@@ -500,6 +500,12 @@ a reboot. See the incident below.
   /proc/PID/oom_score_adj; sleep 1; done'`) while the process lives, restoring
   the negative score that OomAdjuster otherwise rewrites. Keep concurrent
   heavy builds reasonable, but a foreground ReichArch now survives them.
+  On top of that, automatic lmkd app killing is disabled device-wide via
+  KernelSU `/data/adb/service.d/99-reich-no-lmk-kill.sh` (also
+  `scripts/lmk-no-kill.sh`): all `ro.lmk.*`/`persist.lmk.*` minimum-adj
+  thresholds are 1001 (above max 1000), moto/heaviest/minfree strategies are
+  false, then `lmkd.reinit` + `ctl.restart lmkd`. lmkd must be restarted after
+  changing `ro.lmk.*` via `resetprop`; reinit alone did not apply them.
 - **IME/text-input**: text-input-v3 + input-method-v2 are implemented (0.32.1)
   and verified for commits and deletes (incl. non-ASCII) with a GTK4 entry.
   Preedit strings and IME popup surfaces are forwarded/accepted but not yet
