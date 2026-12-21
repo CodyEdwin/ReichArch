@@ -2,6 +2,20 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.109
+
+- **Stop the app process being killed by Android's low-memory killer.**
+  Under memory pressure (for example while several chroot C++ test builds are
+  compiling in background sessions), `lowmemorykiller` killed the foreground
+  `com.reicharch` process repeatedly (exit-info reason LOW_MEMORY, RSS
+  50–258 MB, load average ~28 on a 3.6 GB device). `ReichService.protectProcess()`
+  now starts a tiny root watchdog via KernelSU `su` that restores
+  `/proc/<pid>/oom_score_adj` to `-900` every second while the app process is
+  alive (exiting automatically when it dies), because Android's OomAdjuster
+  otherwise rewrites the score during lifecycle changes. Called from
+  `MainActivity.onCreate()` and `ReichService.onCreate()/onStartCommand()`.
+- Debug-only build.
+
 ## 0.0.108
 
 - **Fix duplicated/shuffled characters when typing in Code tabs on Android

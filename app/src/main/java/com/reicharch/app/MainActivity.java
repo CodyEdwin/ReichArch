@@ -62,6 +62,7 @@ public final class MainActivity extends Activity {
         current = this;
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        ReichService.protectProcess();
         getWindow().setStatusBarColor(0xff050308);
         getWindow().setNavigationBarColor(0xff050308);
 

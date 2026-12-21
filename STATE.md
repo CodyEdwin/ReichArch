@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-20 (Code-tab Android IME input fix: capture-phase composition/input ownership + pending-commit dedup in terminal asset — app 0.0.108; earlier: post-reboot private devpts/tmpfs fix — app 0.0.107; initial xdg maximize at map — reichdesk 0.32.9).
+Last updated: 2026-12-21 (LMK protection: root watchdog keeps app oom_score_adj at -900 so foreground ReichArch survives memory pressure from concurrent chroot builds — app 0.0.109; earlier: Code-tab IME input fix — app 0.0.108; post-reboot private devpts/tmpfs fix — app 0.0.107).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -83,7 +83,7 @@ a reboot. See the incident below.
   filesystem as the target and leaves every mount point alone. Run it as root
   from inside the chroot on `/proc/1/root/...`.
 
-## App (com.reicharch, 0.0.108 debug installed)
+## App (com.reicharch, 0.0.109 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -492,6 +492,14 @@ a reboot. See the incident below.
 - **Output size** defaults to 1534x720; runtime `output W H` / `REICHDESK_OUTPUT`
   now covers other surfaces and the portable Arch build. The 70 px right strip
   in screenshots is the device cutout area outside the app window.
+- **Low-memory survival (0.0.109)**: the Android low-memory killer was
+  killing `com.reicharch` as `LOW_MEMORY` whenever concurrent chroot builds
+  (e.g. multiple `cc1plus` jobs, load ~28, MemAvailable <100 MB) pushed the
+  3.6 GB device into swap thrash. `ReichService.protectProcess()` runs a tiny
+  root watchdog (`su -c 'while kill -0 PID; do echo -900 >
+  /proc/PID/oom_score_adj; sleep 1; done'`) while the process lives, restoring
+  the negative score that OomAdjuster otherwise rewrites. Keep concurrent
+  heavy builds reasonable, but a foreground ReichArch now survives them.
 - **IME/text-input**: text-input-v3 + input-method-v2 are implemented (0.32.1)
   and verified for commits and deletes (incl. non-ASCII) with a GTK4 entry.
   Preedit strings and IME popup surfaces are forwarded/accepted but not yet

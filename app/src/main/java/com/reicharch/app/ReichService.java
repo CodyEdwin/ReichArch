@@ -11,6 +11,8 @@ import android.os.Build;
 import android.os.IBinder;
 import android.util.Log;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 /**
  * Keeps the app process (and therefore the PTYs) alive while ReichArch is in
  * the background, e.g. while the user completes an opencode/browser login.
@@ -21,6 +23,7 @@ public final class ReichService extends Service {
     private static final String CHANNEL = "reicharch-session";
     private static final int NOTIFICATION_ID = 1;
     static final String ACTION_STOP = "com.reicharch.STOP";
+    private static final AtomicBoolean OOM_WATCH = new AtomicBoolean(false);
 
     static void start(Context context) {
         Intent i = new Intent(context, ReichService.class);
@@ -31,9 +34,50 @@ public final class ReichService extends Service {
         }
     }
 
+    /**
+     * Keep this process out of the low-memory killer's foreground candidate
+     * pool. Android's OomAdjuster rewrites oom_score_adj as the app changes
+     * state, and with several chroot compilers/builds running the device can
+     * hit severe memory pressure; a tiny root watchdog restores -900 every
+     * second while this process lives (KernelSU root is already required for
+     * the chroot sessions). It exits on its own when the process dies.
+     */
+    static void protectProcess() {
+        if (!OOM_WATCH.compareAndSet(false, true)) {
+            return;
+        }
+        final int pid = android.os.Process.myPid();
+        Thread watcher = new Thread(() -> {
+            try {
+                String cmd = "while kill -0 " + pid + " 2>/dev/null; do "
+                        + "echo -900 > /proc/" + pid + "/oom_score_adj 2>/dev/null; "
+                        + "sleep 1; done";
+                ProcessBuilder pb = new ProcessBuilder("su", "-c", cmd);
+                pb.environment().put("PATH",
+                        "/system/bin:/system/xbin:/sbin:/vendor/bin:/product/bin");
+                Process p = pb.redirectErrorStream(true).start();
+                byte[] buf = new byte[256];
+                try (java.io.InputStream in = p.getInputStream()) {
+                    while (in.read(buf) >= 0) {
+                        // discard output
+                    }
+                }
+                p.waitFor();
+                Log.i(TAG, "oom watchdog exited rc=" + p.exitValue());
+            } catch (Throwable t) {
+                Log.w(TAG, "oom watchdog failed", t);
+            } finally {
+                OOM_WATCH.set(false);
+            }
+        }, "reich-oom-watch");
+        watcher.setDaemon(true);
+        watcher.start();
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
+        protectProcess();
 
         try {
             if (Build.VERSION.SDK_INT >= 26) {
@@ -80,6 +124,7 @@ public final class ReichService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        protectProcess();
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
             MainActivity.closeAllSessions();
             stopForeground(true);
