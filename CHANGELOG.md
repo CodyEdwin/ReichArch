@@ -14,6 +14,14 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
   alive (exiting automatically when it dies), because Android's OomAdjuster
   otherwise rewrites the score during lifecycle changes. Called from
   `MainActivity.onCreate()` and `ReichService.onCreate()/onStartCommand()`.
+- **Device lmkd automatic app killing disabled.** Android's `lmkd` could still
+  kill foreground processes and overwrite `oom_score_adj` between watchdog
+  ticks. `scripts/lmk-no-kill.sh` (installed as KernelSU
+  `/data/adb/service.d/99-reich-no-lmk-kill.sh`) sets `ro.lmk.*` and
+  `persist.lmk.*` minimum-adj thresholds to 1001 (above the maximum 1000),
+  disables moto/heaviest-task/minfree strategies, then reinits and restarts
+  `lmkd`. Verified live with foreground `com.reicharch` staying alive at
+  `oom_score_adj -900` through active chroot builds.
 - Debug-only build.
 
 ## 0.0.108
