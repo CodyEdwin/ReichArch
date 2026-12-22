@@ -1,0 +1,6 @@
+id=reich_no_lmk_kill
+name=Reich no LMK kill
+version=1.0
+versionCode=1
+author=reicharch
+description=Stops Android lmkd from automatically killing apps; raises lmk thresholds, stops lmkd, and guards against it restarting.
