@@ -500,15 +500,16 @@ a reboot. See the incident below.
   /proc/PID/oom_score_adj; sleep 1; done'`) while the process lives, restoring
   the negative score that OomAdjuster otherwise rewrites. Keep concurrent
   heavy builds reasonable, but a foreground ReichArch now survives them.
-  On top of that, automatic lmkd app killing is disabled device-wide via
-  KernelSU module `reich_no_lmk_kill` (also `/data/adb/service.d` and
-  `post-fs-data.d` copies plus repo `scripts/lmk-no-kill.sh` and
-  `ksu/reich_no_lmk_kill/`): all `ro.lmk.*`/`persist.lmk.*` minimum-adj
-  thresholds are 1000 (1001 is rejected), moto/heaviest/minfree strategies are
-  false, lmkd is **stopped** (`ctl.stop lmkd`), and a 10 s root watchdog
-  restarts the stop if lmkd reappears. Simply raising thresholds/restarting
-  lmkd was insufficient: Motorola's minfree 900 level still killed apps at
-  adj 915/250/0. No other KernelSU module kills apps.
+  **Never stop lmkd** — a 2026-12-21 attempt (`reich_no_lmk_kill` KernelSU
+  module + service.d/post-fs-data.d scripts calling `ctl.stop lmkd`) caused
+  bootloops ("Starting Android" stuck; ActivityManager spams failed lmkd
+  connections at 12 s post-boot and boot animation never finishes) and severe
+  swap-thrash lag while running (no reclaim under heavy chroot clang builds).
+  Those scripts/module/overrides were removed and lmkd restored. Safe tuning
+  is `scripts/lmk-tune.sh` only: persist-only thresholds 1000, moto/heaviest/
+  minfree strategies false, `lmkd.reinit`; lmkd keeps reclaiming cached apps
+  while foreground/FGS are protected. The underlying memory hogs were another
+  OpenCode session compiling `vela` with many clang++ jobs.
 - **IME/text-input**: text-input-v3 + input-method-v2 are implemented (0.32.1)
   and verified for commits and deletes (incl. non-ASCII) with a GTK4 entry.
   Preedit strings and IME popup surfaces are forwarded/accepted but not yet

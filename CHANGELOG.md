@@ -14,19 +14,16 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
   alive (exiting automatically when it dies), because Android's OomAdjuster
   otherwise rewrites the score during lifecycle changes. Called from
   `MainActivity.onCreate()` and `ReichService.onCreate()/onStartCommand()`.
-- **Device lmkd automatic app killing disabled.** Android's `lmkd` kept
-  killing foreground/cached apps under memory pressure even with high
-  thresholds (Motorola strategy + 900 minfree level still killed 915/250/0
-  adj victims). `scripts/lmk-no-kill.sh` (installed as KernelSU module
-  `reich_no_lmk_kill`, `/data/adb/service.d/99-reich-no-lmk-kill.sh`, and
-  `/data/adb/post-fs-data.d/99-reich-no-lmk-kill.sh`) sets all
-  `ro.lmk.*`/`persist.lmk.*` minimum-adj thresholds to 1000 (1001 is rejected),
-  disables moto/heaviest/minfree strategies, **stops lmkd entirely**
-  (`ctl.stop lmkd`), and runs a 10 s watchdog that re-stops it if anything
-  starts it again. No other KernelSU module kills apps (`moto_nondisable_bypass`
-  only force-stops the OTA package). Verified live: lmkd stopped, no
-  `lowmemorykiller` kills, and both foreground `com.reicharch` and the
-  rotation foreground service stayed alive through active chroot clang builds.
+- **Reverted lmkd-stop boot hooks after bootloop/lag incident.** Stopping
+  `lmkd` entirely (post-fs-data/service.d scripts + KernelSU module) broke
+  boot: system_server blocks retrying `lmkd` connections and boot animation
+  never completes; while running, no memory reclaim caused severe swap thrash
+  under heavy chroot clang builds. Removed `reich_no_lmk_kill`, service.d and
+  post-fs-data.d scripts, guard watchdogs and persisted override props; lmkd
+  runs normally again. Safe alternative: `scripts/lmk-tune.sh` only sets
+  `persist.lmk.*` victim thresholds to 1000 and disables moto/heaviest/minfree
+  strategies, leaving lmkd running to reclaim cached apps while protecting
+  foreground/FGS processes.
 - Debug-only build.
 
 ## 0.0.108
