@@ -14,14 +14,19 @@ Only the last version component increments (0.0.1, 0.0.2, ...).
   alive (exiting automatically when it dies), because Android's OomAdjuster
   otherwise rewrites the score during lifecycle changes. Called from
   `MainActivity.onCreate()` and `ReichService.onCreate()/onStartCommand()`.
-- **Device lmkd automatic app killing disabled.** Android's `lmkd` could still
-  kill foreground processes and overwrite `oom_score_adj` between watchdog
-  ticks. `scripts/lmk-no-kill.sh` (installed as KernelSU
-  `/data/adb/service.d/99-reich-no-lmk-kill.sh`) sets `ro.lmk.*` and
-  `persist.lmk.*` minimum-adj thresholds to 1001 (above the maximum 1000),
-  disables moto/heaviest-task/minfree strategies, then reinits and restarts
-  `lmkd`. Verified live with foreground `com.reicharch` staying alive at
-  `oom_score_adj -900` through active chroot builds.
+- **Device lmkd automatic app killing disabled.** Android's `lmkd` kept
+  killing foreground/cached apps under memory pressure even with high
+  thresholds (Motorola strategy + 900 minfree level still killed 915/250/0
+  adj victims). `scripts/lmk-no-kill.sh` (installed as KernelSU module
+  `reich_no_lmk_kill`, `/data/adb/service.d/99-reich-no-lmk-kill.sh`, and
+  `/data/adb/post-fs-data.d/99-reich-no-lmk-kill.sh`) sets all
+  `ro.lmk.*`/`persist.lmk.*` minimum-adj thresholds to 1000 (1001 is rejected),
+  disables moto/heaviest/minfree strategies, **stops lmkd entirely**
+  (`ctl.stop lmkd`), and runs a 10 s watchdog that re-stops it if anything
+  starts it again. No other KernelSU module kills apps (`moto_nondisable_bypass`
+  only force-stops the OTA package). Verified live: lmkd stopped, no
+  `lowmemorykiller` kills, and both foreground `com.reicharch` and the
+  rotation foreground service stayed alive through active chroot clang builds.
 - Debug-only build.
 
 ## 0.0.108
