@@ -583,3 +583,31 @@ worker copies only missing visible/full-screen items in batches via `.part` +
 atomic `mv`, so opening the gallery does not copy 2,000+ files or hundreds of
 MB at once. Future polling still uses a cheap `find` manifest and never
 re-copies cached items.
+
+## ADR-053 — WebView renderer recovery, native tab state, OSC 52 and xdg-open bridge
+Android's WebView runs its renderer in an isolated process with a high OOM
+score. When lmkd killed that renderer, the default `WebViewClient` contract
+killed the entire `com.reicharch` process (even though the PTYs live in the
+app process), which looked like random app restarts. `MainActivity` now
+overrides `onRenderProcessGone()`, returns `true`, and recreates the WebView;
+the foreground service, PTYs and opencode sessions survive. Tab state is
+mirrored to SharedPreferences because the WebView storage can be unavailable
+during a renderer restart; invalid active state prefers the last Code tab and
+tab buttons are removed from keyboard focus so typing cannot activate Shell.
+The app focuses the active terminal and requests the soft keyboard on launch,
+resume and bridge-ready.
+
+Clipboard support for opencode uses the terminal standard: xterm.js
+`registerOscHandler(52)` decodes OSC 52 clipboard writes into Android's
+`ClipboardManager` and answers `?` queries with the current clipboard; Paste uses
+`term.paste()` to honor bracketed paste. For links, opencode's opener launches
+`xdg-open`; a rootfs helper spools only http/https/mailto URLs into
+`/tmp/reich-open-url.d`, and the existing root service watchdog drains the queue
+and runs `/system/bin/am start --user 0 -a android.intent.action.VIEW -d "$url"`.
+The app syncs the `xdg-open` asset to `/usr/local/bin/xdg-open` on start and
+fresh install.
+
+The previous `lmk-tune` persist overrides (`persist.lmk.*_min_adj=1000`,
+disabled Moto/minfree/heaviest strategies) were removed after they caused
+foreground/launcher/IME kill chains; `scripts/lmk-tune.sh` now only deletes
+those overrides and triggers `lmkd.reinit`, never stopping lmkd (boot safety).

@@ -1,0 +1,18 @@
+#!/bin/sh
+# xdg-open bridge for ReichArch: opencode (and other TUIs) run xdg-open for
+# links. The chroot cannot start Android intents directly, so spool the URL;
+# the app's root watchdog reads this queue and fires ACTION_VIEW.
+set -u
+url=${1:-}
+case "$url" in
+    http://*|https://*|mailto:*) ;;
+    *) exit 1 ;;
+esac
+dir=${REICH_OPEN_URL_DIR:-/tmp/reich-open-url.d}
+umask 022
+mkdir -p "$dir" 2>/dev/null || exit 1
+tmp=$(mktemp "$dir/.tmp.XXXXXX" 2>/dev/null) || exit 1
+printf '%s\n' "$url" > "$tmp" 2>/dev/null || { rm -f "$tmp"; exit 1; }
+chmod 644 "$tmp" 2>/dev/null
+mv -f "$tmp" "$dir/open.$(date +%s).$$" 2>/dev/null || { rm -f "$tmp"; exit 1; }
+exit 0

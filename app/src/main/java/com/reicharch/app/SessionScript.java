@@ -3,11 +3,6 @@ package com.reicharch.app;
 import android.content.Context;
 import android.util.Log;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.security.MessageDigest;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Keeps the on-device session bootstrap ({@link Paths#SESSION_SCRIPT}) in sync
@@ -34,8 +29,8 @@ final class SessionScript {
     static void refresh(Context context) {
         try {
             Context ctx = context.getApplicationContext();
-            byte[] asset = readAsset(ctx);
-            String mine = sha256(asset);
+            byte[] asset = RootAsset.read(ctx, ASSET);
+            String mine = RootAsset.sha256(asset);
 
             String out = RootShell.exec(
                     "sha256sum '" + Paths.SESSION_SCRIPT + "' 2>/dev/null | cut -d' ' -f1; "
@@ -58,7 +53,7 @@ final class SessionScript {
                 Log.i(TAG, "keeping hand-edited " + Paths.SESSION_SCRIPT);
                 return;
             }
-            if (install(ctx, asset)) {
+            if (RootAsset.install(ctx, asset, Paths.SESSION_SCRIPT, "755")) {
                 RootShell.exec("printf '%s\\n' '" + mine + "' > '" + STAMP + "'", 10_000);
                 Log.i(TAG, "refreshed " + Paths.SESSION_SCRIPT + " (" + mine.substring(0, 8) + ")");
             }
@@ -67,40 +62,4 @@ final class SessionScript {
         }
     }
 
-    private static byte[] readAsset(Context ctx) throws Exception {
-        try (InputStream in = ctx.getAssets().open(ASSET);
-             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                out.write(buf, 0, n);
-            }
-            return out.toByteArray();
-        }
-    }
-
-    private static boolean install(Context ctx, byte[] asset) throws Exception {
-        Process p = new ProcessBuilder("su", "-c",
-                "cat > '" + Paths.SESSION_SCRIPT + "' && chmod 755 '" + Paths.SESSION_SCRIPT + "'")
-                .redirectErrorStream(true)
-                .start();
-        try (OutputStream out = p.getOutputStream()) {
-            out.write(asset);
-        }
-        if (!p.waitFor(30, TimeUnit.SECONDS)) {
-            p.destroyForcibly();
-            return false;
-        }
-        return p.exitValue() == 0;
-    }
-
-    private static String sha256(byte[] data) throws Exception {
-        byte[] h = MessageDigest.getInstance("SHA-256").digest(data);
-        StringBuilder sb = new StringBuilder(h.length * 2);
-        for (byte b : h) {
-            sb.append(Character.forDigit((b >> 4) & 0xf, 16));
-            sb.append(Character.forDigit(b & 0xf, 16));
-        }
-        return sb.toString();
-    }
 }

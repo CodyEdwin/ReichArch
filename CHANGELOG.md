@@ -2,6 +2,40 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.111
+
+- **Stop random app restarts when Android kills the WebView renderer.**
+  Under memory pressure lmkd killed the isolated WebView renderer, and
+  `WebViewClient`'s default `onRenderProcessGone` response killed the whole
+  `com.reicharch` process (exit reason SIGNALED/9), destroying every PTY and
+  making the app appear to restart randomly. `MainActivity` now overrides
+  `onRenderProcessGone`, returns `true`, and rebuilds the WebView while keeping
+  the foreground service, PTYs and opencode sessions alive. Verified by
+  SIGKILLing the live renderer: app PID stayed alive, WebView recreated, Code
+  tab remained active/focused and keyboard returned.
+- **Reverted harmful lmkd persist overrides.** The old `scripts/lmk-tune.sh`
+  values (`persist.lmk.*_min_adj=1000`, disabled Moto/minfree/heaviest
+  strategies) made lmkd kill foreground apps/launcher/IME in a chain. Removed
+  every override live and rewrote `scripts/lmk-tune.sh` to delete them and
+  reload lmkd stock settings without stopping lmkd.
+- **OpenCode tab stays active/focused on launch and return.** Tab state is now
+  mirrored to Android SharedPreferences (`tabState`/`saveTabState`) and restored
+  if WebView storage is unavailable; invalid/missing active tab prefers the last
+  Code tab over Shell; tab buttons are removed from keyboard focus; and opening
+  the app/returning to it focuses the active terminal and shows the keyboard.
+- **Clipboard works with opencode.** xterm.js now handles OSC 52 clipboard
+  writes (including OpenCode copy commands) and queries by bridging to Android's
+  clipboard; the Paste button uses `term.paste()` so bracketed paste/multiline
+  paste works with OpenCode's TUI.
+- **Links open from opencode.** Added `/usr/local/bin/xdg-open` helper (synced
+  from the APK on app start/fresh install) that spools http/https/mailto URLs;
+  the root watchdog launches Android `ACTION_VIEW` intents. Verified a URL from
+  the chroot opened in Cromite with query string intact and the app came back
+  focused.
+- Added `OpenUrlHelperTest` (xdg-open queueing/scheme filtering/quoting) plus
+  existing GalleryIndex tests; 10 unit tests pass.
+- Debug-only build.
+
 ## 0.0.110
 
 - **Gallery now searches nested folders recursively.** The in-app image viewer

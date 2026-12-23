@@ -397,9 +397,12 @@
    * (e.g. returning from the desktop), which silently swallows Enter. Sheets
    * and dialogs keep their own focus. */
   window.reichFocus = function () {
-    if (document.querySelector('.modal:not([hidden])')) return;
+    if (document.querySelector('.modal:not([hidden])')) return false;
+    if (!T[active] && tabById(active)) ensureTerm(active);
     var t = T[active];
-    if (t) t.term.focus();
+    if (!t || !t.term) return false;
+    try { t.term.focus(); } catch (e) { return false; }
+    return document.activeElement === t.term.textarea;
   };
 
   document.addEventListener('visibilitychange', function () {
@@ -798,24 +801,69 @@
 
   /* ---------------- tabs ---------------- */
 
+  function validTab(t) {
+    return t && (t.kind === 'shell' || (t.kind === 'code' && /^code-/.test(t.id)));
+  }
+
+  function parseTabState(raw) {
+    if (!raw) return null;
+    try {
+      var st = JSON.parse(raw);
+      if (!st || !Array.isArray(st.tabs)) return null;
+      return {
+        tabs: st.tabs.filter(validTab),
+        active: typeof st.active === 'string' ? st.active : '',
+        ts: typeof st.ts === 'number' ? st.ts : 0
+      };
+    } catch (e) { return null; }
+  }
+
   function loadTabs() {
-    try { tabs = JSON.parse(localStorage.getItem('ra.tabs') || '[]'); } catch (e) { tabs = []; }
-    if (!Array.isArray(tabs)) tabs = [];
-    tabs = tabs.filter(function (t) {
-      return t && (t.kind === 'shell' || (t.kind === 'code' && /^code-/.test(t.id)));
-    });
+    var best = null;
+    try {
+      best = parseTabState(localStorage.getItem('ra.tabState'));
+      if (!best) {
+        var legacy = JSON.parse(localStorage.getItem('ra.tabs') || 'null');
+        if (Array.isArray(legacy)) {
+          best = {
+            tabs: legacy.filter(validTab),
+            active: localStorage.getItem('ra.active') || '',
+            ts: 0
+          };
+        }
+      }
+    } catch (e) { }
+    try {
+      if (N.tabState) {
+        var nativeState = parseTabState(N.tabState());
+        if (nativeState && (!best || nativeState.ts > best.ts)) best = nativeState;
+      }
+    } catch (e) { }
+    tabs = best && best.tabs ? best.tabs.slice() : [];
     if (!tabs.some(function (t) { return t.id === 'shell'; })) {
       tabs.unshift({ id: 'shell', kind: 'shell', title: 'Shell', cwd: '/home/reich' });
     }
-    active = localStorage.getItem('ra.active') || 'shell';
-    if (!tabs.some(function (t) { return t.id === active; })) active = 'shell';
+    active = best ? best.active : '';
+    if (!tabs.some(function (t) { return t.id === active; })) {
+      active = 'shell';
+      // Never drop the user onto Shell when a Code/opencode tab exists and
+      // the saved active id is missing or invalid (e.g. after a renderer
+      // restart before WebView storage was readable).
+      for (var i = tabs.length - 1; i >= 0; i--) {
+        if (tabs[i].kind === 'code') { active = tabs[i].id; break; }
+      }
+    }
   }
 
   function saveTabs() {
+    var payload = { tabs: tabs, active: active, ts: Date.now() };
+    var raw = JSON.stringify(payload);
     try {
+      localStorage.setItem('ra.tabState', raw);
       localStorage.setItem('ra.tabs', JSON.stringify(tabs));
       localStorage.setItem('ra.active', active);
     } catch (e) { }
+    try { if (N.saveTabState) N.saveTabState(raw); } catch (e) { }
   }
 
   function tabById(id) {
@@ -833,6 +881,7 @@
       var b = document.createElement('button');
       b.className = 'tab' + (t.id === active ? ' active' : '') + (isRunning(t.id) ? ' run' : '');
       b.setAttribute('data-tab', t.id);
+      b.tabIndex = -1; // typing must never keyboard-focus/activate a tab
       b.title = t.cwd || '';
       var d = document.createElement('span');
       d.className = 'tdot';
@@ -855,6 +904,7 @@
     });
     var add = document.createElement('button');
     add.className = 'tab add';
+    add.tabIndex = -1;
     add.textContent = '＋';
     add.title = 'New Code tab';
     add.addEventListener('click', openNewTab);
@@ -891,6 +941,7 @@
       term.loadAddon(new WebLinksAddon.WebLinksAddon(function (ev, uri) { N.openUrl(uri); }));
     } catch (e) { }
     term.open(el);
+    installOsc52(term, id);
     // Android IMEs otherwise enable autocorrect/composition in the hidden
     // textarea and can leak duplicate characters into the PTY. The TUI wants
     // raw bytes, so keep the textarea plain.
@@ -1025,6 +1076,45 @@
       }
       ta.value = '';
     }, true);
+  }
+
+  /* OpenCode's built-in copy/paste commands (and other TUIs) use the OSC 52
+   * clipboard protocol. xterm.js does not implement it by default, so wire
+   * writes into Android's clipboard and answer clipboard queries from it. */
+  function installOsc52(term, id) {
+    try {
+      term.parser.registerOscHandler(52, function(data) {
+        try {
+          var str = String(data || '');
+          var semi = str.indexOf(';');
+          if (semi < 0) return false;
+          var selection = str.slice(0, semi) || 'c';
+          var payload = str.slice(semi + 1);
+          if (payload === '?') {
+            if (N.clipboard) {
+              var clip = N.clipboard() || '';
+              if (clip) {
+                send(id, '\x1b]52;' + selection + ';' +
+                     b64(new TextEncoder().encode(clip)) + '\x07');
+              }
+            }
+            return true;
+          }
+          if (!payload || payload.length > 4 * 1024 * 1024) return true;
+          var enc = payload.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+          while (enc.length % 4) enc += '=';
+          var bin = atob(enc);
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          var text = new TextDecoder('utf-8').decode(bytes);
+          if (text && N.copy) {
+            N.copy(text);
+            if (N.toast) N.toast('Copied');
+          }
+          return true;
+        } catch (e) { return false; }
+      });
+    } catch (e) { }
   }
 
   function onData(id, d) {
@@ -1539,8 +1629,20 @@
     }
     try {
       var text = N.clipboard();
-      if (text) send(active, text);
-      else N.toast('Clipboard is empty');
+      if (!text) { N.toast('Clipboard is empty'); return; }
+      var t = T[active];
+      if (t) {
+        t.term.focus();
+        try {
+          // Respects bracketed paste mode (opencode enables it) and lets
+          // xterm normalize newlines exactly like a desktop terminal paste.
+          t.term.paste(text);
+        } catch (e) {
+          send(active, text);
+        }
+      } else {
+        send(active, text);
+      }
     } catch (e) { N.toast('Cannot read clipboard'); }
     if (T[active]) T[active].term.focus();
   });

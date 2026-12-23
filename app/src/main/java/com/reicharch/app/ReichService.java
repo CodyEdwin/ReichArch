@@ -49,8 +49,17 @@ public final class ReichService extends Service {
         final int pid = android.os.Process.myPid();
         Thread watcher = new Thread(() -> {
             try {
+                String queue = Paths.ROOTFS + "/tmp/reich-open-url.d";
                 String cmd = "while kill -0 " + pid + " 2>/dev/null; do "
                         + "echo -900 > /proc/" + pid + "/oom_score_adj 2>/dev/null; "
+                        + "if [ -d " + Chroot.shq(queue) + " ]; then "
+                        + "for q in " + Chroot.shq(queue) + "/*; do "
+                        + "[ -f \"$q\" ] || continue; "
+                        + "u=$(head -n 1 \"$q\" 2>/dev/null); rm -f \"$q\" 2>/dev/null; "
+                        + "case \"$u\" in "
+                        + "http://*|https://*|mailto:*) /system/bin/am start --user 0 "
+                        + "-a android.intent.action.VIEW -d \"$u\" >/dev/null 2>&1 ;; "
+                        + "esac; done; fi; "
                         + "sleep 1; done";
                 ProcessBuilder pb = new ProcessBuilder("su", "-c", cmd);
                 pb.environment().put("PATH",

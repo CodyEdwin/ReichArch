@@ -14,8 +14,10 @@ import android.os.Looper;
 import android.util.Base64;
 import android.util.Log;
 import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -55,6 +57,9 @@ public final class MainActivity extends Activity {
     private volatile boolean verified;
     private volatile boolean rootOk;
     private volatile boolean installed;
+    private boolean resumed;
+    private boolean pageReady;
+    private boolean recoveringWebView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -76,7 +81,10 @@ public final class MainActivity extends Activity {
         if (installed) {
             // The device script overrides the compiled-in bootstrap, so a stale
             // copy would keep old (unsafe) mount logic. Refresh it off the UI thread.
-            Thread sync = new Thread(() -> SessionScript.refresh(this), "reich-session-script");
+            Thread sync = new Thread(() -> {
+                SessionScript.refresh(this);
+                OpenUrlHelper.refresh(this);
+            }, "reich-session-script");
             sync.setDaemon(true);
             sync.start();
         }
@@ -94,38 +102,11 @@ public final class MainActivity extends Activity {
             }
         }
 
-        web = new WebView(this);
-        web.setBackgroundColor(0xff050308);
+        attachWebView(uiUrl());
+    }
 
-        WebSettings s = web.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(true);
-        s.setAllowContentAccess(false);
-        s.setSupportZoom(false);
-        s.setBuiltInZoomControls(false);
-        s.setTextZoom(100);
-        s.setMediaPlaybackRequiresUserGesture(true);
-        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
-
-        web.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                Log.i(TAG, "onPageFinished " + url);
-                pushState();
-            }
-        });
-        web.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public boolean onConsoleMessage(ConsoleMessage m) {
-                Log.i(TAG, "console: " + m.message() + " @" + m.lineNumber());
-                return true;
-            }
-        });
-        web.addJavascriptInterface(new Bridge(), "Reich");
-
-        setContentView(web);
-
+    /** Resolve the terminal UI URL (hot dev copy when present, else APK asset). */
+    private String uiUrl() {
         String url = "file:///android_asset/terminal/index.html";
         try {
             File dev = new File(getFilesDir(), "dev/terminal/index.html");
@@ -141,12 +122,133 @@ public final class MainActivity extends Activity {
             }
         } catch (Throwable ignored) {
         }
-        web.loadUrl(url);
+        return url;
+    }
+
+    /**
+     * Create and attach the WebView. Also used to recover after Android kills
+     * the isolated WebView renderer under memory pressure: without overriding
+     * onRenderProcessGone() below, the framework kills the whole app process
+     * (which looked like random app restarts) even though the PTY sessions live
+     * in this process and survive.
+     */
+    private void attachWebView(String url) {
+        recoveringWebView = false;
+        pageReady = false;
+        WebView old = web;
+        web = null;
+        if (old != null) {
+            try {
+                old.stopLoading();
+                old.removeJavascriptInterface("Reich");
+                old.setWebChromeClient(null);
+                old.setWebViewClient(new WebViewClient());
+                old.destroy();
+            } catch (Throwable t) {
+                Log.w(TAG, "old WebView destroy failed", t);
+            }
+        }
+
+        WebView w = new WebView(this);
+        w.setFocusable(true);
+        w.setFocusableInTouchMode(true);
+        w.setBackgroundColor(0xff050308);
+
+        WebSettings s = w.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setAllowContentAccess(false);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setTextZoom(100);
+        s.setMediaPlaybackRequiresUserGesture(true);
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+
+        w.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String loaded) {
+                Log.i(TAG, "onPageFinished " + loaded);
+                pushState();
+                focusTerminal(false);
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                Log.w(TAG, "WebView renderer gone didCrash=" + detail.didCrash());
+                if (view != web) {
+                    return true;
+                }
+                if (!recoveringWebView) {
+                    recoveringWebView = true;
+                    ui.postDelayed(MainActivity.this::recoverWebView, 150);
+                }
+                // Claim the event so Android does not kill our process and
+                // with it every PTY/opencode session.
+                return true;
+            }
+        });
+        w.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage m) {
+                Log.i(TAG, "console: " + m.message() + " @" + m.lineNumber());
+                return true;
+            }
+        });
+        w.addJavascriptInterface(new Bridge(), "Reich");
+        web = w;
+        setContentView(w);
+        w.requestFocus();
+        w.loadUrl(url);
+    }
+
+    private void recoverWebView() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        Log.i(TAG, "recreating WebView after renderer loss");
+        attachWebView(uiUrl());
+    }
+
+    private void focusTerminal(boolean showKeyboard) {
+        final WebView w = web;
+        if (w == null || !resumed) {
+            return;
+        }
+        w.requestFocus();
+        w.evaluateJavascript("window.reichFocus?window.reichFocus():false", value -> {
+            if (!resumed || !"true".equals(value)) {
+                return;
+            }
+            if (showKeyboard) {
+                ui.postDelayed(this::showSoftKeyboard, 80);
+            }
+        });
+    }
+
+    private void showSoftKeyboard() {
+        if (!resumed) {
+            return;
+        }
+        WebView w = web;
+        if (w == null) {
+            return;
+        }
+        try {
+            w.requestFocus();
+            InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.showSoftInput(w, InputMethodManager.SHOW_IMPLICIT);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "show soft keyboard failed", t);
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
         // Starting the FGS from onCreate can be refused before the activity is
         // visible; onResume is always allowed.
         try {
@@ -156,9 +258,30 @@ public final class MainActivity extends Activity {
         }
         // Returning from the desktop (or any other activity) restores focus to
         // the last focused button in the WebView; Enter would then never reach
-        // xterm. Re-focus the active terminal once the page is alive.
-        if (web != null) {
-            web.evaluateJavascript("window.reichFocus&&window.reichFocus()", null);
+        // xterm. Re-focus the active opencode/terminal and show the keyboard.
+        if (pageReady) {
+            ui.postDelayed(() -> focusTerminal(true), 120);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        resumed = false;
+        super.onPause();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        ui.postDelayed(() -> focusTerminal(true), 120);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && resumed && pageReady) {
+            ui.postDelayed(() -> focusTerminal(false), 60);
         }
     }
 
@@ -171,6 +294,7 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public void ready() {
             Log.i(TAG, "bridge ready");
+            pageReady = true;
             replayBacklog();
             pushState();
             verifyInstall();
@@ -178,6 +302,20 @@ public final class MainActivity extends Activity {
             // truncated byte tail mangles it. Redraw it with a short SIGWINCH
             // toggle instead.
             ui.postDelayed(MainActivity.this::forceCodeRedraw, 250);
+            ui.postDelayed(() -> focusTerminal(true), 100);
+        }
+
+        @JavascriptInterface
+        public String tabState() {
+            return prefs.getString("tab_state", "");
+        }
+
+        @JavascriptInterface
+        public void saveTabState(String state) {
+            if (state == null || state.length() > 200_000) {
+                return;
+            }
+            prefs.edit().putString("tab_state", state).apply();
         }
 
         @JavascriptInterface
@@ -746,10 +884,16 @@ public final class MainActivity extends Activity {
         if (current == this) {
             current = null;
         }
+        pageReady = false;
+        resumed = false;
         final WebView w = web;
         web = null;
         if (w != null) {
-            w.destroy();
+            try {
+                w.removeJavascriptInterface("Reich");
+                w.destroy();
+            } catch (Throwable ignored) {
+            }
         }
         super.onDestroy();
     }

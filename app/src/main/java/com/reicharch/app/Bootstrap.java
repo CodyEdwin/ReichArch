@@ -90,6 +90,7 @@ final class Bootstrap {
             listener.progress(93, "Installing ReichArch helpers\u2026");
             installAsset("bootstrap/reich-init", Paths.ROOTFS + "/usr/local/bin/reich-init", "755");
             installAsset("bootstrap/session.sh", Paths.SESSION_SCRIPT, "755");
+            installAsset("bootstrap/xdg-open", Paths.ROOTFS + "/usr/local/bin/xdg-open", "755");
             installAsset("bootstrap/reich", Paths.ROOTFS + "/usr/local/bin/reich", "755");
             installAsset("bootstrap/profile.sh", Paths.ROOTFS + "/etc/profile.d/reicharch.sh", "644");
             // Green themed prompt for interactive shells (never clobber an

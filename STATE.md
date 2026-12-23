@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-23 (gallery recursive search of /tmp/opencode and ~/Pictures/ReichArch with lazy per-item cache fetch — app 0.0.110; earlier: LMK protection — 0.0.109; Code-tab IME input fix — 0.0.108; post-reboot private devpts/tmpfs fix — 0.0.107).
+Last updated: 2026-12-23 (WebView renderer-loss recovery, lmkd overrides reverted, opencode tab focus/native tab state, OSC 52 clipboard + bracketed paste, xdg-open link bridge — app 0.0.111; earlier: recursive gallery — 0.0.110; LMK protection — 0.0.109; Code-tab IME input fix — 0.0.108).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -83,17 +83,27 @@ a reboot. See the incident below.
   filesystem as the target and leaves every mount point alone. Run it as root
   from inside the chroot on `/proc/1/root/...`.
 
-## App (com.reicharch, 0.0.110 debug installed)
+## App (com.reicharch, 0.0.111 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
   / SD card) + resume list.
 - Rename (long-press/double-click tab), close (×), state persisted in
-  `localStorage` (`ra.tabs`, `ra.active`).
+  `localStorage` (`ra.tabState`/legacy `ra.tabs`+`ra.active`) and mirrored to
+  Android SharedPreferences (`tab_state`) so the active Code tab survives
+  WebView/renderer/activity restarts. Invalid active falls back to the last
+  Code tab, not Shell; tab buttons are excluded from keyboard focus.
 - Code tab starts `opencode` in `/home/reich` (or chosen dir); optional
   `--session <id>`.
-- Paste / Copy buttons (clipboard bridge), 🔗 links sheet with Open/Copy and
-  wrapped-URL reconstruction for opencode device login, clickable links.
+- Paste / Copy buttons (clipboard bridge), OSC 52 clipboard read/write for
+  opencode copy/paste commands, bracketed paste via `term.paste()`, 🔗 links
+  sheet with Open/Copy and wrapped-URL reconstruction for opencode device login,
+  clickable links. OpenCode link opens use `/usr/local/bin/xdg-open` → URL
+  spool `/tmp/reich-open-url.d` → app watchdog `am start ACTION_VIEW`.
+- On launch/return `MainActivity` focuses the active terminal and shows the
+  soft keyboard. `WebViewClient.onRenderProcessGone` returns true and recreates
+  the WebView after lmkd kills the isolated renderer; PTYs/opencode sessions
+  stay alive in the app process (verified by SIGKILLing the renderer).
 - Bundled JetBrains Mono Nerd Font; adjustable size.
 - `term.refresh()` auto-repaint after replay/tab switch.
 - Foreground service (`specialUse`) keeps sessions alive in background;
@@ -505,11 +515,15 @@ a reboot. See the incident below.
   bootloops ("Starting Android" stuck; ActivityManager spams failed lmkd
   connections at 12 s post-boot and boot animation never finishes) and severe
   swap-thrash lag while running (no reclaim under heavy chroot clang builds).
-  Those scripts/module/overrides were removed and lmkd restored. Safe tuning
-  is `scripts/lmk-tune.sh` only: persist-only thresholds 1000, moto/heaviest/
-  minfree strategies false, `lmkd.reinit`; lmkd keeps reclaiming cached apps
-  while foreground/FGS are protected. The underlying memory hogs were another
-  OpenCode session compiling `vela` with many clang++ jobs.
+  Those scripts/module/overrides were removed and lmkd restored. A later
+  2026-12-23 recurrence showed the `persist.lmk.*_min_adj=1000` + disabled
+  Moto/minfree/heaviest overrides themselves caused lmkd to kill foreground
+  apps, launcher and IME in a chain under pressure; all persist overrides were
+  deleted live and `scripts/lmk-tune.sh` now only clears them and triggers
+  `lmkd.reinit` without stopping lmkd. Stock lmkd may kill the isolated WebView
+  renderer (oom adj 201) under severe external build pressure; the app now
+  recovers the WebView instead of dying. The underlying memory hogs were other
+  OpenCode sessions running Gradle/clang builds.
 - **IME/text-input**: text-input-v3 + input-method-v2 are implemented (0.32.1)
   and verified for commits and deletes (incl. non-ASCII) with a GTK4 entry.
   Preedit strings and IME popup surfaces are forwarded/accepted but not yet
