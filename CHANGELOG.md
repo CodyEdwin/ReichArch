@@ -2,6 +2,24 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.110
+
+- **Gallery now searches nested folders recursively.** The in-app image viewer
+  scans `~/Pictures/ReichArch` and all of `/tmp/opencode` at any depth (plus
+  top-level `/data/local/reicharch` screenshots) with a NUL-delimited root-shell
+  manifest, so images in nested folders such as `/tmp/opencode/preview/` or
+  `/tmp/opencode/release-v0.2.x/` appear in the gallery. It supports png, jpg,
+  jpeg, webp, gif, bmp, heic and heif.
+- **On-demand caching with collision-free keys.** Cache files are named from a
+  SHA-256 prefix of the canonical source path, so same-named images in different
+  subfolders no longer overwrite each other. Visible thumbnails and full-screen
+  selections are copied atomically (`.part` + `mv`) through a small worker batch;
+  all recursive entries appear in the grid immediately and load as scrolled.
+  Legacy `rN_*` cache entries are cleaned up once.
+- Added JUnit tests for manifest parsing, nested scanning, cache keys, quoting
+  and atomic copy behaviour (`GalleryIndexTest`, 6 tests).
+- Debug-only build.
+
 ## 0.0.109
 
 - **Stop the app process being killed by Android's low-memory killer.**

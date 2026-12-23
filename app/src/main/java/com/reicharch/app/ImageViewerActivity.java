@@ -31,16 +31,24 @@ import android.widget.TextView;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * In-app image viewer for screenshots and images read while working.
  *
- * The app UID cannot read the chroot, so a short root shell command copies
- * matching images from the curated Pictures directory, /tmp/opencode and the
- * /data/local/reicharch screenshot folder into the app cache. The grid polls
- * every 2.5 s while visible, so new screenshots appear without closing it.
+ * The app UID cannot read the chroot, so a short root shell manifest scan
+ * finds images recursively under the curated Pictures directory and all of
+ * /tmp/opencode (including every nested subfolder), plus top-level screenshots
+ * in /data/local/reicharch. Missing images are copied into the app cache on
+ * demand (visible tiles and full-screen views first) through stable
+ * path-derived cache names; the grid polls every 2.5 s while visible, so new
+ * screenshots appear without closing it.
  *
  * Limitations: images are copied (not streamed); very large images are sampled
  * to the screen size; animated GIFs show the first frame; the cache keeps
@@ -48,14 +56,20 @@ import java.util.Locale;
  */
 public final class ImageViewerActivity extends Activity {
     private static final String TAG = "ReichImages";
-    private static final String[] EXTENSIONS = {
-            ".png", ".jpg", ".jpeg", ".webp", ".gif"
-    };
-    private static final int MAX_ITEMS = 60;
+    private static final int MAX_ITEMS = 5000;
+    private static final int FETCH_BATCH = 24;
     private static final long POLL_MS = 2500L;
+    private static final long SCAN_TIMEOUT_MS = 20_000L;
+    private static final long COPY_TIMEOUT_MS = 15_000L;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final List<File> images = new ArrayList<>();
+    private final List<GalleryItem> images = new ArrayList<>();
+    private final Object fetchLock = new Object();
+    private final LinkedHashMap<String, GalleryItem> fetchQueue =
+            new LinkedHashMap<>();
+    private final Set<String> failedFetch =
+            Collections.synchronizedSet(new HashSet<String>());
+    private boolean fetchRunning;
     private final Runnable poll = new Runnable() {
         @Override
         public void run() {
@@ -81,6 +95,19 @@ public final class ImageViewerActivity extends Activity {
     private int fullIndex = -1;
     private File fullFile;
 
+    /** A gallery entry: either backed by a cached copy or awaiting one. */
+    private static final class GalleryItem {
+        final File file;
+        final String source;
+        final long mtimeMs;
+
+        GalleryItem(File file, String source, long mtimeMs) {
+            this.file = file;
+            this.source = source;
+            this.mtimeMs = mtimeMs;
+        }
+    }
+
     private FrameLayout overlay;
     private TextView counter;
     private TextView prevButton;
@@ -95,6 +122,7 @@ public final class ImageViewerActivity extends Activity {
         if (!cacheDir.isDirectory() && !cacheDir.mkdirs()) {
             cacheDir = getCacheDir();
         }
+        cleanupLegacyCache();
         int cacheKb = (int) Math.min(12 * 1024,
                 Runtime.getRuntime().maxMemory() / 1024 / 6);
         thumbs = new LruCache<String, Bitmap>(cacheKb) {
@@ -125,7 +153,10 @@ public final class ImageViewerActivity extends Activity {
 
         Button refresh = new Button(this);
         refresh.setText("Refresh");
-        refresh.setOnClickListener(v -> refresh());
+        refresh.setOnClickListener(v -> {
+            failedFetch.clear();
+            refresh();
+        });
         bar.addView(refresh);
 
         Button close = new Button(this);
@@ -200,6 +231,7 @@ public final class ImageViewerActivity extends Activity {
     protected void onResume() {
         super.onResume();
         resumed = true;
+        failedFetch.clear();
         refresh();
         handler.postDelayed(poll, POLL_MS);
     }
@@ -215,6 +247,9 @@ public final class ImageViewerActivity extends Activity {
     protected void onDestroy() {
         destroying = true;
         handler.removeCallbacksAndMessages(null);
+        synchronized (fetchLock) {
+            fetchQueue.clear();
+        }
         hideFull();
         thumbs.evictAll();
         super.onDestroy();
@@ -243,55 +278,78 @@ public final class ImageViewerActivity extends Activity {
         empty.setVisibility(hasImages ? View.GONE : View.VISIBLE);
     }
 
+    private static List<GalleryIndex.Root> galleryRoots() {
+        List<GalleryIndex.Root> roots = new ArrayList<>();
+        roots.add(new GalleryIndex.Root(
+                Paths.ROOTFS + "/home/reich/Pictures/ReichArch", true));
+        roots.add(new GalleryIndex.Root(Paths.ROOTFS + "/tmp/opencode", true));
+        // Top-level only: recursing here would descend into rootfs and find
+        // the same images twice.
+        roots.add(new GalleryIndex.Root(Paths.ROOT, false));
+        return roots;
+    }
+
+    private void cleanupLegacyCache() {
+        File[] files = cacheDir.listFiles();
+        if (files == null) {
+            return;
+        }
+        int removed = 0;
+        for (File file : files) {
+            if (file.isFile()
+                    && GalleryIndex.isLegacyCacheName(file.getName())
+                    && file.delete()) {
+                removed++;
+            }
+        }
+        if (removed > 0) {
+            Log.i(TAG, "removed " + removed + " legacy gallery cache files");
+        }
+    }
+
     private void refresh() {
         if (refreshing) {
             return;
         }
         refreshing = true;
         showInitialLoading();
-        final String cachePath = cacheDir.getAbsolutePath();
         new Thread(() -> {
-            int found = 0;
             try {
-                StringBuilder script = new StringBuilder();
-                script.append("mkdir -p ").append(Chroot.shq(cachePath))
-                        .append("; ");
-                String[] roots = {
-                        Paths.ROOTFS + "/home/reich/Pictures/ReichArch",
-                        Paths.ROOTFS + "/tmp/opencode",
-                        Paths.ROOT
-                };
-                for (int r = 0; r < roots.length; r++) {
-                    script.append("d=").append(Chroot.shq(roots[r]))
-                            .append("; ");
-                    // Newest 30 per root keeps a poll cheap. Image names have
-                    // no spaces; a space would split in this for list.
-                    script.append("for f in $(ls -t \"$d\"/*.png ")
-                            .append("\"$d\"/*.jpg \"$d\"/*.jpeg ")
-                            .append("\"$d\"/*.webp \"$d\"/*.gif ")
-                            .append("2>/dev/null | head -30); do ")
-                            .append("[ -f \"$f\" ] || continue; cp -p \"$f\" ")
-                            .append(Chroot.shq(cachePath)).append("/r")
-                            .append(r).append("_${f##*/} 2>/dev/null; done; ");
+                RootShell.Result scan = RootShell.exec(
+                        GalleryIndex.scanScript(galleryRoots()),
+                        SCAN_TIMEOUT_MS);
+                List<GalleryIndex.Entry> entries =
+                        GalleryIndex.parseManifest(scan.output);
+                GalleryIndex.sortNewestFirst(entries);
+                Map<String, GalleryIndex.Entry> manifest = new HashMap<>();
+                List<GalleryItem> result = new ArrayList<>();
+                for (GalleryIndex.Entry entry : entries) {
+                    manifest.put(entry.cacheName, entry);
+                    result.add(new GalleryItem(
+                            new File(cacheDir, entry.cacheName),
+                            entry.source, entry.mtimeMs));
                 }
-                RootShell.exec(script.toString(), 20_000);
-                File[] files = cacheDir.listFiles();
-                List<File> result = new ArrayList<>();
-                if (files != null) {
-                    for (File file : files) {
-                        if (file.isFile() && isImage(file.getName())) {
-                            result.add(file);
+                // Keep historical copies whose sources have since disappeared.
+                File[] cached = cacheDir.listFiles();
+                if (cached != null) {
+                    for (File file : cached) {
+                        if (file.isFile()
+                                && GalleryIndex.isImageName(file.getName())
+                                && !manifest.containsKey(file.getName())) {
+                            result.add(new GalleryItem(
+                                    file, null, file.lastModified()));
                         }
                     }
                 }
-                Collections.sort(result,
-                        (a, b) -> Long.compare(b.lastModified(),
-                                               a.lastModified()));
+                Collections.sort(result, (a, b) -> {
+                    int byTime = Long.compare(b.mtimeMs, a.mtimeMs);
+                    return byTime != 0 ? byTime
+                            : a.file.getName().compareTo(b.file.getName());
+                });
                 if (result.size() > MAX_ITEMS) {
                     result = new ArrayList<>(result.subList(0, MAX_ITEMS));
                 }
-                found = result.size();
-                final List<File> shown = result;
+                final List<GalleryItem> shown = result;
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed() || destroying) {
                         return;
@@ -304,7 +362,8 @@ public final class ImageViewerActivity extends Activity {
                     adapter.notifyDataSetChanged();
                     finishLoading(!images.isEmpty());
                 });
-                Log.i(TAG, "gallery refresh: " + found + " images");
+                Log.i(TAG, "gallery refresh: " + entries.size()
+                        + " manifest, " + shown.size() + " shown");
             } catch (Throwable t) {
                 Log.w(TAG, "gallery refresh failed", t);
                 runOnUiThread(() -> finishLoading(!images.isEmpty()));
@@ -314,14 +373,76 @@ public final class ImageViewerActivity extends Activity {
         }, "reich-image-scan").start();
     }
 
-    private static boolean isImage(String name) {
-        String lower = name.toLowerCase(Locale.ROOT);
-        for (String ext : EXTENSIONS) {
-            if (lower.endsWith(ext)) {
-                return true;
+    private void requestFetch(GalleryItem item) {
+        if (item == null || item.source == null || item.file.isFile()) {
+            return;
+        }
+        String key = item.file.getName();
+        if (failedFetch.contains(key)) {
+            return;
+        }
+        synchronized (fetchLock) {
+            if (fetchQueue.containsKey(key)) {
+                return;
+            }
+            fetchQueue.put(key, item);
+            if (fetchRunning) {
+                return;
+            }
+            fetchRunning = true;
+        }
+        Thread worker = new Thread(this::runFetchLoop, "reich-image-fetch");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private void runFetchLoop() {
+        while (true) {
+            List<GalleryItem> batch = new ArrayList<>();
+            synchronized (fetchLock) {
+                Iterator<Map.Entry<String, GalleryItem>> it =
+                        fetchQueue.entrySet().iterator();
+                while (it.hasNext() && batch.size() < FETCH_BATCH) {
+                    batch.add(it.next().getValue());
+                    it.remove();
+                }
+                if (batch.isEmpty()) {
+                    fetchRunning = false;
+                    return;
+                }
+            }
+            List<GalleryIndex.CopyOp> ops = new ArrayList<>();
+            for (GalleryItem item : batch) {
+                ops.add(new GalleryIndex.CopyOp(
+                        item.source, item.file.getName()));
+            }
+            RootShell.exec(GalleryIndex.copyScript(cacheDir, ops),
+                    COPY_TIMEOUT_MS);
+            List<GalleryItem> copied = new ArrayList<>();
+            for (GalleryItem item : batch) {
+                if (item.file.isFile() && item.file.length() > 0) {
+                    copied.add(item);
+                } else {
+                    failedFetch.add(item.file.getName());
+                }
+            }
+            if (!copied.isEmpty()) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed() || destroying) {
+                        return;
+                    }
+                    adapter.notifyDataSetChanged();
+                    if (fullActive && fullFile != null) {
+                        for (GalleryItem item : copied) {
+                            if (fullFile.equals(item.file)) {
+                                loadFull(fullFile);
+                                break;
+                            }
+                        }
+                    }
+                });
             }
         }
-        return false;
     }
 
     private void showFull(int index) {
@@ -329,9 +450,13 @@ public final class ImageViewerActivity extends Activity {
             return;
         }
         fullActive = true;
+        GalleryItem item = images.get(index);
         fullIndex = index;
-        fullFile = images.get(index);
+        fullFile = item.file;
         ensureOverlay();
+        if (!fullFile.isFile()) {
+            requestFetch(item);
+        }
         loadFull(fullFile);
         overlay.setVisibility(View.VISIBLE);
         updateFullChrome();
@@ -416,6 +541,14 @@ public final class ImageViewerActivity extends Activity {
     }
 
     private void loadFull(File file) {
+        if (file == null || !file.isFile() || file.length() == 0) {
+            if (fullBitmap != null) {
+                fullView.reset(null);
+                fullBitmap.recycle();
+                fullBitmap = null;
+            }
+            return;
+        }
         Bitmap bitmap = decode(file,
                 getResources().getDisplayMetrics().widthPixels * 2,
                 getResources().getDisplayMetrics().heightPixels * 2);
@@ -439,7 +572,11 @@ public final class ImageViewerActivity extends Activity {
             return;
         }
         fullIndex = next;
-        fullFile = images.get(next);
+        GalleryItem item = images.get(next);
+        fullFile = item.file;
+        if (!fullFile.isFile()) {
+            requestFetch(item);
+        }
         loadFull(fullFile);
         updateFullChrome();
     }
@@ -474,7 +611,12 @@ public final class ImageViewerActivity extends Activity {
         }
     }
 
-    private Bitmap thumb(File file) {
+    private Bitmap thumb(GalleryItem item) {
+        File file = item.file;
+        if (!file.isFile() || file.length() == 0) {
+            requestFetch(item);
+            return null;
+        }
         String key = file.getAbsolutePath() + ":" + file.lastModified()
                 + ":" + file.length();
         Bitmap bitmap = thumbs.get(key);

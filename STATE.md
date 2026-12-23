@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-21 (LMK protection: root watchdog keeps app oom_score_adj at -900 so foreground ReichArch survives memory pressure from concurrent chroot builds — app 0.0.109; earlier: Code-tab IME input fix — app 0.0.108; post-reboot private devpts/tmpfs fix — app 0.0.107).
+Last updated: 2026-12-23 (gallery recursive search of /tmp/opencode and ~/Pictures/ReichArch with lazy per-item cache fetch — app 0.0.110; earlier: LMK protection — 0.0.109; Code-tab IME input fix — 0.0.108; post-reboot private devpts/tmpfs fix — 0.0.107).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -83,7 +83,7 @@ a reboot. See the incident below.
   filesystem as the target and leaves every mount point alone. Run it as root
   from inside the chroot on `/proc/1/root/...`.
 
-## App (com.reicharch, 0.0.109 debug installed)
+## App (com.reicharch, 0.0.110 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects
@@ -384,7 +384,7 @@ a reboot. See the incident below.
 | Resize edge snapping | verified — IPC geometry: resize to workarea 1280x770, right edge to the foot window right (1090), bottom to its bottom (695); reichdesk 0.28.8 |
 | Edge-drag resize | verified — plain left drag on the bottom-right edge gave 603x403, the left edge snapped to the foot window (x=190, w=413), the bottom edge gave h=573; reichdesk 0.28.9 |
 | Terminal scroll/repaint | implemented — OpenCode scrolls the transcript with PageUp/PageDown, and the accessory bar sends those sequences; TUI raw backlog replay is skipped and a SIGWINCH toggle forces a clean repaint on attach; app 0.0.61 |
-| In-app image viewer | verified — 🖼 opens a 3-column gallery; newest 30 per source, sorted by capture mtime; a spinner shows during the first scan; tap opens a contain-fit pinch/pan viewer (fit log: 1280x800 in 1468x581, scale 0.726) with horizontal swipe, ‹ › buttons and an n/total counter; app 0.0.65/66 |
+| In-app image viewer | verified — 🖼 opens a 3-column recursive gallery: all nested images under `~/Pictures/ReichArch` and `/tmp/opencode` (plus top-level `/data/local/reicharch` screenshots) sorted by capture mtime, with lazy per-item atomic cache fetch keyed by source path; a spinner shows during the first scan; tap opens a contain-fit pinch/pan viewer with horizontal swipe, ‹ › buttons and an n/total counter; app 0.0.110 |
 | Desktop multi-select | verified — rubber band selects intersecting icons; group drag shifts the selection (collision with outsiders falls back to the dragged tile); right-click trashes N selected items; Select All/Arrange work |
 | Desktop rename | verified — modal layer card, Enter applies, Escape cancels; empty/slash/hidden/existing names rejected with an inline error; directory watcher still reloads after external changes |
 | Tray menus | verified — SNI dbusmenu rendered as layer cards (icons, toggles, separators, disabled rows, nested submenus); Event("clicked") delivered; items without a menu fall back to ContextMenu |

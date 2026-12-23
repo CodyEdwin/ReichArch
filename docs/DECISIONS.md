@@ -566,3 +566,20 @@ under it stay in the chroot's namespace and cannot propagate to Android. The
 private devpts uses `newinstance` so its PTYs are independent of Android's
 pty namespace. Android's own `/dev`, `/dev/pts` and `/dev/shm` are never
 mounted, over-mounted or unmounted.
+
+## ADR-052 — Recursive gallery manifest with lazy per-item cache fetch
+The image gallery previously ran a top-level shell glob (`ls -t "$d"/*.png ...`)
+per root and copied the newest 30 files by basename, so nested folders under
+`/tmp/opencode` were invisible and same-named files in different folders
+collided in the cache. The gallery now runs a root-shell manifest scan:
+`find` over `~/Pictures/ReichArch` and `/tmp/opencode` recursively, with
+NUL-delimited `mtime<TAB>path` records between markers, plus a shallow
+`-maxdepth 1` scan of `/data/local/reicharch` (recursing there would descend
+into the rootfs and duplicate every image). Pure Java `GalleryIndex` helpers
+(unit-tested) build the scan/copy scripts, parse the manifest, and map each
+canonical source path to a SHA-256-prefixed cache filename. All manifest
+entries appear in the grid immediately in mtime order; a small background
+worker copies only missing visible/full-screen items in batches via `.part` +
+atomic `mv`, so opening the gallery does not copy 2,000+ files or hundreds of
+MB at once. Future polling still uses a cheap `find` manifest and never
+re-copies cached items.
