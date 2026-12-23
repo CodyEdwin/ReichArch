@@ -2,6 +2,14 @@
 
 Only the last version component increments (0.0.1, 0.0.2, ...).
 
+## 0.0.112
+
+- Request `WebView.RENDERER_PRIORITY_IMPORTANT` for the attached WebView so
+  Android prefers keeping the renderer alive under memory pressure; the
+  `onRenderProcessGone` recovery from 0.0.111 remains the fallback when lmkd
+  still kills it.
+- Debug-only build.
+
 ## 0.0.111
 
 - **Stop random app restarts when Android kills the WebView renderer.**

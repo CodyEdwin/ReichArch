@@ -1,6 +1,6 @@
 # STATE — current truth
 
-Last updated: 2026-12-23 (WebView renderer-loss recovery, lmkd overrides reverted, opencode tab focus/native tab state, OSC 52 clipboard + bracketed paste, xdg-open link bridge — app 0.0.111; earlier: recursive gallery — 0.0.110; LMK protection — 0.0.109; Code-tab IME input fix — 0.0.108).
+Last updated: 2026-12-23 (WebView renderer-loss recovery, lmkd overrides reverted, opencode tab focus/native tab state, OSC 52 clipboard + bracketed paste, xdg-open link bridge — app 0.0.112; earlier: recursive gallery — 0.0.110; LMK protection — 0.0.109; Code-tab IME input fix — 0.0.108).
 
 This file is updated **in place**. History lives in `LEDGER.md`; rationale in
 `docs/DECISIONS.md`.
@@ -83,7 +83,7 @@ a reboot. See the incident below.
   filesystem as the target and leaves every mount point alone. Run it as root
   from inside the chroot on `/proc/1/root/...`.
 
-## App (com.reicharch, 0.0.111 debug installed)
+## App (com.reicharch, 0.0.112 debug installed)
 
 - Two+ tabs: **Shell** and dynamic **Code** tabs (`code-*`), each a separate PTY.
 - New Code tab sheet: directory field + presets (Home / Projects / Host projects

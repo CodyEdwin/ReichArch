@@ -153,6 +153,12 @@ public final class MainActivity extends Activity {
         w.setFocusable(true);
         w.setFocusableInTouchMode(true);
         w.setBackgroundColor(0xff050308);
+        try {
+            // Ask Android to keep the renderer important even while the
+            // Activity is briefly hidden; recovery still covers a kill.
+            w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+        } catch (Throwable ignored) {
+        }
 
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);

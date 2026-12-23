@@ -590,7 +590,8 @@ score. When lmkd killed that renderer, the default `WebViewClient` contract
 killed the entire `com.reicharch` process (even though the PTYs live in the
 app process), which looked like random app restarts. `MainActivity` now
 overrides `onRenderProcessGone()`, returns `true`, and recreates the WebView;
-the foreground service, PTYs and opencode sessions survive. Tab state is
+the foreground service, PTYs and opencode sessions survive. The WebView also
+requests `RENDERER_PRIORITY_IMPORTANT` to avoid avoidable renderer kills. Tab state is
 mirrored to SharedPreferences because the WebView storage can be unavailable
 during a renderer restart; invalid active state prefers the last Code tab and
 tab buttons are removed from keyboard focus so typing cannot activate Shell.

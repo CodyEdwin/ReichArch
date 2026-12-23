@@ -11,8 +11,8 @@ android {
         applicationId 'com.reicharch'
         minSdk 26
         targetSdk 34
-        versionCode 311
-        versionName '0.0.111'
+        versionCode 312
+        versionName '0.0.112'
         ndk {
             abiFilters 'arm64-v8a'
         }
