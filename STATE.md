@@ -28,7 +28,7 @@ tab for coding inside the OS.
 | `~/.gradle` (inside) | Gradle 8.13 wrapper + dependency caches (moved) |
 | `/mnt/sdcard` (inside) | bind of Android `/sdcard`, mounted once |
 | `/sdcard` (inside) | symlink to `/mnt/sdcard` (Android naming) |
-| `/usr/local/bin/opencode` | opencode binary (266 MB, provisioned) |
+| `/usr/local/bin/opencode` | opencode v2.6.7 binary (253 MB, updated 2026-12-23; old v2.4.5 kept as `/usr/local/bin/opencode.2.4.5.bak`; running TUI/service keep old version until restarted) |
 | `/run/reich/doas` | suid `doas` on tmpfs (workaround for `/data` nosuid) |
 | `/var/backups/reich` (inside) | config snapshots (`etc.tar.gz` + package lists) |
 
